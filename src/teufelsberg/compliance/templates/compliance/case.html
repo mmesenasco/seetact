@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Regulatory reporting, seetact") }}{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <p class="muted"><a href="/cases">{{ _("Cases") }}</a> / <a href="/cases/{{ state.case_id }}">{{ _("The case") }}</a></p>
+  <h1 class="page-title">{{ _("Regulatory reporting") }}</h1>
+  <p class="muted">{{ disclaimer }}</p>
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ _("Significance") }}</h2>
+  {% if state.significant %}
+  <p>{% trans at=state.clock_from|stamp %}Marked potentially significant. The deadlines run from {{ at }}.{% endtrans %}
+  {% if state.clock_basis == "marked" %}<span class="muted">{{ _("The case records no time the organisation became aware, so the deadlines run from when it was marked.") }}</span>
+  {% else %}<span class="muted">{{ _("That is when the organisation became aware, as the case records it.") }}</span>{% endif %}</p>
+  {% else %}
+  <p>{{ _("Not marked. Mark the case if the incident may be significant under the criteria that apply to your organisation: the deadlines start then, and seetact reminds before each one.") }}</p>
+  {% endif %}
+  {% if state.can_operate and state.case_state != "discarded" %}
+  <form method="post" action="/cases/{{ state.case_id }}/regulatory/significance" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ state.revision }}">
+    {% if state.significant %}
+    <input type="hidden" name="significant" value="no">
+    <button class="quiet" type="submit">{{ _("Take the mark back") }}</button>
+    <span class="hint">{{ _("The reminders stop. The mark and its removal stay in the audit log.") }}</span>
+    {% else %}
+    <input type="hidden" name="significant" value="yes">
+    <button class="primary" type="submit">{{ _("Mark potentially significant") }}</button>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ _("Deadlines and drafts") }}</h2>
+  {% with case_id = state.case_id %}{% include "compliance/stages.html" %}{% endwith %}
+  <p class="hint">{{ _("The final report counts from the incident notification as recorded; until then from the notification's own deadline. Each draft is prefilled from the case report and stays editable.") }}</p>
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Cases") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Cases") }}</h1>
+  <p class="muted">{{ _("A case gathers the episodes of one situation, what people decided and their notes. A draft is not an incident yet: it becomes one when someone opens it and says when the organisation became aware. Open a case from an episode's page.") }}</p>
+  {% if active %}
+  <p class="dev-summary">
+    <span>{% trans count=active|length %}{{ count }} case not closed{% pluralize %}{{ count }} cases not closed{% endtrans %}</span>
+    {% if drafts %}<span class="count-warn">{% trans count=drafts %}{{ count }} draft to look at{% pluralize %}{{ count }} drafts to look at{% endtrans %}</span>{% endif %}
+  </p>
+  {% endif %}
+</section>
+
+<section class="src-group">
+  <h2>{{ _("Not closed") }}</h2>
+  {% if active %}
+  <ul>
+    {% for c in active %}
+    <li class="rule{% if c.state == 'draft' %} rule-waiting{% endif %}">
+      <a class="rule-text" href="/cases/{{ c.id }}">
+        <span>{{ c.title }}</span>
+        <span class="dev-tags">
+          <span class="tag{% if c.state == 'draft' %} tag-open{% endif %}">{{ c.state_label }}</span>
+          {% if multi_site %}<span class="tag">{% trans site=c.site %}site {{ site }}{% endtrans %}</span>{% endif %}
+          <span class="tag">{% trans count=c.episodes %}{{ count }} episode{% pluralize %}{{ count }} episodes{% endtrans %}</span>
+          {% if c.manager %}<span class="tag">{% trans who=c.manager %}managed by {{ who }}{% endtrans %}</span>{% else %}<span class="tag tag-open">{{ _("nobody manages it") }}</span>{% endif %}
+        </span>
+      </a>
+      <span class="src-state">{% trans at=c.updated_text %}changed {{ at }}{% endtrans %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No case is open.") }}</p>
+  {% endif %}
+</section>
+
+{% if done %}
+<section class="src-group">
+  <h2>{{ _("Closed and discarded") }}</h2>
+  <ul>
+    {% for c in done %}
+    <li class="rule">
+      <a class="rule-text" href="/cases/{{ c.id }}">
+        <span>{{ c.title }}</span>
+        <span class="dev-tags"><span class="tag">{{ c.state_label }}</span>{% if c.outcome_label %}<span class="tag">{{ c.outcome_label }}</span>{% endif %}{% if multi_site %}<span class="tag">{% trans site=c.site %}site {{ site }}{% endtrans %}</span>{% endif %}</span>
+      </a>
+      <span class="src-state">{% trans at=c.updated_text %}changed {{ at }}{% endtrans %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

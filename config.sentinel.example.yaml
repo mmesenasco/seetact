@@ -1,0 +1,76 @@
+# The seetact sentinel (docs/sentinel.md, ADR 0065): a second service from the same
+# image, run with `seetact sentinel serve`. It reads only this file and its own secrets,
+# never seetact's configuration, database or vault key.
+# Point SEETACT_SENTINEL_CONFIG at this file.
+
+listen_host: 0.0.0.0
+listen_port: 8090
+
+# Shared with seetact (SEETACT_SENTINEL__SECRET_FILE there): verifies its heartbeats.
+# At least 16 characters, for example `openssl rand -hex 32`.
+secret_file: /run/secrets/tb_sentinel_secret
+
+# Its own volume: last heartbeat, chain heads, open alarms, deliveries waiting.
+state_dir: /var/lib/seetact-sentinel
+
+# No valid heartbeat for this long is an alarm (seetact sends one a minute).
+silence_after_s: 180
+
+# An "all is well" message with a running number on every channel, every N hours.
+# Off by default; useful as proof that the channel works.
+# report_every_h: 24
+
+# Where alarms go. Only seetact's sentinel can change these: not the UI, not the API.
+# A signed webhook (same headers as seetact's webhook channel, schema
+# teufelsberg.sentinel/1): a push service with a publish-only token, Home Assistant, an
+# automation tool, or a small receiver of your own that forwards to any device.
+channels:
+  - name: phone
+    url: https://hooks.example.com/seetact-sentinel
+    secret_file: /run/secrets/tb_sentinel_hook
+    # allow_http: true      # only for a receiver on your own network
+    # timeout_s: 10
+  # A program of yours, with fixed arguments and no shell: the alert as JSON on stdin,
+  # its short form (180 ASCII bytes, no addresses or names) in SEETACT_SHORT. It runs in
+  # the sentinel's container: build an image FROM seetact's with your tools added.
+  # - name: sms
+  #   kind: exec
+  #   command: [/usr/local/bin/send-sms, "+390000000000"]
+  #   timeout_s: 30
+  #   min_interval_s: 600       # one message per kind every 10 minutes; criticals always
+  # Files for a container of yours, sharing a volume: it sends each one and deletes it.
+  # - name: radio
+  #   kind: spool
+  #   directory: /var/spool/seetact-sentinel
+  #   stale_after_s: 300        # files left longer: the channel is down
+  #   min_interval_s: 900
+
+# The trap (docs/sentinel.md): decoy source credentials point here; any request is a
+# critical alert. Give it a name that looks like a tool of yours, and a certificate.
+# trap:
+#   listen_port: 8443
+#   tls_cert_file: /run/secrets/trap.crt
+#   tls_key_file: /run/secrets/trap.key
+#   per_minute: 60
+
+# The beacon for a watcher in a third place (docs/sentinel.md, "The watcher"): a signed
+# line every every_s on the named channels, with a secret shared with the watcher only.
+# Mark the channel to the watcher `only_beacons: true` so alerts never go there.
+# watcher:
+#   every_s: 300              # on a slow radio channel: 1800
+#   secret_file: /run/secrets/tb_watcher_secret
+#   channels: [watcher]
+# and among the channels:
+#   - name: watcher
+#     url: https://watcher.example.net/beacon
+#     secret_file: /run/secrets/tb_sentinel_hook
+#     only_beacons: true
+
+# Escalation: alerts go to the first channel; if it has not delivered within after_s,
+# to the next. Without it, every alert goes to every channel.
+# escalation:
+#   after_s: 300
+
+# A test message to every channel on this schedule, so a channel that broke quietly
+# shows up. Off by default.
+# test_every_h: 168

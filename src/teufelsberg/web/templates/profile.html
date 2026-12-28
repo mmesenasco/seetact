@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Your profile") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ me.login }}</h1>
+  <p class="muted">{% if me.role %}{% trans role=roles[me.role] %}{{ role }} on every site{% endtrans %}{% endif %}{% for site, role in me.sites.items() %}{% if me.role or not loop.first %}; {% endif %}{% trans role=roles[role], site=site %}{{ role }} on {{ site }}{% endtrans %}{% endfor %}{% if me.identity %}; {{ _("may see account names") }}{% endif %}</p>
+  <p class="hint">{{ _("An administrator of every site changes roles, in Settings, Users.") }}</p>
+  {% if done == "password" %}<p class="notice saved" role="status">{{ _("Your password is changed. Your other sessions were signed out.") }}</p>
+  {% elif done == "key-removed" %}<p class="notice saved" role="status">{{ _("The security key is removed.") }}</p>
+  {% elif done == "sessions" %}<p class="notice saved" role="status">{{ _("You are signed out everywhere else.") }}</p>
+  {% elif done == "revoked" %}<p class="notice saved" role="status">{{ _("The token is revoked: it stops working at once.") }}</p>
+  {% elif done == "linked" %}<p class="notice saved" role="status">{{ _("Your single sign-on account is linked: you can sign in with it now.") }}</p>
+  {% elif done == "unlinked" %}<p class="notice saved" role="status">{{ _("Your single sign-on account is no longer linked.") }}</p>
+  {% elif done == "no-password" %}<p class="notice error-text" role="alert">{{ _("You have no password in seetact: unlinking would lock you out.") }}</p>
+  {% elif done == "removed" %}<p class="notice saved" role="status">{{ _("The second factor is off: you sign in with the password only.") }}</p>
+  {% elif done == "recovery" %}<p class="notice error-text" role="alert">{% trans count=me.recovery_codes_left %}You signed in with a recovery code; {{ count }} left. If you lost your phone, set up the second factor again on a new one and renew the codes.{% endtrans %}</p>{% endif %}
+</section>
+
+<div class="options-form">
+{% if sso %}
+<fieldset class="opt-group">
+  <legend>{{ _("Single sign-on") }}</legend>
+  {% if me.sso_linked %}
+  <p class="hint">{% trans label=sso.label %}Linked: you can sign in with {{ label }}.{% endtrans %}{% if me.roles_from_provider %} {{ _("Your roles come from your groups at the provider.") }}{% endif %}</p>
+  {% if me.local_password %}<form method="post" action="/profile/sso/unlink"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="quiet" type="submit">{{ _("Unlink") }}</button></form>{% endif %}
+  {% else %}
+  <p class="hint">{% trans label=sso.label %}Link your account to sign in with {{ label }}. You sign in there once to confirm it is yours.{% endtrans %}</p>
+  <form method="post" action="/profile/sso/link"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="quiet" type="submit">{% trans label=sso.label %}Link my {{ label }} account{% endtrans %}</button></form>
+  {% endif %}
+</fieldset>
+{% endif %}
+{% if me.local_password %}
+<fieldset class="opt-group">
+  <legend>{{ _("Password") }}</legend>
+  {% if password_error %}<p class="notice error-text" role="alert">{{ password_error }}</p>{% endif %}
+  <form method="post" action="/profile/password" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">{{ _("Current password") }}<input name="current" type="password" required autocomplete="current-password"></label>
+    <label class="field">{{ _("New password") }}<input name="password" type="password" required autocomplete="new-password"></label>
+    <label class="field">{{ _("New password again") }}<input name="password_again" type="password" required autocomplete="new-password"></label>
+    <span class="hint">{{ _("At least 12 characters. Your other sessions are signed out; this one stays.") }}</span>
+    <div class="part-foot"><button class="primary" type="submit">{{ _("Change the password") }}</button></div>
+  </form>
+</fieldset>
+{% endif %}
+
+{% if me.local_password %}
+<fieldset class="opt-group" id="second-factor">
+  <legend>{{ _("Second factor") }}</legend>
+  {% if second_factor_error %}<p class="notice error-text" role="alert">{{ second_factor_error }}</p>{% endif %}
+  {% if me.second_factor %}
+  <p class="hint">{% trans count=me.recovery_codes_left %}On: each sign-in asks for a code from your authenticator app. {{ count }} recovery codes left.{% endtrans %}</p>
+  <form method="post" action="/profile/second-factor/codes" class="options-form" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">{{ _("Code from the app") }}<input name="code" class="input-name" required maxlength="64" inputmode="numeric" autocomplete="one-time-code"></label>
+    <div><button class="quiet" type="submit" name="do" value="codes">{{ _("New recovery codes") }}</button>
+    {% if not me.second_factor_required %}<button class="quiet" type="submit" formaction="/profile/second-factor/remove">{{ _("Turn off") }}</button>{% endif %}</div>
+  </form>
+  {% else %}
+  <p class="hint">{% if me.second_factor_required %}{{ _("This seetact requires one for you: set it up now.") }}{% else %}{{ _("Off. A code from an authenticator app at each sign-in keeps your account safe even if your password leaks.") }}{% endif %}</p>
+  <p><a class="button" href="/profile/second-factor">{{ _("Set up") }}</a></p>
+  {% endif %}
+</fieldset>
+{% endif %}
+
+{% if me.local_password %}
+<fieldset class="opt-group" id="security-keys">
+  <legend>{{ _("Security keys") }}</legend>
+  {% if security_key_error %}<p class="notice error-text" role="alert">{{ security_key_error }}</p>{% endif %}
+  {% if not me.security_keys_available %}
+  <p class="hint">{{ _("Security keys need seetact's public address (server.public_url) in its configuration.") }}</p>
+  {% else %}
+  <p class="hint">{% if me.security_key_required %}{{ _("This seetact asks for a security key at each sign-in. Keep a second one somewhere safe.") }}{% else %}{{ _("A key you touch at sign-in. It cannot be phished, and a stolen password is not enough without it.") }}{% endif %}</p>
+  {% for k in me.security_keys %}
+  <form method="post" action="/profile/security-keys/{{ k.id }}/remove" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <span>{{ k.name }}</span>
+    <span class="hint">{% if k.last_used_at %}{% trans when=k.last_used_at[:10] %}last used {{ when }}{% endtrans %}{% else %}{{ _("never used yet") }}{% endif %}</span>
+    <button class="quiet" type="submit">{{ _("Remove") }}</button>
+  </form>
+  {% endfor %}
+  <form class="options-form" data-key-add data-options="/api/v1/me/security-keys/options" data-verify="/api/v1/me/security-keys" data-next="/profile"
+        data-failed="{{ _('The key was not added. Try again, or try another key.') }}" data-unsupported="{{ _('This browser cannot use security keys.') }}">
+    <label class="field">{{ _("Name") }}<input name="name" class="input-name" maxlength="64" placeholder="{{ _('For example: blue key') }}"></label>
+    <div class="part-foot"><button class="primary" type="submit">{{ _("Add a security key") }}</button></div>
+    <p class="notice error-text" role="alert" data-key-error hidden></p>
+    <div data-key-codes hidden><p>{{ _("Your recovery codes. Each works once, if you lose your key. Keep them somewhere safe: they are not shown again.") }}</p><ul></ul><p><a class="button" href="/profile">{{ _("Done") }}</a></p></div>
+  </form>
+  {% endif %}
+</fieldset>
+<script src="/static/security-key.js" defer></script>
+{% endif %}
+
+<fieldset class="opt-group">
+  <legend>{{ _("Sessions") }}</legend>
+  <form method="post" action="/profile/sessions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p class="hint">{% if me.other_sessions %}{% trans count=me.other_sessions %}You are also signed in {{ count }} more time, in another browser or device.{% pluralize %}You are also signed in {{ count }} more times, in other browsers or devices.{% endtrans %}{% else %}{{ _("You are signed in only here.") }}{% endif %}</p>
+    {% if me.other_sessions %}<button class="quiet" type="submit">{{ _("Sign out everywhere else") }}</button>{% endif %}
+  </form>
+</fieldset>
+
+<fieldset class="opt-group">
+  <legend>{{ _("API tokens") }}</legend>
+  <p class="hint">{{ _("For scripts and other tools that read seetact. A token can do only what you can do, on your sites, and stops working if your role is lowered or you are disabled.") }}</p>
+  {% if created %}
+  <div class="notice saved" role="status">
+    <p>{% trans name=created.name %}Token {{ name }} created. Copy it now: seetact shows it only once.{% endtrans %}</p>
+    <p class="data">{{ created.token }}</p>
+  </div>
+  {% endif %}
+  {% if token_error %}<p class="notice error-text" role="alert">{{ token_error }}</p>{% endif %}
+  {% set active = tokens | selectattr("revoked_at", "none") | list %}
+  {% if active %}
+  <ul class="plain-list">
+    {% for t in active %}
+    <li><span class="data">{{ t.name }}</span>
+      <span class="muted">{% for s in t.scopes %}{{ scope_labels[s] }}{% if not loop.last %}, {% endif %}{% endfor %};
+        {% if t.sites is not none %}{% trans sites=t.sites | join(", ") %}only {{ sites }};{% endtrans %}{% endif %}
+        {% if t.last_used_at %}{% trans when=t.last_used_at | stamp %}last used {{ when }}{% endtrans %}{% else %}{{ _("not used yet") }}{% endif %}</span>
+      <form method="post" action="/profile/tokens/{{ t.id }}/revoke" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="quiet" type="submit">{{ _("Revoke") }}</button></form></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="empty">{{ _("You have no API token.") }}</p>{% endif %}
+  <form method="post" action="/profile/tokens" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">{{ _("Name, for example backup-script") }}<input name="name" class="input-name" required maxlength="100" autocomplete="off"></label>
+    <span class="field">{{ _("What it may do") }}</span>
+    {% for s in token_scopes %}
+    <label class="check-field"><input type="checkbox" name="scope:{{ s }}"{% if s == "read" %} checked{% endif %}> {{ scope_labels[s] }}</label>
+    {% endfor %}
+    {% if token_sites | length > 1 %}
+    <span class="field">{{ _("Only these sites (none ticked: all your sites, including ones you get later)") }}</span>
+    {% for site in token_sites %}
+    <label class="check-field"><input type="checkbox" name="sites" value="{{ site }}"> {{ site }}</label>
+    {% endfor %}
+    {% endif %}
+    <div><button class="quiet" type="submit">{{ _("Create a token") }}</button></div>
+  </form>
+</fieldset>
+</div>
+{% endblock %}

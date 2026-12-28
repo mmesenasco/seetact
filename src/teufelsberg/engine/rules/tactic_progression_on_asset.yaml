@@ -1,0 +1,70 @@
+schema_version: 1
+id: corr.tactic_progression_on_asset
+title: Three or more ATT&CK tactics on one machine within a day
+description: >
+  The detections about one machine (asset) name three or more different ATT&CK
+  tactics within 24 hours, for example execution, then persistence, then a
+  connection to a command-and-control server: an attack moving forward rather
+  than one isolated alert. Only events of severity 47 or more count, so routine
+  low-severity changes such as a service installed do not add up on their own. Sign-ins never carry a tactic. Several
+  alerts naming the same tactic count once.
+severity: 75
+attack_tactic: execution
+detections:
+  tactic:
+    selection:
+      attributes.attack_tactic:
+        - reconnaissance
+        - resource-development
+        - initial-access
+        - execution
+        - persistence
+        - privilege-escalation
+        - defense-evasion
+        - credential-access
+        - discovery
+        - lateral-movement
+        - collection
+        - command-and-control
+        - exfiltration
+        - impact
+      severity|gte: 47
+    condition: selection
+correlation:
+  type: value_count
+  rules: [tactic]
+  group-by: [asset]
+  timespan: 24h
+  condition: {gte: 3, field: attributes.attack_tactic}
+tests:
+  - name: execution, persistence and command and control on one machine
+    expect: fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.attack_tactic: execution, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+      - {after: 2h, category: system, severity: 53, attributes.attack_tactic: persistence, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+      - {after: 5h, category: network, severity: 70, attributes.attack_tactic: command-and-control, actor: 192.0.2.33, actor_internal: true, asset: 192.0.2.33, source_class: ids}
+  - name: three tactics spread over three machines
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.attack_tactic: execution, target: 192.0.2.31, asset: 192.0.2.31, source_class: endpoint}
+      - {after: 1h, category: system, severity: 60, attributes.attack_tactic: persistence, target: 192.0.2.32, asset: 192.0.2.32, source_class: endpoint}
+      - {after: 2h, category: system, severity: 60, attributes.attack_tactic: impact, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+  - name: the same tactic again and again
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.attack_tactic: defense-evasion, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+      - {after: 1h, category: system, severity: 60, attributes.attack_tactic: defense-evasion, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+      - {after: 2h, category: system, severity: 60, attributes.attack_tactic: persistence, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+      - {after: 3h, category: system, severity: 60, attributes.attack_tactic: persistence, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+  - name: low-severity events do not count
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 33, attributes.attack_tactic: persistence, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+      - {after: 1h, category: system, severity: 33, attributes.attack_tactic: exfiltration, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+      - {after: 2h, category: system, severity: 60, attributes.attack_tactic: execution, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+  - name: more than a day between the first and the third
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.attack_tactic: execution, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+      - {after: 12h, category: system, severity: 60, attributes.attack_tactic: persistence, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}
+      - {after: 25h, category: system, severity: 60, attributes.attack_tactic: impact, target: 192.0.2.33, asset: 192.0.2.33, source_class: endpoint}

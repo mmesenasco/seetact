@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Users") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Users") }}</h1>
+  <p class="muted">{{ _("The people who sign in to seetact and what each may do: read, act on events, or administer, on every site or on the sites you choose.") }}</p>
+  {% if notice == "created" %}<p class="notice saved" role="status">{% trans name=name %}{{ name }} can sign in now with the password you chose. Tell them the password in person or by another channel than their email.{% endtrans %}</p>
+  {% elif notice == "erased" %}<p class="notice saved" role="status">{{ _("Erased. The evidence of what the person did stays, as \"a person\".") }}</p>{% endif %}
+  <p class="head-action"><a class="button" href="/settings/users/new">{{ _("Add a person") }}</a></p>
+</section>
+
+<section class="src-group">
+  <ul>
+    {% for u in users %}
+    <li><a class="src" href="/settings/users/{{ u.id }}">
+      <span class="lamp {% if u.disabled %}lamp-disabled{% else %}lamp-ok{% endif %}"></span>
+      <span class="src-text"><span class="src-name">{{ u.login }}</span>
+        <span class="muted">{% if u.role %}{% trans role=roles[u.role] %}{{ role }} on every site{% endtrans %}{% endif %}{% for site, role in u.sites.items() %}{% if u.role or not loop.first %}; {% endif %}{% trans role=roles[role], site=site %}{{ role }} on {{ site }}{% endtrans %}{% endfor %}{% if u.identity %}; {{ _("may see account names") }}{% endif %}{% if u.second_factor %}; {{ _("second factor on") }}{% endif %}{% if u.sso %}; {{ _("single sign-on") }}{% endif %}{% if u.break_glass %}; {{ _("emergency account") }}{% endif %}{% if u.decoy %}; {{ _("decoy: any sign-in with it is reported") }}{% endif %}</span></span>
+      <span class="src-state">{% if u.disabled %}{{ _("disabled") }}{% elif u.last_login_at %}{% trans when=u.last_login_at | stamp %}last signed in {{ when }}{% endtrans %}{% else %}{{ _("never signed in") }}{% endif %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

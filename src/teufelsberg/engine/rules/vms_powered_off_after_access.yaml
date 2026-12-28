@@ -1,0 +1,49 @@
+schema_version: 1
+id: corr.vms_powered_off_after_access
+title: Many virtual machines powered off after the host was opened up
+description: >
+  A virtualization host is opened up (SSH or the shell enabled, lockdown mode
+  disabled, or a successful SSH sign-in), and within a day many of its virtual
+  machines are powered off within minutes (corr.many_vms_powered_off): the sequence
+  of ransomware that encrypts virtual machine disks from the hypervisor. Built on the
+  power-off rule's hits, so it fires once per wave. Grouped by host (asset).
+severity: 95
+attack_tactic: impact
+detections:
+  opened:
+    by_change: {attributes.change: hypervisor_access_opened}
+    by_signin: {source_class: hypervisor, category: authentication, attributes.outcome: success}
+    condition: by_change or by_signin
+correlation:
+  type: temporal_ordered
+  rules: [opened, corr.many_vms_powered_off]
+  group-by: [asset]
+  timespan: 24h
+# Grouped by virtualization host: a site has far fewer than a thousand.
+max_groups: 1000
+tests:
+  - name: SSH enabled, then the machines powered off two hours later
+    expect: fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.change: hypervisor_access_opened, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+      - {after: 2h, repeat: 6, every: 10s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+  - name: a root sign-in over SSH, then the machines powered off
+    expect: fire
+    events:
+      - {after: 0s, category: authentication, severity: 30, attributes.outcome: success, actor: 203.0.113.7, actor_internal: false, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+      - {after: 20m, repeat: 5, every: 10s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+  - name: machines powered off on another host
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.change: hypervisor_access_opened, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+      - {after: 2h, repeat: 6, every: 10s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx02.example.org, asset: esx02.example.org, source_class: hypervisor}
+  - name: the power-offs first, SSH enabled afterwards
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 6, every: 10s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+      - {after: 1h, category: system, severity: 60, attributes.change: hypervisor_access_opened, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+  - name: SSH enabled, then only a couple of machines powered off
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.change: hypervisor_access_opened, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+      - {after: 1h, repeat: 2, every: 10s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}

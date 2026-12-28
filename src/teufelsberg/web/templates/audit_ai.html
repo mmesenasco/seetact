@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("AI requests") }}, {{ _("Audit") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1 class="page-title">{{ _("Audit") }}</h1>
+  <p class="muted">{{ _("Every triage, second opinion and investigation of your sites: who asked for it or whether it ran by itself, which model answered, what it concluded and what it cost. What the model saw and said is on the episode's page.") }}</p>
+  {% include "_audit_tabs.html" %}
+  <form class="events-bar" method="get" action="/audit/ai">
+    {% if sites | length > 1 %}
+    <label class="bar-field">{{ _("Site") }}
+      <select name="site"><option value="">{{ _("All") }}</option>{% for s in sites %}<option{% if s == f.site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label class="bar-field">{{ _("Kind") }}
+      <select name="role"><option value="">{{ _("All") }}</option>{% for key, label in roles %}<option value="{{ key }}"{% if key == f.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="bar-field">{{ _("Started") }}
+      <select name="trigger"><option value="">{{ _("All") }}</option><option value="manual"{% if f.trigger == "manual" %} selected{% endif %}>{{ _("on request") }}</option><option value="auto"{% if f.trigger == "auto" %} selected{% endif %}>{{ _("by itself") }}</option></select></label>
+    <label class="bar-field">{{ _("Outcome") }}
+      <select name="status"><option value="">{{ _("All") }}</option>{% for key, label in statuses %}<option value="{{ key }}"{% if key == f.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="bar-field">{{ _("From") }}<input type="date" name="since" value="{{ f.since }}"></label>
+    <label class="bar-field">{{ _("To") }}<input type="date" name="until" value="{{ f.until }}"></label>
+    <span class="bar-actions"><button class="quiet" type="submit">{{ _("Filter") }}</button><a class="link-button" href="/audit/ai">{{ _("Clear") }}</a></span>
+  </form>
+</section>
+
+<section class="panel">
+  <p class="notes-small">{% if totals.estimated_cost is not none %}{% trans n=totals.requests, failed=totals.failed, tokens=totals.tokens, cost="%.4f"|format(totals.estimated_cost) %}{{ n }} requests match, {{ failed }} failed; {{ tokens }} tokens, about {{ cost }} in all.{% endtrans %}{% else %}{% trans n=totals.requests, failed=totals.failed, tokens=totals.tokens %}{{ n }} requests match, {{ failed }} failed; {{ tokens }} tokens in all.{% endtrans %}{% endif %}</p>
+  {% if rows %}
+  <ul class="rows audit-rows">
+    {% for r in rows %}
+    <li><span class="when" title="{{ r.utc }}">{{ r.time }}</span><span class="grow">
+      <a href="/episodes/{{ r.first_event_id }}">{{ r.role_text }}</a>{% if r.status != "ok" %} <span class="pill{% if r.status == 'failed' %} outcome-open{% endif %}">{{ r.status_text }}</span>{% endif %}
+      {% if r.hypothesis_text %}: {% trans what=r.hypothesis_text, confidence=r.confidence_text %}{{ what }} (confidence {{ confidence }}){% endtrans %}{% endif %}{% if r.verdict_text %}, {{ r.verdict_text }}{% endif %}<br>
+      <span class="muted">{% if r.requested_by %}{% trans who=r.requested_by %}asked by {{ who }}{% endtrans %}{% else %}{{ _("by itself") }}{% endif %}{% if r.site %}, {{ r.site }}{% endif %}{% if r.model %}, {% trans model=r.model, connection=r.connection %}{{ model }} ({{ connection }}){% endtrans %}{% endif %}{% if r.tokens %}, {% trans tokens=r.tokens %}{{ tokens }} tokens{% endtrans %}{% if r.estimated_cost is not none %}, {% trans cost="%.4f"|format(r.estimated_cost) %}about {{ cost }}{% endtrans %}{% endif %}{% endif %}</span>
+      {% if r.reason_text %}<br><span class="hint">{{ r.reason_text }}</span>{% endif %}
+    </span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No AI request matches these filters.") }}</p>
+  {% endif %}
+  <div class="pager">
+    {% if first_url %}<a href="{{ first_url }}">{{ _("Newest") }}</a>{% else %}<span></span>{% endif %}
+    {% if next_url %}<a href="{{ next_url }}">{{ _("Older") }}</a>{% endif %}
+  </div>
+  <p class="notes-small">{% trans zone=zone_name() %}Times are in the site's time zone ({{ zone }}); hover over a time to see it in UTC. Costs are estimates, from the prices set on each connection, where set.{% endtrans %}</p>
+</section>
+{% endblock %}

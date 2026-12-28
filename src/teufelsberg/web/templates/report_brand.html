@@ -1,0 +1,6 @@
+{# The top of a report: the organisation when its site shows it on reports (Settings → Site), else seetact. #}
+{% if brand %}
+<span class="org">{% if brand.logo_url %}<img class="org-logo" src="{{ brand.logo_url }}" alt="{{ brand.organisation or _('Logo of the organisation') }}">{% endif %}{% if brand.organisation %}<span class="org-name">{{ brand.organisation }}</span>{% endif %}</span>
+{% else %}
+<span class="brand">{{ m.mark() }}seetact</span>
+{% endif %}

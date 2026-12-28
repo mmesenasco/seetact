@@ -1,0 +1,12 @@
+{% if error %}<p class="hint error-text" role="alert">{{ error }}</p>
+{% elif found %}
+<fieldset class="opt-group">
+  <legend>{{ _("CPEs in the NVD dictionary: tick those that are this product") }}</legend>
+  {% for f in found %}
+  <label class="check-field"><input type="checkbox" name="cpe_pick" value="{{ f.cpe }}">
+    <span class="data">{{ f.part }}:{{ f.vendor }}:{{ f.product }}</span>
+    <span class="hint">{% trans count=f.entries %}{{ count }} entry in the dictionary{% pluralize %}{{ count }} entries in the dictionary{% endtrans %}{% if f.example %}, {% trans example=f.example %}for example {{ example }}{% endtrans %}{% endif %}</span></label>
+  {% endfor %}
+</fieldset>
+{% elif asked %}<p class="hint">{{ _("The NVD dictionary has no CPE for this name. Try a shorter name, or leave the CPEs empty: the name still matches.") }}</p>
+{% endif %}

@@ -1,0 +1,17 @@
+# National references for the regulatory workflow (ADR 0073): text and links only. No
+# criterion here is applied by code: whether an incident is significant is decided by a
+# person. Checked: 2026-12-16. Update this file, not code, when the references change.
+name: Italy
+authority: CSIRT Italia (Agenzia per la Cybersicurezza Nazionale)
+references:
+  - title: "Directive (EU) 2022/2555 (NIS2), Article 23: reporting obligations"
+    url: https://eur-lex.europa.eu/eli/dir/2022/2555/oj
+  - title: "D.Lgs. 4 settembre 2024, n. 138 (the Italian NIS decree), Articles 25 and 26: notification of significant incidents"
+    url: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-09-04;138
+  - title: "ACN Determination n. 379907 of 19 December 2025: baseline specifications, with the baseline significant incidents in Annexes 3 (important entities) and 4 (essential entities); amended by Determination n. 127434/2026"
+    url: https://www.acn.gov.it/portale/nis
+  - title: "CSIRT Italia: where notifications are submitted, through the ACN portal"
+    url: https://www.csirt.gov.it
+notes:
+  - "Notifications are made by the organisation's CSIRT contact (Referente CSIRT) on the ACN portal, in the portal's own form."
+  - "The dates from which the obligation applies depend on when the organisation was listed as a NIS entity; see the ACN determinations."

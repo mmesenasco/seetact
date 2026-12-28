@@ -1,0 +1,6 @@
+{# The national references: text and links, never a criterion applied by code. #}
+<span class="hint">{% trans name=panel.refs.name %}{{ name }}: references only; seetact applies none of their criteria.{% endtrans %}</span>
+<ul class="plain-list">
+  {% for r in panel.refs.references %}<li><a href="{{ r.url }}" rel="noopener noreferrer" target="_blank">{{ r.title }}</a></li>{% endfor %}
+  {% for n in panel.refs.notes or [] %}<li class="muted">{{ n }}</li>{% endfor %}
+</ul>

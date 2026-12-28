@@ -1,0 +1,4 @@
+{# One episode in the Assess step of its case (ADR 0075): every question, answered in place. #}
+{% include "_assess_known.html" %}
+<div hx-get="/episodes/{{ first_event_id }}/assessment" hx-trigger="load" hx-swap="outerHTML"><p class="muted" role="status">{{ _("Looking through what seetact holds…") }}</p></div>
+{% include "_case_ai.html" %}

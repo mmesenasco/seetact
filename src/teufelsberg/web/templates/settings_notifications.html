@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Notifications") }}, seetact{% endblock %}
+
+{% macro channel_fields(kind, editing) %}
+  {% set f = form %}
+  {% if not editing %}
+  <label class="field">{{ _("Name, for example it-team") }}
+    <input name="name" class="input-name" required maxlength="63" pattern="[a-z0-9][a-z0-9\-]*" autocapitalize="none" value="{{ f.get('name', '') }}"></label>
+  {% endif %}
+  {% if kind == "webhook" %}
+  <label class="field">{{ _("Address of the receiver (https)") }}
+    <input name="url" class="input-text" type="url" required maxlength="2000" value="{{ f.get('url', '') }}" autocomplete="off"></label>
+  <label class="check-field"><input type="checkbox" name="allow_http"{% if f.get('allow_http') %} checked{% endif %}> {{ _("Allow plain HTTP, for a receiver inside your network") }}</label>
+  <label class="field">{% if editing %}{{ _("Signing key (leave empty to keep the current one)") }}{% else %}{{ _("Signing key, at least 16 characters") }}{% endif %}
+    <input name="secret" class="input-text" type="password" minlength="16" maxlength="2048" autocomplete="new-password"{% if not editing %} required{% endif %}></label>
+  <span class="hint">{{ _("seetact signs each notification with this key (HMAC-SHA256), so the receiver can check that it comes from seetact.") }}</span>
+  {% elif kind in ("teams", "slack") %}
+  <label class="field">{% if editing %}{{ _("Incoming webhook address (leave empty to keep the current one)") }}{% else %}{{ _("Incoming webhook address") }}{% endif %}
+    <input name="url_secret" class="input-text" type="password" maxlength="2048" autocomplete="off"{% if not editing %} required{% endif %}></label>
+  <span class="hint">{% if kind == "teams" %}{{ _("The address of a Teams workflow (Power Automate) or incoming webhook. Whoever has it can post in the channel, so seetact keeps it encrypted and never shows it again.") }}{% else %}{{ _("The address of a Slack incoming webhook (hooks.slack.com). Whoever has it can post in the channel, so seetact keeps it encrypted and never shows it again.") }}{% endif %}</span>
+  {% elif kind == "email" %}
+  <label class="field">{{ _("Recipients, one address per line") }}
+    <textarea name="to" rows="3" maxlength="5000" class="input-list" required>{{ f.get('to', '') }}</textarea></label>
+  <div class="opt-row">
+    <label class="field">{{ _("Mail server") }}
+      <input name="smtp_host" class="input-text" required maxlength="253" value="{{ f.get('smtp_host', '') }}" autocomplete="off"></label>
+    <label class="field">{{ _("Port") }}
+      <input name="smtp_port" class="input-coord" inputmode="numeric" maxlength="5" value="{{ f.get('smtp_port', '587') }}"></label>
+    <label class="field">{{ _("Security") }}
+      <select name="smtp_security" class="input-choice">
+        {% for value, label in [("starttls", _("STARTTLS")), ("tls", _("TLS")), ("none", _("None"))] %}<option value="{{ value }}"{% if f.get('smtp_security', 'starttls') == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+  </div>
+  <label class="field">{{ _("Sender address") }}
+    <input name="smtp_sender" class="input-text" type="email" required maxlength="254" value="{{ f.get('smtp_sender', '') }}" autocomplete="off"></label>
+  <div class="opt-row">
+    <label class="field">{{ _("User name (empty if the server needs none)") }}
+      <input name="smtp_username" class="input-text" maxlength="200" value="{{ f.get('smtp_username', '') }}" autocomplete="off"></label>
+    <label class="field">{% if editing %}{{ _("Password (leave empty to keep the current one)") }}{% else %}{{ _("Password") }}{% endif %}
+      <input name="smtp_password" class="input-text" type="password" maxlength="2048" autocomplete="new-password"></label>
+  </div>
+  {% endif %}
+  <fieldset class="opt-group">
+    <legend>{{ _("What to send") }}</legend>
+    {% for c in change_kinds %}
+    <label class="check-field"><input type="checkbox" name="changes" value="{{ c }}"{% if c in f.get('changes', []) %} checked{% endif %}> {{ change_label(c) }}</label>
+    {% endfor %}
+    <label class="field">{{ _("Level changes from this level up") }}
+      <select name="min_level" class="input-choice">{% for n in range(1, 6) %}<option{% if f.get('min_level', '1') == n|string %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+    <label class="check-field"><input type="checkbox" name="digest"{% if f.get('digest') %} checked{% endif %}> {{ _("The weekly digest") }}</label>
+    <label class="check-field"><input type="checkbox" name="include_personal_data"{% if f.get('include_personal_data') %} checked{% endif %}> {{ _("Include addresses and usernames") }}</label>
+    <span class="hint">{{ _("Without this, notifications name no address and no user: send personal data only to a channel where only the people who need it read it.") }}</span>
+  </fieldset>
+  {% if sites | length > 1 %}
+  <fieldset class="opt-group">
+    <legend>{{ _("Sites") }}</legend>
+    <span class="hint">{% if instance_admin %}{{ _("None checked: every site.") }}{% else %}{{ _("Check at least one site.") }}{% endif %}</span>
+    {% for s in sites %}
+    <label class="check-field"><input type="checkbox" name="sites" value="{{ s }}"{% if s in f.get('sites', []) %} checked{% endif %}> {{ s }}</label>
+    {% endfor %}
+  </fieldset>
+  {% elif not instance_admin and sites %}<input type="hidden" name="sites" value="{{ sites[0] }}">
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Notifications") }}</h1>
+  <p class="muted">{{ _("Where seetact sends alert level and confidence changes, exceptions and the weekly digest. Channels in the configuration file are shown here and changed there.") }}</p>
+  {% if saved == "digest" %}<p class="notice saved" role="status">{{ _("Schedule saved. The next digest follows it.") }}</p>
+  {% elif saved %}<p class="notice saved" role="status">{% trans name=saved %}Channel {{ name }} saved. It receives notifications from now on.{% endtrans %}</p>{% endif %}
+  {% if request.query_params.get("deleted") %}<p class="notice saved" role="status">{% trans name=request.query_params.get("deleted") %}Channel {{ name }} deleted.{% endtrans %}</p>{% endif %}
+  {% if tested and not test_error %}<p class="notice saved" role="status">{% trans name=tested %}Test notification delivered to {{ name }}.{% endtrans %}</p>{% endif %}
+  {% if tested and test_error %}<p class="notice error-text" role="alert">{% trans name=tested %}The test notification to {{ name }} was not delivered.{% endtrans %} {{ test_error }}</p>{% endif %}
+  {% if error %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+</section>
+
+<section class="src-group">
+  <h2>{{ _("Channels") }}</h2>
+  {% if channels %}
+  <ul>
+    {% for c in channels %}
+    {% set d = delivery.get(c.name, {}) %}
+    <li class="src">
+      <span class="lamp {% if not c.usable or d.get('failed') %}lamp-error{% elif d.get('last_delivered_at') %}lamp-ok{% else %}lamp-pending{% endif %}"></span>
+      <span class="src-text"><span class="src-name">{{ c.name }}</span>
+        <span class="muted">{{ kind_label(c.kind) }} · {% if c.sites %}{{ c.sites | join(", ") }}{% else %}{{ _("every site") }}{% endif %}{% if c.digest %} · {{ _("weekly digest") }}{% endif %}{% if c.include_personal_data %} · {{ _("with personal data") }}{% endif %}</span>
+        {% if c.origin == "config" %}<span class="locked">{{ _("Set in the configuration file; change it there.") }}</span>{% endif %}
+        {% if not c.usable %}<span class="error-text">{{ _("Not usable: a secret is missing or cannot be read. Enter it again.") }}</span>{% endif %}</span>
+      <span class="src-state">
+        {% if d.get('failed') %}{% trans n=d.failed %}{{ n }} not delivered{% endtrans %}{% elif d.get('last_delivered_at') %}{% trans when=d.last_delivered_at | stamp %}last delivered {{ when }}{% endtrans %}{% else %}{{ _("nothing sent yet") }}{% endif %}
+        <form method="post" action="/settings/notifications/{{ c.name | urlencode }}/test" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="quiet" type="submit">{{ _("Send a test") }}</button>
+        </form>
+        {% if c.origin == "runtime" %}
+        <a href="/settings/notifications?edit={{ c.name | urlencode }}#edit">{{ _("Change") }}</a>
+        <a href="/settings/notifications?delete={{ c.name | urlencode }}#delete">{{ _("Delete") }}</a>
+        {% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No channel yet: seetact shows changes on its pages but sends them nowhere.") }}</p>
+  {% endif %}
+</section>
+
+{% if deleting %}
+{% set victim = channels | selectattr("name", "equalto", deleting) | selectattr("origin", "equalto", "runtime") | first %}
+{% if victim %}
+<section id="delete" class="panel">
+  <h2>{% trans name=victim.name %}Delete channel {{ name }}?{% endtrans %}</h2>
+  <p>{{ _("It stops receiving notifications at once, and the ones still waiting for it are not delivered. Its secrets are deleted.") }}</p>
+  <form method="post" action="/settings/notifications/{{ victim.name | urlencode }}/delete" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ victim.revision }}">
+    <button class="primary" type="submit">{{ _("Delete the channel") }}</button>
+    <a href="/settings/notifications">{{ _("Cancel") }}</a>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+
+{% if editing %}
+<section id="edit" class="panel">
+  <h2>{% trans name=editing.name, kind=kind_label(editing.kind) %}Change {{ name }} ({{ kind }}){% endtrans %}</h2>
+  <form method="post" action="/settings/notifications/{{ editing.name | urlencode }}/edit" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ editing.revision }}">
+    {{ channel_fields(editing.kind, true) }}
+    <div class="part-foot"><a href="/settings/notifications">{{ _("Cancel") }}</a>
+      <button class="primary" type="submit">{{ _("Save the channel") }}</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section id="new" class="panel">
+  <h2>{{ _("Add a channel") }}</h2>
+  <nav class="choice-cards" aria-label="{{ _('Kind of channel') }}">
+    {% for k in kinds %}{{ m.choice_card("/settings/notifications?new=" ~ k ~ "#new", kind_label(k), kind_line(k), kind_icon(k), k == new_kind) }}{% endfor %}
+  </nav>
+  {% if new_kind %}
+  <form method="post" action="/settings/notifications/new" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="kind" value="{{ new_kind }}">
+    {{ channel_fields(new_kind, false) }}
+    <div class="part-foot"><button class="primary" type="submit">{{ _("Add the channel") }}</button></div>
+  </form>
+  {% else %}
+  <p class="hint">{{ _("Choose where to send notifications. A syslog channel to a SIEM is set in the configuration file.") }}</p>
+  {% endif %}
+</section>
+
+<section id="digest" class="panel">
+  <h2>{{ _("Weekly digest") }}</h2>
+  <p class="muted">{{ _("A summary of the past week, sent to the channels that receive the weekly digest, at this time in each site's own time zone.") }}</p>
+  {% if digest.origin == "config" %}
+  <p class="locked">{% trans day=weekday_label(digest.weekday), hour=digest.hour %}Every {{ day }} at {{ hour }}:00: set in the configuration file; change it there.{% endtrans %}</p>
+  {% elif not instance_admin %}
+  <p class="locked">{% trans day=weekday_label(digest.weekday), hour=digest.hour %}Every {{ day }} at {{ hour }}:00: the schedule is the same for every site; an administrator of all sites sets it.{% endtrans %}</p>
+  {% else %}
+  <form method="post" action="/settings/notifications/digest" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ digest.revision }}">
+    <div class="opt-row">
+      <label class="field">{{ _("Day") }}
+        <select name="weekday" class="input-choice">{% for d in weekdays %}<option value="{{ d }}"{% if d == digest.weekday %} selected{% endif %}>{{ weekday_label(d) }}</option>{% endfor %}</select></label>
+      <label class="field">{{ _("Hour") }}
+        <select name="hour" class="input-choice">{% for h in range(24) %}<option value="{{ h }}"{% if h == digest.hour %} selected{% endif %}>{{ "%02d" | format(h) }}:00</option>{% endfor %}</select></label>
+    </div>
+    <div class="part-foot"><button class="primary" type="submit">{{ _("Save the schedule") }}</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

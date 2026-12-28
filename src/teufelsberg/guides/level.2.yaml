@@ -1,0 +1,19 @@
+id: guide.level.2
+applies_to:
+  level: 2
+title: Level 2, worth knowing, no action now
+summary: "Something unusual was seen, but nothing points to an attack. This is the normal background of a connected network: read it when you have time, and do not react more than it needs."
+first:
+- Open the Overview and read why the level rose; each reason links to its events.
+- Check whether it matches something you know, such as a test, maintenance, a new device or a new tool.
+contain:
+- "Nothing to do now: do not block, isolate or reset anything only because the level is 2."
+- If the same thing keeps coming back and you know why, add an exception with the reason, so it does not count again.
+escalate:
+  when:
+  - The level rises to 3 or higher.
+  - An event names a machine or an account that nobody recognises.
+  - The same address or account keeps coming back over several days and nobody can explain it.
+  call:
+  - internal_it
+  - msp

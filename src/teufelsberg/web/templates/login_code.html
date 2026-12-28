@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Sign in") }}, seetact{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1 class="sign-in-brand">{{ m.mark() }}<span>seetact</span></h1>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if has_keys %}
+  <div data-key-signin data-options="/login/key/options" data-verify="/login/key"
+       data-failed="{{ _('The key did not answer as expected. Try again, or use a code.') }}" data-unsupported="{{ _('This browser cannot use security keys: use a code.') }}">
+    <p>{{ _("Touch your security key when asked.") }}</p>
+    <button class="primary" type="button" data-key-go autofocus>{{ _("Use my security key") }}</button>
+    <p class="notice error-text" role="alert" data-key-error hidden></p>
+  </div>
+  <script src="/static/security-key.js" defer></script>
+  {% endif %}
+  <form method="post" action="/login/code" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{% if key_required %}{{ _("Lost your key? A recovery code") }}{% elif totp %}{{ _("Code from your authenticator app") }}{% else %}{{ _("Recovery code") }}{% endif %} <input name="code" required maxlength="64" autocomplete="one-time-code"{% if not has_keys %} inputmode="numeric" autofocus{% endif %}></label>
+    <button type="submit">{{ _("Sign in") }}</button>
+  </form>
+  {% if totp and not key_required %}<p class="notes-small">{{ _("No phone at hand? Enter one of your recovery codes instead; each works once.") }}</p>{% endif %}
+  <form method="post" action="/login/cancel"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="quiet" type="submit">{{ _("Cancel") }}</button></form>
+</section>
+{% endblock %}

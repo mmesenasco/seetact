@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Setup") }}, {{ name }}, seetact{% endblock %}
+{% block content %}
+<section class="panel">
+  <a class="crumb" href="/settings/sources/{{ name }}">{{ _("Go to the source") }}</a>
+  <h1 class="page-title">{% if rotated %}{% trans name=name %}New token for {{ name }}{% endtrans %}{% else %}{% trans name=name %}{{ name }} is created{% endtrans %}{% endif %}</h1>
+  {% if mode == "push" %}
+  <p>{{ _("Paste these steps into the tool. The token is already inside them, and this is the only time it is shown: if you leave the page, rotate the token to see new steps.") }}</p>
+  {% if rotated %}<p class="muted">{{ _("The previous token keeps working for 24 hours, then expires by itself.") }}</p>{% endif %}
+  {% if not public_url_set %}<p class="error-text">{{ _("server.public_url is not set, so the address in the steps is a placeholder: replace it with the address the tool uses to reach seetact.") }}</p>{% endif %}
+  {% if tls and tls.mode == "self-signed" %}
+  <div class="notice">
+    <p>{{ _("seetact uses a certificate it made itself. The tool must trust it to send over HTTPS: give it the certificate file below, or turn off certificate checking for this connection only, if the tool allows it.") }}</p>
+    <p>{% trans %}SHA-256 fingerprint:{% endtrans %} <span class="data fingerprint">{{ tls.fingerprint }}</span></p>
+    <p><a href="/api/v1/tls/certificate" download="seetact.crt">{{ _("Download the certificate (seetact.crt)") }}</a></p>
+    {% if not tls.covers(browser_host) %}
+    <p class="error-text">{% trans host=browser_host %}This certificate does not cover {{ host }}, the address you opened seetact with. A tool that sends to that address will refuse the connection even when it trusts the certificate. Add the address to server.tls.hostnames (TB_TLS_HOSTNAMES in the Swarm stack) and restart seetact: it makes a new certificate, which the tools must then be given again.{% endtrans %}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% elif mode == "syslog" %}
+  <p>{{ _("Configure the device with these steps. seetact accepts its logs only from the devices you listed; any other sender is dropped and counted.") }}</p>
+  {% else %}
+  <p>{{ _("seetact fetches this source itself: there is nothing to set up on the tool.") }}</p>
+  {% endif %}
+</section>
+
+{% for step in steps %}
+<section class="panel setup-step">
+  <h2>{{ loop.index }}. {{ step.title }}</h2>
+  {% if step.kind == "note" %}
+  <p>{{ step.content }}</p>
+  {% else %}
+  {% if step.filename and step.kind == "file_snippet" %}<p class="muted">{% trans file=step.filename %}File: {{ file }}{% endtrans %}</p>{% endif %}
+  <pre id="{{ step.id }}">{{ step.content }}</pre>
+  <div class="actions">
+    <button class="quiet" type="button" data-copy="{{ step.id }}" data-copied="{{ _('Copied') }}" data-failed="{{ _('Select the text and copy it by hand') }}">{{ _("Copy") }}</button>
+    <a class="quiet-link" href="{{ step.download }}" download="{{ step.filename }}">{{ _("Download as file") }}</a>
+  </div>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if token %}
+<section class="panel">
+  <details><summary>{{ _("Show the token alone") }}</summary>
+    <pre id="token">{{ token }}</pre>
+    <button class="quiet" type="button" data-copy="token" data-copied="{{ _('Copied') }}" data-failed="{{ _('Select the text and copy it by hand') }}">{{ _("Copy") }}</button>
+  </details>
+</section>
+{% endif %}
+
+{% if check %}
+<section class="panel">
+  <h2>{{ _("Live check") }}</h2>
+  <p class="muted">{% if mode == "syslog" %}{{ _("Leave this page open while you set up the device: it shows the first message as soon as it arrives, and any device that sends from an address this source does not know.") }}{% else %}{{ _("Leave this page open while you set up the tool: it shows the first push as soon as it arrives, or why it was refused.") }}{% endif %}</p>
+  {% include "_check.html" with context %}
+</section>
+{% endif %}
+<script src="{{ static('copy.js') }}" defer></script>
+{% endblock %}

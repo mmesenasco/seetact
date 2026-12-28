@@ -1,0 +1,24 @@
+id: guide.detection_then_c2
+applies_to:
+  rule: corr.detection_then_c2
+title: A computer with a malware detection is talking to a known control server
+summary: The same machine had a detection from your endpoint protection and then connected to an address used to control infected computers. Treat it as compromised until shown otherwise.
+first:
+- Open the event and note the machine (name and address) and the time of the first detection.
+- In your endpoint protection, check whether the detection was blocked or only reported, and whether the file is still on the machine.
+- Look at the address it connected to on the event page; if other machines reached it too, they are part of the same incident.
+contain:
+- Disconnect the machine from the network (unplug the cable or turn off Wi-Fi), but leave it switched on so evidence is not lost.
+- "If you cannot reach the machine, or it controls a production process, do not unplug it: isolate it on the firewall or in your endpoint protection instead, and call for help."
+- Block the control address on the firewall, in both directions.
+- Do not sign in on that machine with an administrator account until it has been checked.
+- Change the passwords of the accounts used on that machine, from a different computer.
+escalate:
+  when:
+  - More than one machine reached the same address.
+  - The machine holds or reaches important data, or belongs to someone with administrator rights.
+  - You cannot isolate it within the hour.
+  call:
+  - internal_it
+  - msp
+  - insurer

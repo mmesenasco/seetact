@@ -1,0 +1,114 @@
+schema_version: 1
+id: corr.distributed_failures_on_target
+title: Failed sign-ins from many addresses against one service
+description: >
+  Password spraying or credential stuffing spread over many addresses, so
+  that no single address fails often enough to stand out: ten or more
+  outside addresses fail against the same service within ten minutes.
+  Internal addresses do not count: many colleagues failing at once is
+  usually an expired password or a broken service account.
+severity: 45
+attack_tactic: credential-access
+detections:
+  failed:
+    selection: {category: authentication, attributes.outcome: failure, actor_internal: false}
+    condition: selection
+correlation:
+  type: value_count
+  rules: [failed]
+  group-by: [target]
+  timespan: 10m
+  condition: {gte: 10, field: actor}
+tests:
+  - name: ten addresses against one service
+    expect: fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 198.51.100.10, actor_internal: false, target: vpn.example.com}
+      - {after: 30s, category: authentication, attributes.outcome: failure, actor: 198.51.100.11, actor_internal: false, target: vpn.example.com}
+      - {after: 60s, category: authentication, attributes.outcome: failure, actor: 198.51.100.12, actor_internal: false, target: vpn.example.com}
+      - {after: 90s, category: authentication, attributes.outcome: failure, actor: 198.51.100.13, actor_internal: false, target: vpn.example.com}
+      - {after: 120s, category: authentication, attributes.outcome: failure, actor: 198.51.100.14, actor_internal: false, target: vpn.example.com}
+      - {after: 150s, category: authentication, attributes.outcome: failure, actor: 198.51.100.15, actor_internal: false, target: vpn.example.com}
+      - {after: 180s, category: authentication, attributes.outcome: failure, actor: 198.51.100.16, actor_internal: false, target: vpn.example.com}
+      - {after: 210s, category: authentication, attributes.outcome: failure, actor: 198.51.100.17, actor_internal: false, target: vpn.example.com}
+      - {after: 240s, category: authentication, attributes.outcome: failure, actor: 198.51.100.18, actor_internal: false, target: vpn.example.com}
+      - {after: 270s, category: authentication, attributes.outcome: failure, actor: 198.51.100.19, actor_internal: false, target: vpn.example.com}
+  - name: nine addresses
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30, actor_internal: false, target: vpn.example.com}
+      - {after: 30s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31, actor_internal: false, target: vpn.example.com}
+      - {after: 60s, category: authentication, attributes.outcome: failure, actor: 198.51.100.32, actor_internal: false, target: vpn.example.com}
+      - {after: 90s, category: authentication, attributes.outcome: failure, actor: 198.51.100.33, actor_internal: false, target: vpn.example.com}
+      - {after: 120s, category: authentication, attributes.outcome: failure, actor: 198.51.100.34, actor_internal: false, target: vpn.example.com}
+      - {after: 150s, category: authentication, attributes.outcome: failure, actor: 198.51.100.35, actor_internal: false, target: vpn.example.com}
+      - {after: 180s, category: authentication, attributes.outcome: failure, actor: 198.51.100.36, actor_internal: false, target: vpn.example.com}
+      - {after: 210s, category: authentication, attributes.outcome: failure, actor: 198.51.100.37, actor_internal: false, target: vpn.example.com}
+      - {after: 240s, category: authentication, attributes.outcome: failure, actor: 198.51.100.38, actor_internal: false, target: vpn.example.com}
+  - name: ten addresses spread over twenty minutes
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 198.51.100.50, actor_internal: false, target: vpn.example.com}
+      - {after: 130s, category: authentication, attributes.outcome: failure, actor: 198.51.100.51, actor_internal: false, target: vpn.example.com}
+      - {after: 260s, category: authentication, attributes.outcome: failure, actor: 198.51.100.52, actor_internal: false, target: vpn.example.com}
+      - {after: 390s, category: authentication, attributes.outcome: failure, actor: 198.51.100.53, actor_internal: false, target: vpn.example.com}
+      - {after: 520s, category: authentication, attributes.outcome: failure, actor: 198.51.100.54, actor_internal: false, target: vpn.example.com}
+      - {after: 650s, category: authentication, attributes.outcome: failure, actor: 198.51.100.55, actor_internal: false, target: vpn.example.com}
+      - {after: 780s, category: authentication, attributes.outcome: failure, actor: 198.51.100.56, actor_internal: false, target: vpn.example.com}
+      - {after: 910s, category: authentication, attributes.outcome: failure, actor: 198.51.100.57, actor_internal: false, target: vpn.example.com}
+      - {after: 1040s, category: authentication, attributes.outcome: failure, actor: 198.51.100.58, actor_internal: false, target: vpn.example.com}
+      - {after: 1170s, category: authentication, attributes.outcome: failure, actor: 198.51.100.59, actor_internal: false, target: vpn.example.com}
+  - name: ten addresses against ten services
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 198.51.100.70, actor_internal: false, target: app0.example.com}
+      - {after: 30s, category: authentication, attributes.outcome: failure, actor: 198.51.100.71, actor_internal: false, target: app1.example.com}
+      - {after: 60s, category: authentication, attributes.outcome: failure, actor: 198.51.100.72, actor_internal: false, target: app2.example.com}
+      - {after: 90s, category: authentication, attributes.outcome: failure, actor: 198.51.100.73, actor_internal: false, target: app3.example.com}
+      - {after: 120s, category: authentication, attributes.outcome: failure, actor: 198.51.100.74, actor_internal: false, target: app4.example.com}
+      - {after: 150s, category: authentication, attributes.outcome: failure, actor: 198.51.100.75, actor_internal: false, target: app5.example.com}
+      - {after: 180s, category: authentication, attributes.outcome: failure, actor: 198.51.100.76, actor_internal: false, target: app6.example.com}
+      - {after: 210s, category: authentication, attributes.outcome: failure, actor: 198.51.100.77, actor_internal: false, target: app7.example.com}
+      - {after: 240s, category: authentication, attributes.outcome: failure, actor: 198.51.100.78, actor_internal: false, target: app8.example.com}
+      - {after: 270s, category: authentication, attributes.outcome: failure, actor: 198.51.100.79, actor_internal: false, target: app9.example.com}
+  - name: ten colleagues inside the office
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 192.0.2.10, actor_internal: true, target: vpn.example.com}
+      - {after: 30s, category: authentication, attributes.outcome: failure, actor: 192.0.2.11, actor_internal: true, target: vpn.example.com}
+      - {after: 60s, category: authentication, attributes.outcome: failure, actor: 192.0.2.12, actor_internal: true, target: vpn.example.com}
+      - {after: 90s, category: authentication, attributes.outcome: failure, actor: 192.0.2.13, actor_internal: true, target: vpn.example.com}
+      - {after: 120s, category: authentication, attributes.outcome: failure, actor: 192.0.2.14, actor_internal: true, target: vpn.example.com}
+      - {after: 150s, category: authentication, attributes.outcome: failure, actor: 192.0.2.15, actor_internal: true, target: vpn.example.com}
+      - {after: 180s, category: authentication, attributes.outcome: failure, actor: 192.0.2.16, actor_internal: true, target: vpn.example.com}
+      - {after: 210s, category: authentication, attributes.outcome: failure, actor: 192.0.2.17, actor_internal: true, target: vpn.example.com}
+      - {after: 240s, category: authentication, attributes.outcome: failure, actor: 192.0.2.18, actor_internal: true, target: vpn.example.com}
+      - {after: 270s, category: authentication, attributes.outcome: failure, actor: 192.0.2.19, actor_internal: true, target: vpn.example.com}
+  - name: one address failing many times
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 20s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 40s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 60s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 80s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 100s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 120s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 140s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 160s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 180s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 200s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+      - {after: 220s, category: authentication, attributes.outcome: failure, actor: 198.51.100.90, actor_internal: false, target: vpn.example.com}
+  - name: ten addresses that succeed
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 198.51.100.100, actor_internal: false, target: vpn.example.com}
+      - {after: 30s, category: authentication, attributes.outcome: success, actor: 198.51.100.101, actor_internal: false, target: vpn.example.com}
+      - {after: 60s, category: authentication, attributes.outcome: success, actor: 198.51.100.102, actor_internal: false, target: vpn.example.com}
+      - {after: 90s, category: authentication, attributes.outcome: success, actor: 198.51.100.103, actor_internal: false, target: vpn.example.com}
+      - {after: 120s, category: authentication, attributes.outcome: success, actor: 198.51.100.104, actor_internal: false, target: vpn.example.com}
+      - {after: 150s, category: authentication, attributes.outcome: success, actor: 198.51.100.105, actor_internal: false, target: vpn.example.com}
+      - {after: 180s, category: authentication, attributes.outcome: success, actor: 198.51.100.106, actor_internal: false, target: vpn.example.com}
+      - {after: 210s, category: authentication, attributes.outcome: success, actor: 198.51.100.107, actor_internal: false, target: vpn.example.com}
+      - {after: 240s, category: authentication, attributes.outcome: success, actor: 198.51.100.108, actor_internal: false, target: vpn.example.com}
+      - {after: 270s, category: authentication, attributes.outcome: success, actor: 198.51.100.109, actor_internal: false, target: vpn.example.com}

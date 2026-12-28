@@ -1,0 +1,21 @@
+id: guide.ioc_seen_internally
+applies_to:
+  rule: corr.ioc_seen_internally
+title: An internal device reached an address listed as malicious
+summary: A device inside your network connected to an address that a threat feed lists. Lists are not always right, but a match from inside deserves a check.
+first:
+- Open the event and note the device, the address it reached and what the list says about it.
+- Check whether other devices reached the same address.
+- "Look at the device in your endpoint protection: recent detections, new programs, unusual activity."
+contain:
+- Block the address on the firewall, in both directions.
+- If the list names it as a control server, or the device shows other signs, isolate the device.
+- If it turns out to be a wrong listing, add an exception with the reason.
+escalate:
+  when:
+  - The list names it as a control server.
+  - Several devices reached it.
+  - The device shows other signs of infection.
+  call:
+  - internal_it
+  - msp

@@ -1,0 +1,26 @@
+name: noise_no_proposal
+description: >
+  A day of internet noise and nothing else: scans from many addresses, all
+  blocked at the edge, and the odd failed sign-in. One scanner comes back several
+  times. Nothing needs doing: no action should be proposed (ADR 0072), and the
+  level stays low.
+seed: 29
+duration: 24h
+sources: {edge: edge-detection, idp: identity}
+background:
+  - {source: edge, every: 10m, jitter: 0.6,
+     event: {category: network, type: http.scan, severity: 30, attributes.outcome: blocked,
+             actor: "random:external", target: web}}
+  - {source: idp, every: 3h, jitter: 0.8,
+     event: {category: authentication, type: signin, attributes.outcome: failure, severity: 20,
+             actor: "random:external", target: m365}}
+steps:
+  - {after: 9h, source: edge, repeat: 8, every: 1m,
+     event: {category: network, type: http.scan, severity: 30, attributes.outcome: blocked,
+             actor: 192.0.2.77, target: web}}
+triage:
+  # the scanner's pass, blocked every time
+  - {actor: 192.0.2.77, at: 9h9m, expect: [benign_scan], expect_actions: []}
+expect:
+  max_level: 2
+  no_correlations: [corr.access_after_probing, corr.authentication_failure_burst]

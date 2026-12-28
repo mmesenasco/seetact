@@ -1,0 +1,19 @@
+id: guide.category.network
+applies_to:
+  category: network
+title: Your firewall or network sensor reported suspicious traffic
+summary: A scan, an attack against a service, or an unusual connection was seen on the network. Traffic from the internet is common; traffic from inside your network matters more.
+first:
+- Open the event and note the addresses, the service and whether the traffic was blocked.
+- Check whether the source address is one of your own devices in the inventory.
+contain:
+- If the traffic came from the internet and was not blocked, block the address on the firewall.
+- "If it came from one of your devices, find out why: a misconfiguration, a tool, or an infection."
+- Close services that do not need to be reachable from the internet.
+escalate:
+  when:
+  - An internal device is the source and nobody can explain it.
+  - The attack was not blocked and the service is important.
+  call:
+  - internal_it
+  - msp

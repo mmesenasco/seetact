@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Campaign") }}, seetact{% endblock %}
+{% block crumb_tail %}{{ _("Campaign") }}{% endblock %}
+{% block content %}
+<header class="case-head">
+  <h1 class="page-title" title="{{ c.types|join(", ") }}">{{ title }}</h1>
+  <div class="case-facts">
+    <span class="tag">{% trans n=c.episodes %}{{ n }} episode{% pluralize %}{{ n }} episodes{% endtrans %}</span>
+    {{ m.reach(c.reach) }} {{ m.outcome(c.outcome) }}
+    <span>{% trans time=lasted %}Over {{ time }}{% endtrans %}{% if going_on %}, {{ _("still going on in the last hour") }}{% endif %}</span>
+    <span>{% trans severity=c.max_severity, band=band.label %}Highest severity {{ severity }} of 100 ({{ band }}){% endtrans %}</span>
+  </div>
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+</header>
+<div class="case-grid">
+<div class="case-steps">
+<section class="panel" aria-labelledby="what">
+  <h2 id="what">{{ _("What seetact sees as one story") }}</h2>
+  <dl class="facts story-facts">
+    <dt>{{ _("When") }}</dt>
+    <dd><svg class="timeline" viewBox="0 0 480 42" preserveAspectRatio="none" role="img" aria-label="{% trans n=c.episodes, first=first_at, last=last_at %}{{ n }} episodes from {{ first }} to {{ last }}{% endtrans %}"><path class="timeline-base" d="M0 41.5H480"/>{% for b in bars %}<rect x="{{ b.x }}" y="{{ b.y }}" width="7" height="{{ b.h }}"/>{% endfor %}</svg>
+      <div class="axis"><span title="{{ utc_first }}">{{ first_at }}</span><span title="{{ utc_last }}">{{ last_at }}</span></div></dd>
+    <dt>{{ _("Who") }}</dt>
+    <dd>{% for w in who %}<span class="fact-line">{{ w.address }}{% if w.organisation %}, {{ w.organisation }}{% endif %}</span>{% endfor %}{% if more_who %}<span class="fact-line">{% trans n=more_who %}and {{ n }} more{% endtrans %}</span>{% endif %}</dd>
+    <dt>{{ _("On") }}</dt>
+    <dd>{% for t in places %}<span class="fact-line">{{ m.place(t) }}</span>{% else %}{{ _("Not said by any tool") }}{% endfor %}{% for site, device in served_by %}<span class="fact-line muted">{% trans %}{{ device }} serves {{ site }} from behind the proxy.{% endtrans %}</span>{% endfor %}</dd>
+    <dt>{{ _("Seen by") }}</dt>
+    <dd>{% for t in tools %}<span class="fact-line">{{ t.name }}, {% trans n=t.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %} {{ m.outcome(t.outcome) }}{% if not t.outcome %}<span class="muted">{{ _("does not say whether it was stopped") }}</span>{% endif %}</span>{% endfor %}</dd>
+  </dl>
+</section>
+<section class="panel" aria-labelledby="episodes">
+  <h2 id="episodes">{{ _("Its episodes, and why each is here") }}</h2>
+  <ul class="rows visits">{% for v in visits %}
+    <li><span class="when" title="{{ v.utc }}">{{ v.day }}<br> {{ v.span }}</span><span class="grow"><a class="row-title" href="{{ v.open }}" title="{{ v.types|join(", ") }}">{{ m.types_text(v) }}</a> {{ m.outcome(v.outcome) }}
+      {% if v.line %}<span class="row-line">{% trans actor=v.actor %}From {{ actor }}{% endtrans %}{% if v.shown_targets %} {{ m.on_places(v) }}{% endif %}</span>{% endif %}
+      <span class="row-meta"{% if v.why_all %} title="{{ v.why_all }}"{% endif %}>{% if v.why_short %}{% trans why=v.why_short %}Here because of {{ why }}{% endtrans %}{% if v.why_more %} {% trans n=v.why_more %}and {{ n }} more{% endtrans %}{% endif %}{% elif v.founder %}{{ _("The campaign began with this one: the others are compared with it.") }}{% endif %}</span></span>
+      {% if can_operate %}<form method="post" action="/campaigns/{{ c.id }}/episodes/{{ v.first_event_id }}/remove" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link-button" type="submit" title="{{ _('It leaves the campaign, and the rules do not put it back.') }}">{{ _("Take out") }}</button></form>{% endif %}</li>
+  {% endfor %}</ul>
+  {% if c.truncated %}<p class="notes-small">{{ _("Only the most recent episodes are shown.") }}</p>{% endif %}
+</section>
+</div>
+<aside class="case-side">
+  {% if can_operate %}
+  <section class="panel">
+    <h2>{{ _("Decide on all of it") }}</h2>
+    <p class="muted">{{ _("One case for the whole campaign: it takes you from whether it is a real problem to how it ended, and holds the actions to approve.") }}</p>
+    <form method="post" action="/campaigns/{{ c.id }}/case" class="side-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="field">{{ _("Title of the case") }}<input class="input-text" name="title" maxlength="200" required value="{{ title }}"></label>
+      <button class="primary" type="submit">{{ _("Start a case") }}</button></form>
+    {% if c.episodes > at_most %}<p class="notes-small">{% trans n=at_most %}A case holds the {{ n }} most recent episodes.{% endtrans %}</p>{% endif %}
+  </section>
+  {% endif %}
+  <section class="panel">
+    <h2>{{ _("How it was put together") }}</h2>
+    <p class="muted">{{ _("Written rules tie episodes that share something rare here, such as the same address that comes back. No AI, and the alert level does not read it.") }}{% if can_operate %} {{ _("Take out an episode that does not belong: your word stands over the rules.") }}{% endif %}</p>
+  </section>
+</aside>
+</div>
+{% endblock %}

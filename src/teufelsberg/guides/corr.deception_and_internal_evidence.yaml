@@ -1,0 +1,23 @@
+id: guide.deception_and_internal_evidence
+applies_to:
+  rule: corr.deception_and_internal_evidence
+title: The same address touched a decoy and was seen by another internal sensor
+summary: "Two independent sensors saw the same address: the decoy, and another tool inside your network. Someone is very likely moving around your network."
+first:
+- Open the event and note the address and what each sensor saw.
+- Find the device behind the address in the inventory, and who uses it.
+- "Write down what you see and what you do, with the time: you will need it later."
+contain:
+- "Isolate the device: disconnect the machine from the network (unplug the cable or turn off Wi-Fi), but leave it switched on so evidence is not lost."
+- "If you cannot reach the machine, or it controls a production process, do not unplug it: isolate it on the firewall or in your endpoint protection instead, and call for help."
+- Change the passwords of the accounts used on it, from a different computer.
+- Check which other devices that address reached.
+- if: decoy_credential
+  text: Find where the decoy credentials were stored and who could read them; the attacker has been there.
+escalate:
+  when:
+  - Always, unless the activity is a test you planned.
+  call:
+  - internal_it
+  - msp
+  - management

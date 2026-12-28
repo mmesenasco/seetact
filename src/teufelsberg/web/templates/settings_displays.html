@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Displays") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <div class="with-info"><h1 class="page-title">{{ _("Displays") }}</h1>{{ m.info("display") }}</div>
+  <p class="muted">{{ _("A display is a screen that shows the live view without anyone signed in, for example on a wall in the IT room. It can only show the live view and stays connected until you revoke it here.") }}</p>
+  <p class="muted">{{ _("Each screen shows either the world map or the polar picture: your site at the centre, attacks by the direction they come from and how far away. Choose it next to the screen's name.") }} <a href="/display?picture=polar">{{ _("Preview the polar picture") }}</a></p>
+  {% if saved %}<p class="notice saved" role="status">{{ _("Confirmed. The screen shows the live view within a few seconds.") }}</p>{% endif %}
+  {% if revoked %}<p class="notice saved" role="status">{% trans name=revoked %}Display {{ name }} revoked. Its screen goes back to the pairing code within a few seconds.{% endtrans %}</p>{% endif %}
+  {% if error %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+</section>
+
+<div class="options-form display-pair">
+<fieldset class="opt-group">
+  <legend>{{ _("Pair a screen") }}</legend>
+  {% if pending %}
+  <p>{{ _("A screen is waiting with this code. Check that it is yours before you confirm.") }}</p>
+  <dl class="facts">
+    <dt>{{ _("Code") }}</dt><dd class="data">{{ pending.code }}</dd>
+    <dt>{{ _("Address") }}</dt><dd class="data">{{ pending.ip }}</dd>
+    <dt>{{ _("Browser") }}</dt><dd class="data">{{ pending.user_agent or _("not reported") }}</dd>
+  </dl>
+  <form method="post" action="/settings/displays/pair" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="code" value="{{ pending.code }}">
+    <label class="field">{{ _("Name, for example wall-1") }}
+      <input name="name" class="input-name" required maxlength="64" pattern="[A-Za-z0-9._\-]+" autocapitalize="none"></label>
+    <label class="field">{{ _("Site it shows") }}
+      <select name="site" class="input-choice">{% for s in sites %}<option>{{ s }}</option>{% endfor %}</select></label>
+    <div class="part-foot"><a href="/settings/displays">{{ _("Cancel") }}</a>
+      <button class="primary" type="submit">{{ _("Confirm this screen") }}</button></div>
+  </form>
+  {% else %}
+  <ol class="steps">
+    <li>{% trans url=request.base_url ~ "display" %}On the screen (a TV or a monitor with a small PC or a Raspberry Pi), open a browser at <span class="data">{{ url }}</span> and make it full screen (F11 in most browsers).{% endtrans %}</li>
+    <li>{{ _("The screen shows a code of eight characters, such as K7RM-4QXA. It is valid for 10 minutes; after that the screen shows a new one by itself.") }}</li>
+    <li>{{ _("Enter the code below and choose Find the screen. Check that the address and browser shown are the screen's: a code you did not read on your own screen would pair someone else's browser.") }}</li>
+    <li>{{ _("Give the display a name and the site it shows, and confirm. Within a few seconds the screen shows the live view, and it stays connected until you revoke it on this page.") }}</li>
+  </ol>
+  <p class="notes-small">{{ _("The screen keeps its pairing in a cookie: do not use a private window, and do not let the browser clear its cookies, or the screen asks for a new code.") }}</p>
+  <form method="post" action="/settings/displays/check" class="pair-check">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">{{ _("Code shown on the screen") }}
+      <input name="code" class="input-code" required maxlength="32" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7RM-4QXA"></label>
+    <button class="primary" type="submit">{{ _("Find the screen") }}</button>
+  </form>
+  {% endif %}
+</fieldset>
+</div>
+
+<section class="src-group">
+  <h2>{{ _("Paired displays") }}</h2>
+  {% set active = displays | selectattr("revoked_at", "none") | list %}
+  {% if active or confirmed %}
+  <ul>
+    {% for d in confirmed %}
+    <li class="src">
+      <span class="lamp lamp-pending"></span>
+      <span class="src-text"><span class="src-name">{{ d.name }}</span>
+        <span class="muted">{% trans site=d.site %}site {{ site }}{% endtrans %}</span></span>
+      <span class="src-state">{{ _("confirmed, waiting for the screen to pick it up") }}</span>
+    </li>
+    {% endfor %}
+    {% for d in active %}
+    <li class="src">
+      <span class="lamp {% if d.last_used_at %}lamp-ok{% else %}lamp-pending{% endif %}"></span>
+      <span class="src-text"><span class="src-name">{{ d.name }}</span>
+        <span class="muted">{% trans site=d.site %}site {{ site }}{% endtrans %}</span></span>
+      <span class="src-state">{% if d.last_used_at %}{% trans when=d.last_used_at | stamp %}last seen {{ when }}{% endtrans %}{% else %}{{ _("not seen yet") }}{% endif %}
+        <form method="post" action="/settings/displays/{{ d.name | urlencode }}/picture" class="inline-form picture-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label class="picture-label">{{ _("Shows") }}
+            <select name="picture">
+              <option value="map"{% if d.picture == "map" %} selected{% endif %}>{{ _("the world map") }}</option>
+              <option value="polar"{% if d.picture == "polar" %} selected{% endif %}>{{ _("the polar picture") }}</option>
+            </select></label>
+          <button class="quiet" type="submit">{{ _("Save") }}</button>
+        </form>
+        <form method="post" action="/settings/displays/{{ d.name | urlencode }}/revoke" class="inline-form revoke-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="quiet" type="submit">{{ _("Revoke") }}</button>
+        </form></span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No display yet.") }}</p>
+  {% endif %}
+</section>
+<section class="src-group map-data">
+  <h2>{{ _("Map data") }}{{ m.info("geolocation") }}</h2>
+  {% if geo is none %}
+  <p class="muted">{{ _("Geolocation is off (geoip.enabled is false): the live map shows no countries.") }}</p>
+  {% else %}
+  <dl class="facts">
+    <dt>{{ _("Source") }}</dt><dd>{% if geo.origin == "file" %}{{ _("A file of your own, set in geoip.file; seetact never replaces it.") }}{% else %}{% if geo.edition == "city" %}{{ _("DB-IP Lite, cities, downloaded once a month.") }}{% else %}{{ _("DB-IP Lite, countries only, downloaded once a month.") }}{% endif %}{% endif %}</dd>
+    <dt>{{ _("Data of") }}</dt><dd>{% if geo.available and geo.month %}{{ geo.month }}{% else %}<span class="error-text">{{ _("No geolocation file yet: the live map shows no countries until one is downloaded.") }}</span>{% endif %}</dd>
+    {% if geo.origin == "download" %}
+    <dt>{{ _("Last check") }}</dt><dd>{% if geo.last_check_at %}{{ geo.last_check_at | stamp }}{% else %}{{ _("not yet: the first check runs a minute after start") }}{% endif %}</dd>
+    {% endif %}
+    {% if geo.last_error %}<dt>{{ _("Last error") }}</dt><dd class="error-text data">{{ geo.last_error }}</dd>{% endif %}
+  </dl>
+  <p class="notes-small">{{ _("Locations are worked out when shown and never stored. They do not change the level or the confidence.") }} <a href="https://db-ip.com">{{ _("IP geolocation by DB-IP") }}</a></p>
+  {% endif %}
+</section>
+{% endblock %}

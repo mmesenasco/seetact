@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Inventory") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Inventory") }}</h1>
+  <p class="muted">{{ _("The devices seetact has seen on your internal networks, in events and in DHCP leases from your firewalls, the devices you declared, and the products you run. How much a device matters is decided by rules, and you can change it.") }}</p>
+  <p class="dev-summary">
+    <span>{% trans count=total %}{{ count }} device{% pluralize %}{{ count }} devices{% endtrans %}</span>
+    <span>{% trans n=to_classify %}{{ n }} to classify{% endtrans %}</span>
+    <span>{% trans count=products | length %}{{ count }} declared product{% pluralize %}{{ count }} declared products{% endtrans %}</span>
+  </p>
+  {% if no_networks %}
+  <p class="notice" role="status">{% trans sites=no_networks|join(", ") %}No internal networks are configured for {{ sites }}: no device can be recognised there until sites[].internal_networks lists them.{% endtrans %}</p>
+  {% endif %}
+  {% for site_name, names in device_conflicts.items() %}<p class="notice error-text" role="alert">{% trans names=names|join(", "), site=site_name %}Devices in the configuration file could not be declared on {{ site }}: another device already has their address or MAC address ({{ names }}). Change the file, or remove the other device, and restart seetact.{% endtrans %}</p>{% endfor %}
+  {% if removed %}<p class="notice saved" role="status">{{ _("Device removed and recorded in the audit log.") }}</p>{% endif %}
+  {% if is_admin %}
+  <details class="add-device" id="add-device"{% if device_error %} open{% endif %}><summary class="button secondary">{{ _("Add a device") }}</summary>
+    <form method="post" action="/settings/inventory/assets" class="options-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p class="hint">{{ _("A device you add is kept until you remove it, even when no tool mentions it. Give it a name and at least one of its address, host name or MAC address.") }}</p>
+      {% if device_error %}<p class="notice error-text" role="alert">{{ device_error }}</p>{% endif %}
+      {% if admin_sites | length > 1 %}
+      <label class="field">{{ _("Site") }}
+        <select name="site" class="input-choice">{% for s in admin_sites %}<option{% if s == default_site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+      {% else %}<input type="hidden" name="site" value="{{ admin_sites[0] }}">{% endif %}
+      <label class="field">{{ _("Name") }}
+        <input name="name" required maxlength="64" value="{{ device.name or '' }}" placeholder="{{ _('Backup NAS') }}"></label>
+      <label class="field">{{ _("Address") }}
+        <input name="ip" maxlength="45" value="{{ device.ip or '' }}" class="data" spellcheck="false" autocomplete="off"></label>
+      <label class="field">{{ _("Host name") }}
+        <input name="hostname" maxlength="253" value="{{ device.hostname or '' }}" class="data" spellcheck="false" autocomplete="off"></label>
+      <label class="field">{{ _("MAC address") }}
+        <input name="mac" maxlength="17" value="{{ device.mac or '' }}" class="data" spellcheck="false" autocomplete="off" placeholder="00:11:22:33:44:55"></label>
+      <label class="field">{{ _("Criticality") }}
+        <select name="criticality" class="input-choice">
+          <option value="">{{ _("Decided by the rules") }}</option>
+          {% for k, label in criticalities.items() %}<option value="{{ k }}"{% if device.criticality == k %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></label>
+      <label class="check-field"><input type="checkbox" name="exposed"{% if device.exposed %} checked{% endif %}> {{ _("Reachable from the internet") }}</label>
+      <div class="part-foot"><button class="primary" type="submit">{{ _("Add the device") }}</button></div>
+    </form>
+  </details>
+  {% endif %}
+  {% if to_classify and not f.unclassified %}
+  <p class="notice" role="status">{% trans count=to_classify %}{{ count }} device is still to classify. It counts as normal until someone decides.{% pluralize %}{{ count }} devices are still to classify. They count as normal until someone decides.{% endtrans %} <a href="/settings/inventory?{% if f.site %}site={{ f.site }}&amp;{% endif %}unclassified=1">{{ _("Show them") }}</a></p>
+  {% endif %}
+</section>
+
+{% if same_machine or name_error or answered %}
+<section class="panel" id="same-machine">
+  <h2>{{ _("Is it the same machine?") }}</h2>
+  {% if same_machine %}<p class="muted">{{ _("One tool may name a server by its address, another by the site it publishes. When you say they are one machine, seetact reads their events together. The events do not change, and you can take it back on the device's page.") }}</p>{% endif %}
+  {% if answered %}<p class="notice saved" role="status">{{ _("Recorded: this pair is not proposed again.") }}</p>{% endif %}
+  {% if name_error %}<p class="notice error-text" role="alert">{{ name_error }}</p>{% endif %}
+  {% if same_machine %}
+  <ul class="rows same-machine">
+    {% for p in same_machine %}
+    <li><span class="grow"><strong class="data">{{ p.name }}</strong> {{ _("and") }} <strong>{% if p.device and p.device.name %}{{ p.device.name }}</strong> <span class="data muted">{{ p.address or "" }}</span>{% else %}<span class="data">{{ p.address }}</span></strong>{% endif %}<br>
+      <span class="muted">{% trans n=p.actors, tools=p.sources|join(", ") %}In the last 7 days {{ n }} outside addresses reached both within a minute or two. Seen by {{ tools }}.{% endtrans %}</span>
+      {% if p.device and p.device.managed_by == "config" %}<p class="hint">{{ _("This device is declared in the configuration file: add the name to its other_names there, and restart seetact.") }}</p>{% endif %}
+      <form method="post" action="/settings/inventory/same-machine" class="same-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="site" value="{{ p.site }}"><input type="hidden" name="name" value="{{ p.name }}"><input type="hidden" name="other" value="{{ p.other }}">
+        {% if p.device and not p.device.name %}<label class="bar-field">{{ _("Name of the device") }}<input name="device_name" maxlength="64" value=""></label>{% endif %}
+        {% if not p.device and p.devices %}<label class="bar-field">{{ _("Which device is it?") }}<select name="device">{% for d in p.devices %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>{% endif %}
+        {% if p.device or p.devices %}{% if not (p.device and p.device.managed_by == "config") %}<button class="{{ 'primary' if loop.first else 'quiet' }}" type="submit" name="answer" value="yes">{{ _("Same machine") }}</button>{% endif %}{% else %}<span class="hint">{{ _("Add the device first, then come back here.") }}</span>{% endif %}
+        <button class="quiet" type="submit" name="answer" value="no">{{ _("Not the same") }}</button>
+      </form></span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="list-bar">
+  <nav class="tool-filters" aria-label="{{ _('Show devices by kind') }}">
+    {% for c in chips %}<a class="chip{% if loop.index == 2 and c.n %} chip-warn{% endif %}" href="{{ c.href }}"{% if c.current %} aria-current="page"{% endif %}>{{ c.text }}</a>{% endfor %}
+  </nav>
+  <form class="dev-search" method="get" action="/settings/inventory" role="search">
+    {% for k in ("zone", "criticality") %}{% if f[k] %}<input type="hidden" name="{{ k }}" value="{{ f[k] }}">{% endif %}{% endfor %}
+    {% if f.unclassified %}<input type="hidden" name="unclassified" value="1">{% endif %}
+    {% if sites | length > 1 %}
+    <label><span class="visually-hidden">{{ _("Site") }}</span>
+      <select name="site"><option value="">{{ _("All sites") }}</option>{% for s in sites %}<option{% if s == f.site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label class="tool-search"><span class="visually-hidden">{{ _("Address, name or product") }}</span>
+      <input type="search" name="q" value="{{ f.q or '' }}" maxlength="100" placeholder="{{ _('Address, name or product') }}" autocomplete="off" spellcheck="false"></label>
+    <button class="quiet" type="submit">{{ _("Search") }}</button>
+  </form>
+</div>
+
+<section class="src-group">
+  {% if assets %}
+  <ul>
+    {% for a in assets %}
+    <li class="dev{% if a.unclassified %} dev-open{% endif %}">
+      <span class="dev-text">
+        <span>{% if a.name %}<a class="dev-name" href="/settings/inventory/assets/{{ a.id }}">{{ a.name }}</a> <span class="dev-host">{{ a.ip or a.mac or a.hostname }}{% if a.other_names %}, {{ a.other_names[:3]|join(", ") }}{% if a.other_names|length > 3 %} {% trans n=a.other_names|length - 3 %}and {{ n }} more{% endtrans %}{% endif %}{% endif %}</span>{% else %}<a class="dev-addr" href="/settings/inventory/assets/{{ a.id }}">{{ a.ip or a.mac or a.hostname }}</a>{% if a.hostname and a.ip %} <span class="dev-host">{{ a.hostname }}</span>{% endif %}{% endif %}</span>
+        <span class="muted">{% if a.products %}{% for p in a.products %}{{ p.vendor }} {{ p.product }}{% if p.version %} {{ p.version }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% elif a.vendor %}{% trans vendor=a.vendor %}Network card by {{ vendor }}{% endtrans %}{% else %}{{ _("Product not known") }}{% endif %}</span>
+        <span class="dev-tags">
+          {% if a.unclassified %}<span class="tag tag-open">{{ _("to classify") }}</span>{% endif %}
+          {% if a.managed_by == "config" %}<span class="tag">{{ _("from the configuration file") }}</span>
+          {% elif a.origin == "declared" %}<span class="tag">{{ _("declared by you") }}</span>{% endif %}
+          <span class="tag">{{ a.zone_text }}</span>
+          <span class="tag tag-{{ a.criticality }}">{% trans criticality=a.criticality_text %}Criticality: {{ criticality }}{% endtrans %}</span>
+        </span>
+      </span>
+      {% if a.seen %}<span class="src-state" title="{% trans when=a.clock, zone=zone_abbr() %}Last seen {{ when }} {{ zone }}{% endtrans %}">{% trans ago=a.ago %}seen {{ ago }} ago{% endtrans %}</span>
+      {% else %}<span class="src-state">{{ _("not seen by a tool yet") }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if truncated %}<p class="notes-small">{{ _("Only the 5000 most recently seen devices are listed.") }}</p>{% endif %}
+  {% elif total %}
+  <p class="empty">{{ _("No devices match these filters.") }} <a href="/settings/inventory">{{ _("Show all") }}</a></p>
+  {% else %}
+  <p class="empty">{{ _("No devices yet. They appear when events name an internal address, or when a firewall sends its DHCP leases.") }}</p>
+  {% endif %}
+  <p class="notes-small dev-note">{% trans days=events_days, zone=zone_name() %}A device not seen for {{ days }} days is removed with its addresses, like the events that named it, unless you declared it. Times are when seetact last saw it, in the site's time zone ({{ zone }}).{% endtrans %}</p>
+</section>
+
+<section class="src-group products-group" id="products">
+  <h2>{{ _("Declared products") }}</h2>
+  <p class="muted">{{ _("The products you run, so that the vulnerabilities that arrive from KEV, EUVD and vendor advisories can be matched to them and to the devices they run on. Name each product as the catalogues do: the form suggests their names. Products in the configuration file are changed there; those added here or imported can be changed here.") }}</p>
+  {% if is_admin %}<p><a class="button primary" href="/settings/inventory/products/new">{{ _("Add a product") }}</a></p>{% endif %}
+  {% if imported %}<p class="notice saved" role="status">{{ _("Products imported. Those declared in the configuration file were left as they are.") }}</p>{% endif %}
+  {% if problems %}
+  <div class="notice error-text" role="alert"><p>{{ _("The file was not imported:") }}</p><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  {% if products %}
+  <ul class="rows">
+    {% for p in products %}
+    <li><span class="grow"><a href="/settings/inventory/products/{{ p.id }}">{{ p.vendor }} {{ p.product }}</a>{% if p.version %} <span class="data">{{ p.version }}</span>{% endif %}
+      {% if p.exposed %} <span class="pill">{{ _("reachable from the internet") }}</span>{% endif %}<br>
+      <span class="muted">{% if p.origin == "import" %}{{ _("imported") }}{% elif p.origin == "manual" %}{{ _("added here") }}{% elif p.origin == "source" %}{% trans name=source_names.get(p.source_id, "-") %}reported by {{ name }}{% endtrans %}{% else %}{{ _("configuration file") }}{% endif %}{% if p.addresses or p.hostnames %}, {% trans where=(p.addresses + p.hostnames)|join(", ") %}runs on {{ where }}{% endtrans %}{% endif %}</span></span>
+      {% if p.site in admin_sites and p.origin in ("import", "manual") %}
+      <form method="post" action="/settings/inventory/items/{{ p.id }}/remove"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="quiet" type="submit">{{ _("Remove") }}</button></form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No products declared yet.") }}</p>
+  {% endif %}
+  {% if is_admin %}
+  <details><summary>{{ _("Import products from a CSV file") }}</summary>
+    <form method="post" action="/settings/inventory/import" enctype="multipart/form-data" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if admin_sites | length > 1 %}
+      <label class="field">{{ _("Site") }}<select name="site">{% for s in admin_sites %}<option{% if s == default_site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+      {% else %}<input type="hidden" name="site" value="{{ admin_sites[0] }}">{% endif %}
+      <label class="field">{{ _("File") }}<input type="file" name="file" accept=".csv,text/csv" required></label>
+      <p class="hint">{{ _("A header row, then one product per row. Columns: vendor, product, version, exposed (yes or no), addresses, hostnames, cpes, purls; separate several values with spaces or semicolons. At most 1000 products and 256 KiB. A product already imported is updated; one in the configuration file is skipped.") }}</p>
+      <button class="primary" type="submit">{{ _("Import") }}</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endblock %}

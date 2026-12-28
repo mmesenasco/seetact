@@ -1,0 +1,124 @@
+{# What the AI roles wrote about an episode, and the forms that ask them: on the episode page
+   and in the Assess step of its case (`case_ref`). #}
+  {% if compared %}
+  <table class="ai-compare">
+    <caption>{{ _("Investigations of this episode") }}</caption>
+    <thead><tr><th scope="col">{{ _("When") }}</th><th scope="col">{{ _("Model") }}</th><th scope="col">{{ _("Inference") }}</th><th scope="col">{{ _("Most likely") }}</th><th scope="col">{{ _("Tokens") }}</th></tr></thead>
+    <tbody>
+    {% for i in compared %}
+      <tr><td><a href="#investigation-{{ i.id }}">{{ i.at_text }}</a></td>
+        <td>{% if i.model %}{{ i.model }} <span class="muted">({{ i.connection }})</span>{% else %}-{% endif %}</td>
+        <td>{{ i.location.label or "-" }}</td>
+        <td>{% if i.status == "ok" and i.hypothesis %}{% trans what=i.hypothesis, confidence=i.confidence %}{{ what }} (confidence {{ confidence }}){% endtrans %}{% elif i.running %}{{ _("running") }}{% else %}{{ i.reason_text }}{% endif %}</td>
+        <td class="num">{{ i.tokens }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% for t in triages %}
+  <article class="triage">
+    <h3>{% if t.trigger == "auto" %}{% trans at=t.at_text %}Triage of {{ at }}, after the level rose{% endtrans %}{% else %}{% trans at=t.at_text %}Triage of {{ at }}, on request{% endtrans %}{% endif %}</h3>
+    {% if t.status == "ok" and t.answer %}
+    <p class="pill ai-pill">{{ _("AI-generated, may be wrong") }}</p>
+    <p>{{ t.answer.summary }}</p>
+    <dl class="facts">
+      {% if t.warnings %}<dt>{{ _("Note") }}</dt><dd>{% for w in t.warnings %}<p class="error-text">{{ w }}</p>{% endfor %}</dd>{% endif %}
+      <dt>{{ _("Most likely") }}</dt><dd class="ai-hyp">{% trans what=t.hypothesis, confidence=t.confidence %}{{ what }} (confidence {{ confidence }}){% endtrans %}</dd>
+      {% if t.answer.checks %}<dt>{{ _("What to check") }}</dt><dd><ul>{% for c in t.answer.checks %}<li>{{ c }}</li>{% endfor %}</ul></dd>{% endif %}
+      {% if t.answer.questions %}<dt>{{ _("Questions only you can answer") }}</dt><dd><ul>{% for q in t.answer.questions %}<li>{{ q }}</li>{% endfor %}</ul></dd>{% endif %}
+      {% if t.action %}<dt>{{ _("Action") }}</dt><dd>{% trans action=t.action %}Action it would propose: {{ action }}.{% endtrans %} <span class="hint">{{ _("Nothing is done from it.") }}</span></dd>{% endif %}
+      {% if t.answer.relies_on %}<dt>{{ _("It relied on") }}</dt><dd>{% for r in t.answer.relies_on %}{% if r in t.event_refs %}<a class="data" href="/events/{{ t.event_refs[r] }}">{{ r }}</a>{% else %}<span class="data">{{ r }}</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      {% if t.aliases %}<dt>{{ _("Aliases") }}</dt><dd><ul class="alias-list">{% for alias, value in t.aliases %}<li><span class="data">{{ alias }}</span> = <span class="data">{{ value }}</span></li>{% endfor %}</ul></dd>{% endif %}
+    </dl>
+    {% if t.second %}
+    {% if t.second.status == "ok" and t.second.verdict in ("disagrees", "partly") %}
+    <section class="second {{ t.second.verdict }}">
+      <h4>{% trans model=t.second.model, verdict=t.second.verdict_text %}Second opinion ({{ model }}, without seeing the first answer): {{ verdict }}{% endtrans %}</h4>
+      <p>{% if t.second.verdict == "disagrees" %}{{ _("The two models disagree on what happened.") }}{% else %}{{ _("The two models agree on what happened, not on what to do.") }}{% endif %} {{ _("Weigh both against what seetact shows: the outcome, the level and the events.") }}</p>
+      {% if t.second.summary %}<p>{{ t.second.summary }}</p>{% endif %}
+      <dl class="facts">
+        <dt>{{ _("Most likely") }}</dt><dd>{% trans what=t.second.hypothesis, confidence=t.second.confidence %}{{ what }} (confidence {{ confidence }}){% endtrans %}</dd>
+        {% if t.second.checks %}<dt>{{ _("What to check") }}</dt><dd><ul>{% for c in t.second.checks %}<li>{{ c }}</li>{% endfor %}</ul></dd>{% endif %}
+        {% if t.second.action %}<dt>{{ _("Action") }}</dt><dd>{% trans action=t.second.action %}Action it would propose: {{ action }}.{% endtrans %}</dd>{% endif %}
+      </dl>
+    </section>
+    {% else %}
+    <p>{% if t.second.status == "ok" %}{% trans model=t.second.model, verdict=t.second.verdict_text, what=t.second.hypothesis, confidence=t.second.confidence %}Second opinion ({{ model }}, without seeing this answer): {{ verdict }}. It finds {{ what }} (confidence {{ confidence }}).{% endtrans %}{% else %}{% trans model=t.second.model or "-", why=t.second.reason_text %}Second opinion ({{ model }}): none. {{ why }}{% endtrans %}{% endif %}</p>
+    {% endif %}
+    {% endif %}
+    {% for i in t.investigations %}
+    {% set older = compared and i.id != newest_investigation %}
+    {% if older %}<details class="investigation-older" id="investigation-{{ i.id }}"><summary>{% trans at=i.at_text %}Investigation of {{ at }}{% endtrans %}{% if i.model %}, {{ i.model }}{% endif %}{% if i.location.label %}, {{ i.location.label }}{% endif %}</summary>{% endif %}
+    <section class="investigation"{% if not older %} id="investigation-{{ i.id }}"{% endif %}>
+      <h4>{% trans at=i.at_text %}Investigation of {{ at }}{% endtrans %}</h4>
+      {% if i.running %}<p class="notice saved" role="status">{{ _("Running: checks appear as the model asks for them, and this part refreshes until it is done.") }}</p>{% endif %}
+      {% if i.checks %}
+      <ul class="check-list">
+        {% for c in i.checks %}
+        <li id="check-{{ i.id }}-{{ c.ref }}"><span class="data">{{ c.ref }}</span> {{ c.label }}{% if c.error %} <span class="hint">({{ c.error }})</span>{% endif %}
+          <details><summary>{{ _("Result as sent") }}</summary><pre class="data">{{ c.result_json }}</pre></details></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if i.status == "ok" and i.answer %}
+      <p class="pill ai-pill">{{ _("AI-generated, may be wrong") }}</p>
+      <p>{{ i.answer.summary }}</p>
+      <dl class="facts">
+        {% if i.warnings %}<dt>{{ _("Note") }}</dt><dd>{% for w in i.warnings %}<p class="error-text">{{ w }}</p>{% endfor %}</dd>{% endif %}
+        <dt>{{ _("Most likely") }}</dt><dd class="ai-hyp">{% trans what=i.hypothesis, confidence=i.confidence %}{{ what }} (confidence {{ confidence }}){% endtrans %}</dd>
+        {% if i.answer.timeline %}<dt>{{ _("Timeline") }}</dt><dd><ol>{% for line in i.answer.timeline %}<li>{{ line }}</li>{% endfor %}</ol></dd>{% endif %}
+        {% if i.answer.evidence %}<dt>{{ _("Evidence") }}</dt><dd><ul>{% for e in i.answer.evidence %}<li>{% if e.ref in i.event_refs %}<a class="data" href="/events/{{ i.event_refs[e.ref] }}">{{ e.ref }}</a>{% elif e.ref.startswith("c") %}<a class="data" href="#check-{{ i.id }}-{{ e.ref }}">{{ e.ref }}</a>{% else %}<span class="data">{{ e.ref }}</span>{% endif %}: {{ e.says }}</li>{% endfor %}</ul></dd>{% endif %}
+        {% if i.answer.unknowns %}<dt>{{ _("Still unknown") }}</dt><dd><ul>{% for u in i.answer.unknowns %}<li>{{ u }}</li>{% endfor %}</ul></dd>{% endif %}
+        {% if i.answer.questions %}<dt>{{ _("Questions only you can answer") }}</dt><dd><ul>{% for q in i.answer.questions %}<li>{{ q }}</li>{% endfor %}</ul></dd>{% endif %}
+        {% if i.answer.next_steps %}<dt>{{ _("Next steps") }}</dt><dd><ul>{% for n in i.answer.next_steps %}<li>{{ n }}</li>{% endfor %}</ul></dd>{% endif %}
+        {% if i.action %}<dt>{{ _("Action") }}</dt><dd>{% trans action=i.action %}Action it would propose: {{ action }}.{% endtrans %} <span class="hint">{{ _("Nothing is done from it.") }}</span></dd>{% endif %}
+        {% if i.aliases %}<dt>{{ _("Aliases") }}</dt><dd><ul class="alias-list">{% for alias, value in i.aliases %}<li><span class="data">{{ alias }}</span> = <span class="data">{{ value }}</span></li>{% endfor %}</ul></dd>{% endif %}
+      </dl>
+      {% if i.limit %}<p class="hint">{{ i.limit }}</p>{% endif %}
+      {% elif not i.running %}
+      <p class="error-text">{{ i.reason_text }}</p>
+      {% endif %}
+      <p class="hint">{% if i.model %}{% trans model=i.model, connection=i.connection %}Model {{ model }} ({{ connection }}).{% endtrans %}{% endif %}
+        {% if i.location.label and i.location_confirmed %}{% trans where=i.location.label %}Inference: {{ where }}, confirmed by the provider.{% endtrans %}{% elif i.location.label %}{% trans where=i.location.label %}Inference: {{ where }}.{% endtrans %}{% endif %}
+        {% if i.location_text and not i.location_confirmed %}<span{% if i.mismatch %} class="error-text"{% endif %}>{{ i.location_text }}</span>{% endif %}
+        {% if i.input_tokens or i.output_tokens %}{% trans tokens=i.tokens %}{{ tokens }} tokens{% endtrans %}{% if i.estimated_cost is not none %}, {% trans cost="%.4f"|format(i.estimated_cost) %}about {{ cost }}{% endtrans %}{% endif %}.{% endif %}</p>
+    </section>
+    {% if older %}</details>{% endif %}
+    {% endfor %}
+    {% if can_investigate == t.id %}
+    {% if cost_hint %}<p class="hint">{{ cost_hint }}</p>{% endif %}
+    {% if again %}<div class="hint again">{% for r in again.reasons %}<p>{{ r }}</p>{% endfor %}
+      <p>{% trans tokens=again.tokens %}The same events can be investigated again to compare. The last investigation cost {{ tokens }} tokens.{% endtrans %}</p></div>{% endif %}
+    <form method="post" action="/episodes/{{ first_event_id }}/investigate" class="inline-form">
+      {% if case_ref %}<input type="hidden" name="case" value="{{ case_ref }}">{% endif %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="triage_id" value="{{ t.id }}">
+      <button class="primary" type="submit">{% if again %}{{ _("Investigate again") }}{% else %}{{ _("Investigate") }}{% endif %}</button>
+      <span class="hint">{{ _("The model asks seetact for read-only checks on what it already holds for this site, in up to 4 rounds, then writes a report. Aliases only; it costs about ten triages at most.") }}</span>
+    </form>
+    {% elif investigate_hint and t.id == investigate_on %}<p class="hint">{{ investigate_hint }}</p>{% endif %}
+    {% if t.input_json %}<details class="model-input"><summary>{{ _("What the model saw") }}</summary>
+      <p class="hint">{{ _("Exactly what was sent, with aliases in place of addresses, names and accounts.") }}</p>
+      <pre class="data">{{ t.input_json }}</pre></details>{% endif %}
+    {% else %}
+    <p class="error-text">{{ t.reason_text }}</p>
+    {% endif %}
+    <p class="hint">
+      {% if t.model %}{% trans model=t.model, connection=t.connection %}Model {{ model }} ({{ connection }}).{% endtrans %}{% endif %}
+      {% if t.location.label and t.location_confirmed %}{% trans where=t.location.label %}Inference: {{ where }}, confirmed by the provider.{% endtrans %}{% elif t.location.label %}{% trans where=t.location.label %}Inference: {{ where }}.{% endtrans %}{% endif %}
+      {% if t.location_text and not t.location_confirmed %}<span{% if t.mismatch %} class="error-text"{% endif %}>{{ t.location_text }}</span>{% endif %}
+      {% if t.input_tokens or t.output_tokens %}{% trans tokens=t.tokens %}{{ tokens }} tokens{% endtrans %}{% if t.estimated_cost is not none %}, {% trans cost="%.4f"|format(t.estimated_cost) %}about {{ cost }}{% endtrans %}{% endif %}.{% endif %}
+    </p>
+  </article>
+  {% else %}
+  {% if not running %}<p class="empty">{{ _("No triage of this episode yet.") }}</p>{% endif %}
+  {% endfor %}
+  {% if budget_warning %}<p class="error-text">{% trans name=budget_warning %}More than 80% of this month's token budget of {{ name }} is used.{% endtrans %} <a href="/settings/ai">{{ _("Settings, AI") }}</a></p>{% endif %}
+  {% if can_ask and not running %}
+  <form method="post" action="/episodes/{{ first_event_id }}/triage" class="inline-form">
+    {% if case_ref %}<input type="hidden" name="case" value="{{ case_ref }}">{% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="primary" type="submit">{% if triages %}{{ _("Triage again") }}{% else %}{{ _("Ask for a triage") }}{% endif %}</button>
+    <span class="hint">{{ _("The episode, with aliases only, is sent to the first model of the triage role, within its monthly budget.") }}</span>
+  </form>
+  {% endif %}

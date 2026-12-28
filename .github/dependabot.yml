@@ -1,0 +1,16 @@
+# Weekly update PRs. Pinned dev tools (ruff, mypy) get bumped here, so a new lint
+# rule arrives as its own reviewable PR instead of failing an unrelated one.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule: {interval: weekly}
+    groups:
+      dev-tools:
+        patterns: ["ruff", "mypy", "types-*", "pytest*", "hypothesis"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: {interval: weekly}
+    groups:
+      actions:
+        patterns: ["*"]

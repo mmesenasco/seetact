@@ -1,0 +1,39 @@
+{# The facts of a case report, assembled by seetact: shared by the page and the print. #}
+<section class="panel block">
+  <h2>{{ _("Timeline") }}</h2>
+  {% if report.timeline %}
+  <table class="contrib">
+    <thead><tr><th>{{ _("When") }}</th><th>{{ _("What") }}</th><th>{{ _("Who") }}</th></tr></thead>
+    <tbody>{% for t in report.timeline %}<tr><td class="nowrap" data-label="{{ _('When') }}">{{ t.at }}</td><td data-label="{{ _('What') }}"><span>{{ t.what }}</span></td><td data-label="{{ _('Who') }}">{{ t.who }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">{{ _("Nothing recorded yet.") }}</p>{% endif %}
+</section>
+
+<section class="panel block">
+  <h2>{{ _("Episodes") }}</h2>
+  {% if report.facts.episodes %}
+  <table class="contrib">
+    <thead><tr><th>{{ _("From") }}</th><th>{{ _("Events") }}</th><th>{{ _("First and last") }}</th><th>{{ _("Kinds") }}</th><th>{{ _("Blocked") }}</th></tr></thead>
+    <tbody>{% for ep in report.facts.episodes %}
+    {% if ep.kept %}<tr><td class="data" data-label="{{ _('From') }}">{{ ep.actor or "-" }}</td><td data-label="{{ _('Events') }}">{{ ep.events }}</td><td data-label="{{ _('First and last') }}">{{ ep.first_text }} – {{ ep.last_text }}</td><td data-label="{{ _('Kinds') }}">{{ ep.types | join(", ") }}</td><td data-label="{{ _('Blocked') }}">{% trans b=ep.outcomes.blocked, n=ep.events %}{{ b }} of {{ n }}{% endtrans %}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">{{ _("An episode whose events are no longer kept.") }}</td></tr>{% endif %}
+    {% endfor %}</tbody>
+  </table>
+  {% for c in report.facts.campaign_lines %}<p>{{ c }}</p>{% endfor %}
+  {% else %}<p class="muted">{{ _("No episode in the case.") }}</p>{% endif %}
+</section>
+
+{% if report.facts.ai_readings %}
+<section class="panel block">
+  <h2>{{ _("AI readings") }} <span class="tag ai-tag">{{ _("AI-generated, may be wrong") }}</span></h2>
+  <ul>{% for r in report.facts.ai_readings %}<li>{% trans role=r.role_text, what=r.hypothesis_text, how=r.confidence_text, model=r.model %}{{ role }}: {{ what }} (confidence {{ how }}), model {{ model }}{% endtrans %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if report.facts.notes %}
+<section class="panel block">
+  <h2>{{ _("Notes") }}</h2>
+  <ul>{% for n in report.facts.notes %}<li><span class="muted">{{ n.at_text }}{% if n.author %}, {{ n.author }}{% endif %}:</span> <span class="prewrap">{{ n.text }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+<p class="notes-small">{% trans at=report.assembled_text %}Facts assembled by seetact at {{ at }}.{% endtrans %}</p>

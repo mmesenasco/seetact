@@ -1,0 +1,25 @@
+id: guide.level.5
+applies_to:
+  level: 5
+title: Level 5, an attack is confirmed or causing damage
+summary: Signals show damage, or an attacker with control of your systems. Contain first, then investigate, and get help now.
+first:
+- "Call for help now: your IT, your service provider and, if you have one, your insurer's incident line."
+- Open the Overview and read why the level rose; each reason links to its events.
+- "Write down what you see and what you do, with the time: you will need it later."
+contain:
+- Isolate the machines involved and disable the accounts involved.
+- "If you cannot reach the machine, or it controls a production process, do not unplug it: isolate it on the firewall or in your endpoint protection instead, and call for help."
+- "Protect the backups: disconnect offline copies and lock the backup console."
+- Do not switch machines off, do not wipe them and do not pay or contact the attacker before talking to your advisers.
+escalate:
+  when:
+  - Always.
+  - If your organisation has notification duties, the time to notify may start now.
+  call:
+  - internal_it
+  - msp
+  - management
+  - insurer
+  - csirt
+  - legal

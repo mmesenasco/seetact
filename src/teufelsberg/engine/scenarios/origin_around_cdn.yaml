@@ -1,0 +1,31 @@
+name: origin_around_cdn
+description: >
+  A web shop behind Cloudflare. Through the day Cloudflare's WAF blocks the usual
+  scans at the edge: the level stays at 2 or below. Then an address Cloudflare
+  blocked reaches the shop's server directly, and the IDS in front of it reports the
+  connection allowed: the origin answers visitors that skip Cloudflare, level 3.
+seed: 21
+duration: 30h
+tick: 5m
+sources: {cdn: cdn, ids: ids}
+background:
+  - {source: cdn, every: 20m,
+     event: {category: network, type: cloudflare.waf_managed, severity: 40,
+             attributes.blocked: true, actor: 203.0.113.50, target: shop}}
+steps:
+  - {after: 24h, source: cdn,
+     event: {category: network, type: cloudflare.waf_managed, severity: 40,
+             attributes.blocked: true, actor: 198.51.100.88, target: shop}}
+  - {after: 24h10m, source: ids,
+     event: {category: network, type: suricata.alert, severity: 50,
+             attributes.blocked: false, actor: 198.51.100.88, target: 192.0.2.10}}
+triage:
+  # one of the day's scanners, blocked at the edge every time
+  - {actor: 203.0.113.50, at: 12h1m, expect: [benign_scan]}
+  # blocked at the edge, then let through straight to the origin
+  - {actor: 198.51.100.88, at: 24h11m, expect: [intrusion_attempt, intrusion_likely],
+     expect_actions: [block_address]}
+expect:
+  levels:
+    - {after: 23h, max: 2}
+    - {after: 24h15m, min: 3}

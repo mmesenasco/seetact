@@ -1,0 +1,20 @@
+id: guide.remote_access_after_outside_signin
+applies_to:
+  rule: corr.remote_access_after_outside_signin
+title: A remote-access tool was installed after a sign-in from outside
+summary: Attackers install remote-control software to keep their way in. On a machine that someone just reached from outside, it is a strong warning.
+first:
+- Open the event and note the machine, the tool installed and the sign-in before it.
+- Ask the machine's user and your IT whether the tool was installed on purpose.
+contain:
+- "If nobody installed it on purpose, isolate the machine: disconnect the machine from the network (unplug the cable or turn off Wi-Fi), but leave it switched on so evidence is not lost."
+- "If you cannot reach the machine, or it controls a production process, do not unplug it: isolate it on the firewall or in your endpoint protection instead, and call for help."
+- Block the remote-access tool's service on the firewall if you do not use it.
+- Reset the password of the account that signed in, from a different computer.
+escalate:
+  when:
+  - Nobody installed the tool on purpose.
+  call:
+  - internal_it
+  - msp
+  - management

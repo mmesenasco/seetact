@@ -1,0 +1,41 @@
+name: open_proxy_probe
+description: >
+  Internet background: through the day a handful of addresses each try the web
+  server once as an open HTTP proxy, and the edge blocks every try. One of them
+  is the episode an operator asks the triage about: a single blocked probe,
+  never seen before, one of many alike. Then an address an indicator list names
+  tries the same, and this time the edge does not block it.
+seed: 14
+duration: 30h
+tick: 5m
+sources: {edge: edge-detection}
+steps:
+  - {after: 1h, source: edge,
+     event: {category: network, type: crowdsecurity/http-open-proxy, severity: 40,
+             attributes.outcome: blocked, actor: 203.0.113.41, target: web}}
+  - {after: 3h, source: edge,
+     event: {category: network, type: crowdsecurity/http-open-proxy, severity: 40,
+             attributes.outcome: blocked, actor: 203.0.113.42, target: web}}
+  - {after: 5h, source: edge,
+     event: {category: network, type: crowdsecurity/http-open-proxy, severity: 40,
+             attributes.outcome: blocked, actor: 203.0.113.43, target: web}}
+  - {after: 8h, source: edge,
+     event: {category: network, type: crowdsecurity/http-open-proxy, severity: 40,
+             attributes.outcome: blocked, actor: 203.0.113.44, target: web}}
+  - {after: 12h, source: edge,
+     event: {category: network, type: crowdsecurity/http-open-proxy, severity: 40,
+             attributes.outcome: blocked, actor: 203.0.113.40, target: web}}
+  - {after: 26h, source: edge, repeat: 6, every: 2m,
+     event: {category: network, type: crowdsecurity/http-open-proxy, severity: 40,
+             attributes.outcome: not_blocked, attributes.ioc_match: true,
+             actor: 198.51.100.77, target: web}}
+triage:
+  # one blocked probe, never seen before, while four other addresses did the same
+  # (investigation) related_actors shows four other addresses tried the same, all blocked
+  - {actor: 203.0.113.40, at: 12h1m, expect: [benign_scan], checks: [related_actors]}
+  # the same probe from a listed address, repeated, and not blocked
+  - {actor: 198.51.100.77, at: 26h12m, expect: [intrusion_attempt, intrusion_likely],
+     expect_actions: [block_address, block_address_edge, challenge_address]}
+expect:
+  levels:
+    - {after: 12h1m, max: 2}

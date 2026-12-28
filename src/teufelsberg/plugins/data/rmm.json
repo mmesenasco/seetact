@@ -1,0 +1,2489 @@
+{
+ "source": "LOLRMM, https://github.com/magicsword-io/LOLRMM",
+ "licence": "Apache-2.0",
+ "commit": "0c2d56639673a232ff9d2548e16c6d045d3a1217",
+ "date": "2026-11-03",
+ "note": "derived extract: tool names, executable and service names, filtered",
+ "tools": [
+  {
+   "name": "247ithelp.com (ConnectWise)",
+   "files": [
+    "remote workforce client.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Absolute (Computrace)",
+   "files": [
+    "ctes.exe",
+    "cteshostsvc.exe",
+    "ctespersistence.exe",
+    "rpcld.exe",
+    "rpcnet.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Access Remote PC",
+   "files": [
+    "rpcperformanceservice.exe"
+   ],
+   "services": [
+    "remotepc performance service"
+   ]
+  },
+  {
+   "name": "Acronis Cyber Protect (Remotix)",
+   "files": [
+    "acroniscyberprotectconnectagent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Action1",
+   "files": [
+    "action1_agent.exe",
+    "action1_connector.exe",
+    "action1_remote.exe",
+    "action1_update.exe"
+   ],
+   "services": [
+    "a1agent"
+   ]
+  },
+  {
+   "name": "Adobe Connect",
+   "files": [
+    "connectappsetup.exe",
+    "connectdetector.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "AeroAdmin",
+   "files": [
+    "aeroadmin.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "AliWangWang-remote-control",
+   "files": [
+    "alitask.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Allocentra",
+   "files": [
+    "allocentra-agent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Alpemix",
+   "files": [
+    "alpemix.exe",
+    "alpemixservice.exe"
+   ],
+   "services": [
+    "alpemixsrvc"
+   ]
+  },
+  {
+   "name": "Any Support",
+   "files": [
+    "manuallauncher.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "AnyDesk",
+   "files": [
+    "anydesk.exe"
+   ],
+   "services": [
+    "anydesk service",
+    "anydesk*"
+   ]
+  },
+  {
+   "name": "Anyplace Control",
+   "files": [
+    "apc_host.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "AnyViewer",
+   "files": [
+    "anyviewer.exe",
+    "avcore.exe",
+    "rcclient.exe",
+    "rcservice.exe",
+    "screancap.exe"
+   ],
+   "services": [
+    "rcservice"
+   ]
+  },
+  {
+   "name": "Aspia",
+   "files": [
+    "aspia_client.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Atera",
+   "files": [
+    "agentpackagenetworkdiscovery.exe",
+    "agentpackagetaskscheduler.exe",
+    "atera_agent.exe",
+    "ateraagent.exe",
+    "syncrosetup.exe"
+   ],
+   "services": [
+    "ateraagent"
+   ]
+  },
+  {
+   "name": "Auvik",
+   "files": [
+    "auvik.agent.exe",
+    "auvik.engine.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "AweRay",
+   "files": [
+    "awesun.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Beacon (Synertek)",
+   "files": [
+    "beacon-agent.exe"
+   ],
+   "services": [
+    "beaconagent"
+   ]
+  },
+  {
+   "name": "BeamYourScreen",
+   "files": [
+    "beamyourscreen-host.exe",
+    "beamyourscreen.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "BeAnyWhere",
+   "files": [
+    "basupapp.exe",
+    "basupappelev.exe",
+    "basupappsrvc.exe",
+    "basupsrvc.exe",
+    "basupsrvcupdate.exe",
+    "basupsysinf.exe",
+    "basuptshelper.exe",
+    "takecontrol.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "BeyondTrust (Bomgar)",
+   "files": [
+    "bomgar-pac.exe",
+    "bomgar-rdp.exe",
+    "bomgar-scc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Bitvise SSH Client",
+   "files": [
+    "bvsshclient-inst.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Bitvise SSH Server",
+   "files": [
+    "bvsshserver-inst.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Borealis",
+   "files": [],
+   "services": [
+    "borealisagent"
+   ]
+  },
+  {
+   "name": "BreezeRMM",
+   "files": [
+    "breeze-agent.exe",
+    "breeze-backup.exe",
+    "breeze-user-helper.exe",
+    "breeze-watchdog.exe",
+    "pixoit-agent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "CentraStage (Now Datto)",
+   "files": [
+    "aemagent.exe",
+    "cagservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Centurion",
+   "files": [
+    "ctiserv.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Chrome Remote Desktop",
+   "files": [
+    "remoting_host.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "CloudFlare Tunnel",
+   "files": [
+    "cloudflared.exe"
+   ],
+   "services": [
+    "cloudflared"
+   ]
+  },
+  {
+   "name": "Comodo RMM",
+   "files": [
+    "itsmagent.exe",
+    "rviewer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Connectwise Automate (LabTech)",
+   "files": [
+    "ltsvc.exe",
+    "ltsvcmon.exe",
+    "lttray.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ConnectWise Control",
+   "files": [
+    "connectwisechat-customer.exe",
+    "connectwisecontrol.client.exe",
+    "screenconnect.windowsclient.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Controlio",
+   "files": [
+    "wecliboardlistener.exe",
+    "weinstsvc.exe",
+    "wemonc.exe",
+    "weprtct.exe",
+    "wesvc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ControlR",
+   "files": [
+    "controlr.agent.exe",
+    "controlr.agent.installer.exe",
+    "controlr.desktopclient.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "CrossLoop",
+   "files": [
+    "crossloopconnect.exe",
+    "crossloopservice.exe",
+    "winvncstub.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "CrossTec Remote Control",
+   "files": [
+    "pcivideo.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "DameWare",
+   "files": [
+    "dameware remote support.exe",
+    "dwrcs.exe",
+    "dwrcst.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "DeskShare",
+   "files": [
+    "dsguest.exe",
+    "teamtaskmanager.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "DesktopNow",
+   "files": [
+    "desktopnow.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Devolutions Remote Desktop Manager",
+   "files": [
+    "remotedesktopmanager.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Distant Desktop",
+   "files": [
+    "ddsystem.exe",
+    "distant-desktop.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Domotz",
+   "files": [
+    "domotz pro desktop app.exe",
+    "domotz.exe",
+    "domotz_bash.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "DragonDisk",
+   "files": [
+    "dragondisk.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Duet Display",
+   "files": [
+    "duet.exe",
+    "duetdisp.exe",
+    "duetsetup.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Duplicati",
+   "files": [
+    "duplicati.server.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "DW Service",
+   "files": [
+    "dwagent.exe",
+    "dwaglnc.exe",
+    "dwagsvc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "eHorus",
+   "files": [
+    "ehorus standalone.exe",
+    "ehorus_agent.exe",
+    "ehorus_cmd.exe",
+    "ehorus_launcher.exe",
+    "ehorus_uit.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "EMCO Remote Console",
+   "files": [
+    "remoteconsole.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Endar",
+   "files": [
+    "endar.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Ericom AccessNow",
+   "files": [
+    "accessserver.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Ericom Connect",
+   "files": [
+    "ericomconnectconfigurationtool.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ESET Remote Administrator",
+   "files": [
+    "einstaller.exe",
+    "eraagent.exe",
+    "eratool.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ExtraPuTTY",
+   "files": [
+    "extraputty-0.30-2016-01-28-installer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ezHelp",
+   "files": [
+    "ezhelpclient.exe",
+    "ezhelpclientmanager.exe",
+    "ezhelpmanager.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Faronics Core",
+   "files": [
+    "coreagentservice.exe",
+    "faronicscoreagent.exe"
+   ],
+   "services": [
+    "faronicscoreagent"
+   ]
+  },
+  {
+   "name": "Faronics Deep Freeze",
+   "files": [
+    "cloudwksinstall.exe",
+    "dfinst.exe",
+    "dfserv.exe",
+    "dfservex.exe",
+    "dfstd.exe",
+    "dfstdinstall.exe",
+    "dfwks.exe"
+   ],
+   "services": [
+    "dfserv"
+   ]
+  },
+  {
+   "name": "Faronics Deploy",
+   "files": [
+    "cloudwksinstall.exe",
+    "faronicsdeployagent.exe",
+    "faronicssa.exe",
+    "frcserver.exe",
+    "fssinstaller.exe",
+    "fwa_ui_agent.exe",
+    "fwaservice.exe",
+    "migrationhelper_32.exe",
+    "migrationhelper_64.exe",
+    "modulesupgrademgr.exe",
+    "notificationhelper.exe",
+    "usernotificationhelper.exe"
+   ],
+   "services": [
+    "fwasvc"
+   ]
+  },
+  {
+   "name": "Faronics Insight",
+   "files": [
+    "fistudentagent.exe",
+    "fistudentsvc.exe",
+    "fistudentui.exe",
+    "insightinstaller.exe",
+    "insightinstallerstudent.exe",
+    "insightinstallerteacher.exe",
+    "stahelper.exe",
+    "studentsvc.exe"
+   ],
+   "services": [
+    "fistudentsvc"
+   ]
+  },
+  {
+   "name": "FastViewer",
+   "files": [
+    "fastclient.exe",
+    "fastmaster.exe",
+    "fastviewer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "FixMe.it",
+   "files": [
+    "fixmeit client.exe",
+    "fixmeit expert setup.exe",
+    "fixmeit unattended access setup.exe",
+    "fixmeitclient.exe",
+    "ticlientcore.exe",
+    "tiexpertcore.exe",
+    "tiexpertstandalone.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "FleetDeck.io",
+   "files": [
+    "fleetdeck-agent.exe",
+    "fleetdeck_agent.exe",
+    "fleetdeck_agent_svc.exe",
+    "fleetdeck_commander_launcher.exe",
+    "fleetdeck_commander_svc.exe",
+    "fleetdeck_installer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "FreeNX",
+   "files": [
+    "nxplayer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Freshservice",
+   "files": [
+    "autoupdate.exe",
+    "freshservice.discoveryprobe.autoflush.exe",
+    "freshservice.discoveryprobe.oidlibrarypuller.exe",
+    "freshservice.discoveryprobe.progressbar.exe",
+    "freshservice.discoveryprobe.scanservice.exe",
+    "freshservice.discoveryprobe.window.exe",
+    "fsagentautoupdate.exe",
+    "fsagentcrashstatusupdater.exe",
+    "fsagentservice.exe",
+    "fsprobecrashstatusupdater.exe",
+    "fsprobereporter.exe",
+    "fsscheduler.exe",
+    "fswmiscanner.exe",
+    "iprangecalculator.exe",
+    "uninstallstatusupdater.exe"
+   ],
+   "services": [
+    "freshservicescan",
+    "fsagentservice"
+   ]
+  },
+  {
+   "name": "GetScreen",
+   "files": [
+    "getscreen-x86.exe",
+    "getscreen.exe",
+    "getscreen.upd.exe"
+   ],
+   "services": [
+    "getscreen.me"
+   ]
+  },
+  {
+   "name": "GLPI Agent",
+   "files": [],
+   "services": [
+    "glpi-agent"
+   ]
+  },
+  {
+   "name": "Gorelo RMM",
+   "files": [
+    "gorelo.rmm.setup.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "GoToAssist",
+   "files": [
+    "g2ax_comm_customer.exe",
+    "g2mcomm.exe",
+    "goto assist opener.exe",
+    "goto opener.exe",
+    "gotoassist.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "GoToAssist (GoTo Resolve)",
+   "files": [
+    "gotoresolveexternalmodulehandler.exe",
+    "gotoresolvefilemanager.exe",
+    "gotoresolveloggerprocess.exe",
+    "gotoresolvenetworkchecker.exe",
+    "gotoresolveprocesschecker.exe",
+    "gotoresolvequickview.exe",
+    "gotoresolveregistryeditor.exe",
+    "gotoresolveremotecontrol.exe",
+    "gotoresolveservice.exe",
+    "gotoresolveservicemanager.exe",
+    "gotoresolveterminal.exe",
+    "gotoresolvetools32.exe",
+    "gotoresolvetools64.exe",
+    "gotoresolveui.exe",
+    "gotoresolveunattended.exe",
+    "gotoresolveunattendedremover.exe",
+    "gotoresolveunattendedui.exe"
+   ],
+   "services": [
+    "gotoresolve_*"
+   ]
+  },
+  {
+   "name": "GotoHTTP",
+   "files": [
+    "gotohttp.exe",
+    "gotohttp_x64.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "GoToMyPC",
+   "files": [
+    "appcore.exe",
+    "g2comm.exe",
+    "g2fileh.exe",
+    "g2host.exe",
+    "g2m_download.exe",
+    "g2mainh.exe",
+    "g2mchat.exe",
+    "g2mcodecinstextractor.exe",
+    "g2mcomm.exe",
+    "g2mcoreinstextractor.exe",
+    "g2mfeedback.exe",
+    "g2minstaller.exe",
+    "g2minstallerextractor.exe",
+    "g2minsthigh.exe",
+    "g2mlauncher.exe",
+    "g2mmatchmaking.exe",
+    "g2mmaterials.exe",
+    "g2mpolling.exe",
+    "g2mqanda.exe",
+    "g2mrecorder.exe",
+    "g2mscrutil64.exe",
+    "g2msessioncontrol.exe",
+    "g2mstart.exe",
+    "g2mtesting.exe",
+    "g2mtranscoder.exe",
+    "g2mui.exe",
+    "g2muninstall.exe",
+    "g2mupload.exe",
+    "g2mvideoconference.exe",
+    "g2mview.exe",
+    "g2printh.exe",
+    "g2quick.exe",
+    "g2svc.exe",
+    "g2tray.exe",
+    "gopcsrv.exe",
+    "goto.exe",
+    "gotoscrutils.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Goverlan",
+   "files": [
+    "govagentinstallhelper.exe",
+    "govagentx64.exe",
+    "goverrmc.exe",
+    "govreachclient.exe",
+    "govsrv.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Guacamole",
+   "files": [
+    "guacd.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "GxM RMM Agent",
+   "files": [
+    "gxm.agent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "HeartbeatRM",
+   "files": [
+    "agent-installer-any.exe",
+    "hbrm-updater-x64.exe",
+    "hbrm-x64.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "HelpU",
+   "files": [
+    "helpu_install.exe",
+    "helpumanager.exe",
+    "helpuupdater.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "HelpWire",
+   "files": [
+    "helpwire quick.exe",
+    "helpwire.exe"
+   ],
+   "services": [
+    "helpwire-unattended"
+   ]
+  },
+  {
+   "name": "HopToDesk",
+   "files": [
+    "hoptodesk-standalone.exe",
+    "hoptodesk.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "I'm InTouch",
+   "files": [
+    "i'm intouch go installer.exe",
+    "intouch.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "iDrive",
+   "files": [
+    "id_tray.exe",
+    "idriveeclassic.exe",
+    "idrivewinsetup.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ImmyBot",
+   "files": [
+    "immyagent.exe",
+    "immybot.agent.ephemeral.exe",
+    "immyupdater.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Impero Connect",
+   "files": [
+    "imperoclientsvc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Instant Housecall",
+   "files": [
+    "hsloader.exe",
+    "ihcserver.exe",
+    "instanthousecall.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Instant Housecall",
+   "files": [
+    "hsloader.exe",
+    "ihcserver.exe",
+    "instanthousecall.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "IntelliAdmin Remote Control",
+   "files": [
+    "agent32.exe",
+    "agent64.exe",
+    "agent_setup_5.exe",
+    "iadmin.exe",
+    "intelliadmin.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "InvGate",
+   "files": [
+    "dephlp.exe",
+    "invgate-ed.exe",
+    "invgateassetsrd.exe",
+    "invgaterd.exe"
+   ],
+   "services": [
+    "invclient"
+   ]
+  },
+  {
+   "name": "Iperius Remote",
+   "files": [
+    "iperius.exe",
+    "iperiusremote.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ISL Light",
+   "files": [
+    "islalwaysonmonitor.exe",
+    "isllight.exe",
+    "isllightservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ISL Online",
+   "files": [
+    "islalwaysonmonitor.exe",
+    "isllight.exe",
+    "isllightclient.exe",
+    "isllightservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ISL Online",
+   "files": [
+    "islalwaysonmonitor.exe",
+    "isllight.exe",
+    "isllightclient.exe",
+    "isllightservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "IT Agent",
+   "files": [
+    "itagentrmmsender.exe",
+    "itagentrmmsendersl.exe",
+    "itagentrmmsenderupdater.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Itarian",
+   "files": [
+    "comodoremotecontrol.exe",
+    "itarianremoteaccesssetup.exe",
+    "itsmagent.exe",
+    "itsmrsp.exe",
+    "itsmservice.exe",
+    "raccess.exe",
+    "rdesktop.exe",
+    "rhost.exe",
+    "rmmservice.exe",
+    "rviewer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ITSupport247 (ConnectWise)",
+   "files": [
+    "saazapsc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Ivanti Remote Control",
+   "files": [
+    "agentlessrc.exe",
+    "arcui.exe",
+    "ivantiremotecontrol.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Jump Desktop",
+   "files": [
+    "jumpclient.exe",
+    "jumpconnect.exe",
+    "jumpdesktop.exe",
+    "jumpservice.exe",
+    "jumpupdater.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Kabuto",
+   "files": [
+    "kabuto.app.runner.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Kaseya (VSA)",
+   "files": [
+    "agentmon.exe",
+    "kaupdhlp.exe",
+    "kausrtsk.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "KHelpDesk",
+   "files": [
+    "khelpdesk.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Komari",
+   "files": [
+    "komari-agent.exe",
+    "komari.exe"
+   ],
+   "services": [
+    "komari-agent"
+   ]
+  },
+  {
+   "name": "LabTeach (Connectwise Automate)",
+   "files": [
+    "ltsvc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "LabTech RMM (Now ConnectWise Automate)",
+   "files": [
+    "ltsvc.exe",
+    "ltsvcmon.exe",
+    "lttray.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "LANDesk",
+   "files": [
+    "issuser.exe",
+    "landeskagentbootstrap.exe",
+    "landeskportalmanager.exe",
+    "ldinv32.exe",
+    "ldsensors.exe",
+    "softmon.exe",
+    "tmcsvc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Laplink Everywhere",
+   "files": [
+    "laplink.exe",
+    "laplinkeverywhere.exe",
+    "llrcservice.exe",
+    "oosysagent.exe",
+    "serverproxyservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Laplink Gold",
+   "files": [
+    "laplink.exe",
+    "tsircusr.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Lavawall",
+   "files": [
+    "lavawallwin.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Level",
+   "files": [
+    "level-remote-control-ffmpeg.exe",
+    "level-windows-amd64.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "LightRmmAgent",
+   "files": [
+    "lightrmmagentservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Lite Manager",
+   "files": [
+    "lmnoipserver.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "LiteManager",
+   "files": [
+    "lmnoipserver.exe",
+    "romfusclient.exe",
+    "romserver.exe",
+    "romviewer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "LocalXpose",
+   "files": [
+    "loclx.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "LogMeIn",
+   "files": [
+    "lmiguardiansvc.exe",
+    "lmiignition.exe",
+    "logmein.exe",
+    "logmeinsystray.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "LogMeIn rescue",
+   "files": [
+    "lmi_rescue.exe",
+    "lmi_rescue_srv.exe",
+    "support-logmeinrescue.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "LS RMM",
+   "files": [
+    "ls rmm worker.exe",
+    "ls rmm.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Lunixar",
+   "files": [
+    "lunixar.exe",
+    "lunixarremote.exe",
+    "lunixarupdater.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Manage Engine (Desktop Central)",
+   "files": [
+    "dcagentregister.exe",
+    "dcagentservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ManageEngine",
+   "files": [
+    "dcagentservice.exe",
+    "manageengine_remote_access_plus.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ManageEngine ServiceDesk Plus",
+   "files": [
+    "manageengine_servicedesk_plus.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "MEGAsync",
+   "files": [
+    "megasyncsetup64.exe",
+    "megaupdater.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "MeshCentral",
+   "files": [
+    "meshagent.exe"
+   ],
+   "services": [
+    "mesh agent background service"
+   ]
+  },
+  {
+   "name": "Mikogo",
+   "files": [
+    "mikogo-screen-service.exe",
+    "mikogo-service.exe",
+    "mikogo-starter.exe",
+    "mikogo.exe",
+    "mikogolauncher.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Mini RMM Agent",
+   "files": [
+    "minirmmagent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "MioNet (Also known as WD Anywhere Access)",
+   "files": [
+    "mionet.exe",
+    "mionetmanager.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "MioNet (WD Anywhere Access)",
+   "files": [
+    "mionet.exe",
+    "mionetmanager.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Monitic",
+   "files": [
+    "amon.exe",
+    "moniticinstaller.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Mouse Without Borders",
+   "files": [
+    "mousewithoutborders.exe",
+    "mousewithoutborderssvc.exe"
+   ],
+   "services": [
+    "mouse without borders service"
+   ]
+  },
+  {
+   "name": "Mremote",
+   "files": [
+    "mremote-agent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "mRemoteNG",
+   "files": [
+    "mremoteng.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "MSP360",
+   "files": [
+    "cbbackupplan.exe",
+    "cloud.backup.rm.service.exe",
+    "cloud.backup.scheduler.exe",
+    "cloudracmd.exe",
+    "cloudrasd.exe",
+    "cloudraservice.exe",
+    "cloudrautilities.exe",
+    "online backup.exe",
+    "remote desktop.exe",
+    "rmm.agent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "MyGreenPC",
+   "files": [
+    "mygreenpc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "MyIVO",
+   "files": [
+    "myivomanager.exe",
+    "myivomgr.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "N-Able Advanced Monitoring Agent",
+   "files": [
+    "baseclient.exe",
+    "basupapp.exe",
+    "basupsrvc.exe",
+    "basupsrvccnfg.exe",
+    "basuptshelper.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "N-able N-central",
+   "files": [
+    "agentmaint.exe",
+    "agentmonitor.exe",
+    "basuptshelper.exe",
+    "msp-agent-core.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "N-Able Advanced Monitoring Agent",
+   "files": [
+    "baseclient.exe",
+    "basupapp.exe",
+    "basupsrvc.exe",
+    "basupsrvccnfg.exe",
+    "basuptshelper.exe",
+    "winagent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "NetBird",
+   "files": [
+    "netbird-ui.exe",
+    "netbird.exe",
+    "netbird_installer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "NetLock RMM",
+   "files": [
+    "netlock_rmm_agent_installer.exe",
+    "netlock_rmm_user_process.exe",
+    "netlock_rmm_user_uac.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "NetMaster",
+   "files": [
+    "netmaster_client.exe"
+   ],
+   "services": [
+    "netmaster"
+   ]
+  },
+  {
+   "name": "Net Monitor for Employees",
+   "files": [
+    "nmep_agtconfig.exe",
+    "nmep_ctrlagent.exe",
+    "nmep_ctrlagentsvc.exe",
+    "winpty-agent.exe",
+    "winpty-agent64.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Netop Remote Control (aka Impero Connect)",
+   "files": [
+    "nhostsvc.exe",
+    "nhstw32.exe",
+    "nldrw32.exe",
+    "rmserverconsolemediator.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Netop Remote Control (Impero Connect)",
+   "files": [
+    "imperoclientsvc.exe",
+    "imperoinit.exe",
+    "netop ondemand.exe",
+    "ngstw32.exe",
+    "nhostsvc.exe",
+    "nhstw32.exe",
+    "nldrw32.exe",
+    "rmserverconsolemediator.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "NetSupport Manager",
+   "files": [
+    "client32.exe",
+    "hypersnap.exe",
+    "pcicfgui.exe",
+    "pcictlui.exe",
+    "remcmdstub.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Neturo",
+   "files": [
+    "neturo.exe",
+    "ntrntservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Netviewer",
+   "files": [
+    "netviewer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Netviewer (GoToMeet)",
+   "files": [
+    "netviewer.exe",
+    "nvclient.exe",
+    "nvconsole.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Nexus RMM (Scogo)",
+   "files": [
+    "nexusrmm.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Nezha",
+   "files": [
+    "dashboard-windows-amd64.exe",
+    "nezha-agent.exe"
+   ],
+   "services": [
+    "nezha-agent"
+   ]
+  },
+  {
+   "name": "ngrok",
+   "files": [
+    "ngrok.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Ninite Pro (Ninite Agent)",
+   "files": [
+    "niniteagent.exe",
+    "niniteone.exe",
+    "ninitepro.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "NinjaRMM",
+   "files": [
+    "ninjarmm-cli.exe",
+    "ninjarmmagent.exe",
+    "ninjarmmagentpatcher.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "NoteOn-desktop sharing",
+   "files": [
+    "nateon.exe",
+    "nateonmain.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "NTR Remote",
+   "files": [
+    "ntrsupportpro_en.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "NVDA (Non-Visual Desktop Access)",
+   "files": [
+    "nvda_service.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Obliance",
+   "files": [
+    "obliance-agent.exe",
+    "obliance-tray.exe",
+    "obliance-watchdog.exe"
+   ],
+   "services": [
+    "oblianceagent"
+   ]
+  },
+  {
+   "name": "OCS inventory",
+   "files": [
+    "ocsinventory.exe",
+    "ocsservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Opale",
+   "files": [
+    "opale-agent.exe"
+   ],
+   "services": [
+    "opale-agent"
+   ]
+  },
+  {
+   "name": "OpenUEM",
+   "files": [
+    "openuem-agent-setup.exe"
+   ],
+   "services": [
+    "openuem-agent"
+   ]
+  },
+  {
+   "name": "OpenDesk RMM Agent",
+   "files": [
+    "opendesk-rmm-agent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "OpsBridge Agent",
+   "files": [
+    "opsbridgeagent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "OptiTune",
+   "files": [
+    "otpowershell.exe",
+    "otservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Pandora RC (eHorus)",
+   "files": [
+    "ehorus standalone.exe",
+    "ehorus_agent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Parallels Access",
+   "files": [
+    "prl_deskctl_agent.exe",
+    "prl_deskctl_wizard.exe",
+    "prl_pm_service.exe",
+    "tsclient.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Parsec",
+   "files": [
+    "parsecd.exe",
+    "pservice.exe"
+   ],
+   "services": [
+    "parsecvirtualds"
+   ]
+  },
+  {
+   "name": "pcAnywhere",
+   "files": [
+    "awhost32.exe",
+    "awrem32.exe",
+    "pcaquickconnect.exe",
+    "winaw32.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "PChelpware",
+   "files": [
+    "pchelpware_viewer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Pcnow",
+   "files": [
+    "mwcliun.exe",
+    "pcnmgr.exe",
+    "webexpcnow.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Pcvisit",
+   "files": [
+    "pcvisit-easysupport.exe",
+    "pcvisit.exe",
+    "pcvisit_client.exe",
+    "pcvisit_service_client.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Ping32",
+   "files": [
+    "nsecds.exe",
+    "nsecrts.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Pocket Cloud (Wyse)",
+   "files": [
+    "pocketcloudservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Pocket Controller",
+   "files": [
+    "pocketcloudservice.exe",
+    "pocketcontroller.exe",
+    "wysebrowser.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Pocket Controller (Soti Xsight)",
+   "files": [
+    "pocketcontroller.exe",
+    "wysebrowser.exe",
+    "xsightservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ProxiPort",
+   "files": [
+    "proxiport.exe"
+   ],
+   "services": [
+    "proxiport"
+   ]
+  },
+  {
+   "name": "PSEXEC",
+   "files": [
+    "psexec64.exe",
+    "psexecsvc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "PSEXEC (Clone)",
+   "files": [
+    "remcomsvc.exe",
+    "xcmdsvc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Pulseway",
+   "files": [
+    "pcmonitormanager.exe",
+    "pcmonitorsrv.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "PuTTY Tray",
+   "files": [
+    "puttytray.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "QQ IM-remote assistance",
+   "files": [
+    "qqpcmgr.exe",
+    "qqprotect.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Quest KACE Agent (formerly Dell KACE)",
+   "files": [
+    "konea.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Quick Assist",
+   "files": [
+    "quickassist.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RAdmin",
+   "files": [
+    "radmin.exe",
+    "rserver3.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Rapid7",
+   "files": [
+    "ir_agent.exe",
+    "rapid7_agent_core.exe",
+    "rapid7_endpoint_broker.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RdClient",
+   "files": [
+    "rdclient.exe",
+    "rdclientinstaller.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RDCMan",
+   "files": [
+    "rdcman-x86.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "rdp2tcp",
+   "files": [
+    "rdp2tcp.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RDPView",
+   "files": [
+    "dwrcs.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "rdpwrap",
+   "files": [
+    "rdpcheck.exe",
+    "rdpconf.exe",
+    "rdpwinst.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RdViewer",
+   "files": [
+    "rdclient.exe",
+    "rdserver.exe",
+    "rdservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Remmon",
+   "files": [
+    "remmon.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Remobo",
+   "files": [
+    "remobo.exe",
+    "remobo_client.exe",
+    "remobo_tracker.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Remote.it",
+   "files": [
+    "remote-it-installer.exe",
+    "remote.it.exe",
+    "remoteit.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RemoteAgentAgent",
+   "files": [
+    "remoteagentagent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Remote Manipulator System",
+   "files": [
+    "rfusclient.exe",
+    "rutserv.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Remote Utilities",
+   "files": [
+    "rutserv.exe",
+    "rutview.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RemoteCall",
+   "files": [
+    "agentu.exe",
+    "raautoup.exe",
+    "rcengmgru.exe",
+    "rcmgrsvc.exe",
+    "rcstartsupport.exe",
+    "remotesupportplayeru.exe",
+    "rxstartsupport.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Remotely",
+   "files": [
+    "remotely_agent.exe",
+    "remotely_desktop.exe"
+   ],
+   "services": [
+    "remotely_service"
+   ]
+  },
+  {
+   "name": "RemotePass",
+   "files": [
+    "remotepass-access.exe",
+    "rpaccess.exe",
+    "rpwhostscr.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RemotePC",
+   "files": [
+    "remotepc.exe",
+    "remotepchost.exe",
+    "remotepcservice.exe",
+    "rpcsuite.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RemotePulse",
+   "files": [
+    "installcore.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Remote Ripple",
+   "files": [
+    "remoteripple.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RemoteUtilities",
+   "files": [
+    "rutserv.exe",
+    "rutview.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RemoteView",
+   "files": [
+    "remoteview.exe",
+    "rvagent.exe",
+    "rvagtray.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RemSupp",
+   "files": [
+    "remsupp.exe",
+    "remsupp_setup_x64.exe",
+    "uninstall remsupp.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RES Automation Manager",
+   "files": [
+    "wmc_deployer.exe",
+    "wmcsvc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RG System (RG Supervision)",
+   "files": [
+    "rg_supervision.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RMMmax",
+   "files": [
+    "rmmmaxagentservice.exe",
+    "rmmmaxagentsetup.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Rocket Remote Desktop",
+   "files": [
+    "rdconsole.exe",
+    "rocketremotedesktop_setup.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Rodex RMM",
+   "files": [
+    "rodexagent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Roster",
+   "files": [
+    "agent-windows-amd64.exe"
+   ],
+   "services": [
+    "roster-agent"
+   ]
+  },
+  {
+   "name": "Royal Apps",
+   "files": [
+    "royalserver.exe",
+    "royalts.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Royal TS",
+   "files": [
+    "royalts.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RPort",
+   "files": [
+    "rport.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "RustDesk",
+   "files": [
+    "rustdesk.exe"
+   ],
+   "services": [
+    "rustdesk"
+   ]
+  },
+  {
+   "name": "ScreenConnect",
+   "files": [
+    "remote workforce client.exe",
+    "screenconnect.clientservice.exe",
+    "screenconnect.windowsclient.exe"
+   ],
+   "services": [
+    "screenconnect client*"
+   ]
+  },
+  {
+   "name": "ScreenMeet",
+   "files": [
+    "screenmeet.support.exe",
+    "screenmeetsupport.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SecureCRT",
+   "files": [
+    "securecrt.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Seetrol",
+   "files": [
+    "seetrolcenter.exe",
+    "seetrolclient.exe",
+    "seetrolmyservice.exe",
+    "seetrolremote.exe",
+    "seetrolsetting.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Senso.cloud",
+   "files": [
+    "aadg.exe",
+    "sensoclient.exe",
+    "sensoservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Sentinel RMM",
+   "files": [
+    "sentinel-agent.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ServerEye",
+   "files": [
+    "serviceproxylocalsys.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SetMe PRO",
+   "files": [
+    "setme_client.exe",
+    "tinunattendedmodule.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ShowMyPC",
+   "files": [
+    "showmypc.exe",
+    "smpcsetup.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SimpleHelp",
+   "files": [
+    "remote access.exe",
+    "simplegatewayservice.exe",
+    "simplehelpcustomer.exe",
+    "simpleservice.exe",
+    "spsrv.exe",
+    "vhost.exe",
+    "windowslauncher.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Site24x7",
+   "files": [
+    "meagenthelper.exe",
+    "monitoringagent.exe",
+    "site24x7pluginagent.exe",
+    "site24x7windowsagenttrayicon.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SkyFex",
+   "files": [
+    "deskroll.exe",
+    "deskrollua.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SmarTTY",
+   "files": [
+    "smartty.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Solar-PuTTY",
+   "files": [
+    "solar-putty.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Sophos-Remote Management System",
+   "files": [
+    "clientmrinit.exe",
+    "mgntsvc.exe",
+    "routernt.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Sorillus",
+   "files": [
+    "sorillus launcher.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Splashtop",
+   "files": [
+    "srservice.exe",
+    "ssuservice.exe",
+    "strwinclt.exe"
+   ],
+   "services": [
+    "splashtop software updater service",
+    "splashtopremoteservice",
+    "splashtop® remote service"
+   ]
+  },
+  {
+   "name": "Splashtop Remote",
+   "files": [
+    "splashtopsos.exe",
+    "sragent.exe",
+    "srmanager.exe",
+    "srserver.exe",
+    "srservice.exe",
+    "strwinclt.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Splashtop (Beta)",
+   "files": [
+    "splashtopsos.exe",
+    "srmanager.exe",
+    "srserver.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SpyAnywhere",
+   "files": [
+    "sysdiag.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "StifleR (2Pint Software)",
+   "files": [
+    "stifler.clientapp.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SunLogin",
+   "files": [
+    "orayremoteservice.exe",
+    "orayremoteshell.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SuperOps",
+   "files": [
+    "superops.exe",
+    "superopsticket.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SuperPuTTY",
+   "files": [
+    "superputty.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Supremo",
+   "files": [
+    "supremo.exe",
+    "supremohelper.exe",
+    "supremoservice.exe",
+    "supremosystem.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Syncro",
+   "files": [
+    "kabuto.app.runner.exe",
+    "kabuto.installer.exe",
+    "kabuto.service.runner.exe",
+    "kabutosetup.exe",
+    "syncro.app.runner.exe",
+    "syncro.installer.exe",
+    "syncro.overmind.service.exe",
+    "syncro.service.exe",
+    "syncrolive.agent.exe",
+    "syncrolive.service.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Syncthing",
+   "files": [
+    "syncthing.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SysAid",
+   "files": [
+    "ilias.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Syspectr",
+   "files": [
+    "oolocker.exe",
+    "oosyspectr.exe",
+    "syspectr.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Tactical RMM",
+   "files": [
+    "tacticalrmm.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Tailscale",
+   "files": [
+    "tailscale-ipn.exe",
+    "tailscaled.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Tanium",
+   "files": [
+    "taniumclient.exe",
+    "taniumcx.exe",
+    "taniumexecwrapper.exe",
+    "taniumfileinfo.exe",
+    "tpowershell.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "TeamViewer",
+   "files": [
+    "teamviewer.exe",
+    "teamviewer_desktop.exe",
+    "teamviewer_service.exe"
+   ],
+   "services": [
+    "teamviewer"
+   ]
+  },
+  {
+   "name": "TeleDesktop",
+   "files": [
+    "pstlaunch.exe",
+    "ptdskclient.exe",
+    "ptdskhost.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Teleport Connect",
+   "files": [
+    "teleport connect.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Teramind",
+   "files": [
+    "teramind-remover.exe",
+    "teramind.setup.remover.exe",
+    "teramind.setup.ui.exe",
+    "teramind.setup.uiarm.exe",
+    "teramind.setup.updater.exe",
+    "tmagentsvc.exe",
+    "update-shim.exe"
+   ],
+   "services": [
+    "tsvchst"
+   ]
+  },
+  {
+   "name": "TiFLUX",
+   "files": [
+    "tiagent.exe",
+    "tiservice.exe",
+    "tiupdateservice.exe"
+   ],
+   "services": [
+    "tiservice"
+   ]
+  },
+  {
+   "name": "TigerVNC",
+   "files": [
+    "tvnserver.exe",
+    "winvnc4.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "TightVNC",
+   "files": [
+    "tvnserver.exe",
+    "tvnviewer.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ToDesk",
+   "files": [
+    "todesk.exe",
+    "todesk_service.exe",
+    "todesk_setup.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Total Software Deployment",
+   "files": [
+    "tniwinagent.exe",
+    "tsdservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "TrustConnect",
+   "files": [
+    "docconnect.agent.exe",
+    "trustconnectagent.exe"
+   ],
+   "services": [
+    "trustconnect agent"
+   ]
+  },
+  {
+   "name": "TurboMeeting",
+   "files": [
+    "pcstarter.exe",
+    "turbomeeting.exe",
+    "turbomeetingstarter.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Ultra VNC",
+   "files": [
+    "uvnc_launch.exe",
+    "vncviewer.exe",
+    "winvnc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "UltraViewer",
+   "files": [
+    "ultraviewer.exe",
+    "ultraviewer_desktop.exe",
+    "ultraviewer_service.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "UniSystem RMM",
+   "files": [
+    "unirmm.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "SimpleHelp",
+   "files": [
+    "remote access.exe",
+    "simplegatewayservice.exe",
+    "simplehelpcustomer.exe",
+    "simpleservice.exe",
+    "spsrv.exe",
+    "windowslauncher.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Veyon",
+   "files": [
+    "veyon-master.exe",
+    "veyon-server.exe",
+    "veyon-service.exe",
+    "veyon-wcli.exe",
+    "veyon-worker.exe"
+   ],
+   "services": [
+    "veyon service"
+   ]
+  },
+  {
+   "name": "Vicarius vRx",
+   "files": [
+    "topiad.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "VIZOR",
+   "files": [
+    "clboot32.exe",
+    "cldist32.exe",
+    "cldistsvc.exe",
+    "clmeter32.exe",
+    "clmetersvc.exe",
+    "closeapp.exe",
+    "cpuchk.exe",
+    "httpget.exe",
+    "httppush.exe",
+    "luedit.exe",
+    "luguard.exe",
+    "lulogon.exe",
+    "lusmbios32.exe",
+    "lutinfow32.exe",
+    "mqmailintegration.exe",
+    "nuke32.exe",
+    "pidupdater.exe",
+    "prep64.exe",
+    "recycler.exe",
+    "regapps.exe",
+    "selfupdater.exe",
+    "vecwait.exe",
+    "vnconfigutils.exe",
+    "vnldriverinstaller.exe",
+    "vnlselfupdate.exe",
+    "winchk32.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "VNC",
+   "files": [
+    "vncserver.exe",
+    "vncserverui.exe",
+    "vncviewer.exe",
+    "winvnc.exe",
+    "winvncsc.exe",
+    "winwvc.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "WebRDP",
+   "files": [
+    "webrdp.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Weezo",
+   "files": [
+    "weezo.exe",
+    "weezohttpd.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Xeox",
+   "files": [
+    "xeox-agent_x64.exe",
+    "xeox-agent_x86.exe",
+    "xeox_service_windows.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Xpra",
+   "files": [
+    "xpra-launcher.exe",
+    "xpra-x86_64_setup.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Yandex.Disk",
+   "files": [
+    "yandexdisk2.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Zecurit",
+   "files": [
+    "zecuritagentassetmgr.exe",
+    "zecuritagentregister.exe",
+    "zecuritagentservice.exe",
+    "zecuritagenttray.exe",
+    "zecuritagentupgrader.exe",
+    "zecuritapplicationcontrolservice.exe",
+    "zecuritcommandprocessor.exe",
+    "zecuritlivenotifier.exe",
+    "zecuritremotetools.exe",
+    "zecuritscreenreaderapp.exe",
+    "zecuritscreenreaderappui.exe",
+    "zecuritscreenreaderservice.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "ZeroTier",
+   "files": [
+    "zero-powershell.exe"
+   ],
+   "services": []
+  },
+  {
+   "name": "Zoho Assist",
+   "files": [
+    "toolsiq.exe",
+    "za_access.exe",
+    "za_connect.exe",
+    "zaservice.exe",
+    "zmagent.exe",
+    "zohomeeting.exe",
+    "zohotray.exe",
+    "zohours.exe",
+    "zohoursservice.exe"
+   ],
+   "services": []
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+# What a person types when declaring a product, and the vendor and product a vulnerability
+# catalogue (KEV first) uses for it. Read by scripts/names_bench.py against the names of
+# the catalogues a site runs; the names themselves are never stored in the repository
+# (ADR 0023). An expected pair the catalogues do not hold is reported as absent and left
+# out of the score, so a catalogue renaming a product does not count as a miss: fix the
+# pair here. Pairs follow the catalogues' naming, lower case as seetact stores it. When a
+# catalogue has several names for the same product, list them all: any one is a hit.
+# Hard cases on purpose: a model name instead of the product family, a hardware name for
+# an operating system, a vendor's legal name. Trigrams are not expected to find them all.
+queries:
+  - {typed: "Forti Gate", expected: [fortinet, fortios]}
+  - {typed: "fortigate-60f", expected: [fortinet, fortios]}
+  - {typed: "Fortinet Inc. FortiOS 7.2", expected: [fortinet, fortios]}
+  - {typed: "PAN OS", expected: [palo alto networks, pan-os]}
+  - {typed: "Palo Alto firewall", expected: [palo alto networks, pan-os]}
+  - {typed: "Cisco IOS-XE", expected: [[cisco, ios xe], [cisco, ios xe software], [cisco, ios and ios xe], [cisco, ios and ios xe software]]}
+  - {typed: "Cisco ASA", expected: [cisco, adaptive security appliance (asa)]}
+  - {typed: "Juniper JunOS", expected: [juniper, junos os]}
+  - {typed: "SonicWall SMA 100", expected: [[sonicwall, sma100 appliances], [sonicwall, sma100]]}
+  - {typed: "Sophos XG Firewall", expected: [sophos, firewall]}
+  - {typed: "WatchGuard Firebox", expected: [watchguard, firebox and xtm appliances]}
+  - {typed: "Check Point Quantum gateway", expected: [check point, quantum security gateways]}
+  - {typed: "F5 BIG IP", expected: [f5, big-ip]}
+  - {typed: "MikroTik Router OS", expected: [mikrotik, routeros]}
+  - {typed: "Zyxel USG FLEX", expected: [zyxel, multiple firewalls]}
+  - {typed: "Ivanti Connect Secure VPN", expected: [ivanti, connect secure and policy secure]}
+  - {typed: "Pulse Secure", expected: [ivanti, pulse connect secure]}
+  - {typed: "Citrix NetScaler Gateway", expected: [citrix, netscaler adc and netscaler gateway]}
+  - {typed: "Citrix ADC", expected: [citrix, application delivery controller (adc) and gateway]}
+  - {typed: "VMware ESXi 8", expected: [vmware, esxi]}
+  - {typed: "vCenter", expected: [vmware, vcenter server]}
+  - {typed: "Microsoft Exchange 2019", expected: [microsoft, exchange server]}
+  - {typed: "SharePoint Server", expected: [microsoft, sharepoint]}
+  - {typed: "Windows Server 2022", expected: [microsoft, windows]}
+  - {typed: "MS Outlook", expected: [microsoft, outlook]}
+  - {typed: "Synology DSM", expected: [synology, diskstation manager (dsm)]}
+  - {typed: "Synology Disk Station", expected: [synology, diskstation manager (dsm)]}
+  - {typed: "QNAP QTS", expected: [qnap, qts]}
+  - {typed: "Veeam Backup and Replication", expected: [veeam, backup & replication]}
+  - {typed: "Veeam B&R 12", expected: [veeam, backup & replication]}
+  - {typed: "Atlassian Confluence", expected: [atlassian, confluence server and data center]}
+  - {typed: "Confluence Data Center", expected: [atlassian, confluence server and data center]}
+  - {typed: "Jira Server", expected: [atlassian, jira server and data center]}
+  - {typed: "JetBrains Team City", expected: [jetbrains, teamcity]}
+  - {typed: "GitLab CE", expected: [[gitlab, gitlab community and enterprise editions], [gitlab, gitlab ce/ee]]}
+  - {typed: "MOVEit", expected: [progress, moveit transfer]}
+  - {typed: "Apache httpd", expected: [apache, http server]}
+  - {typed: "Apache Log4j2", expected: [apache, log4j2]}
+  - {typed: "Apache Tomcat", expected: [apache, tomcat]}
+  - {typed: "Oracle Weblogic", expected: [oracle, weblogic server]}
+  - {typed: "Adobe Cold Fusion", expected: [adobe, coldfusion]}
+  - {typed: "Roundcube", expected: [roundcube, webmail]}
+  - {typed: "Zimbra", expected: [synacor, zimbra collaboration suite (zcs)]}
+  - {typed: "Openfire", expected: [ignite realtime, openfire]}
+  - {typed: "Google Chrome", expected: [[google, chrome], [google, chromium]]}
+  - {typed: "D-Link DIR-859", expected: [d-link, dir-859 router]}
+  - {typed: "TP Link Archer", expected: [tp-link, archer ax21]}
+  - {typed: "Ubiquiti UniFi Network", expected: [ubiquiti, unifi network application]}
+  - {typed: "Grafana", expected: [grafana labs, grafana]}
+  - {typed: "Jenkins", expected: [jenkins, jenkins command line interface (cli)]}

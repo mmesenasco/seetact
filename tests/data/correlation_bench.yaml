@@ -1,0 +1,121 @@
+# Labelled activity from several tools: what is one fact, and what is one story.
+#
+# Each event: tool, at (minutes: when it happened), arrives (minutes, when it reached
+# seetact; default: at once), clock (minutes the tool's clock is wrong), from, target, type,
+# said (blocked, not_blocked, seen; default: the tool does not say).
+#   fact   one actor's visit: its events belong in one episode
+#   story  visits a person would read together: they belong in one campaign (ADR 0077)
+#   attributes, org (who announces the address): what the campaign rules also read
+# ``background``: the same event once from each of that many networks, in the days before;
+# its events are not scored.
+# Addresses are RFC 5737 and RFC 3849, names are invented.
+cases:
+  - name: one visit seen by three tools
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: 192.0.2.10, type: ids.web_attack, said: seen, fact: a, story: s}
+      - {tool: waf, at: 1, from: 203.0.113.5, target: cloud.example.org, type: waf.probing, said: blocked, fact: a, story: s}
+      - {tool: fw, at: 2, from: 203.0.113.5, target: 192.0.2.10, type: fw.ips, said: blocked, fact: a, story: s}
+
+  - name: one visit, a tool read every half an hour
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: 192.0.2.10, type: ids.web_attack, said: seen, fact: a, story: s}
+      - {tool: ids, at: 3, from: 203.0.113.5, target: 192.0.2.10, type: ids.scan, said: seen, fact: a, story: s}
+      - {tool: waf, at: 2, arrives: 28, from: 203.0.113.5, target: cloud.example.org, type: waf.probing, said: blocked, fact: a, story: s}
+
+  - name: two visits delivered together after an outage
+    events:
+      - {tool: ids, at: 0, arrives: 300, from: 203.0.113.5, target: 192.0.2.10, type: ids.scan, said: seen, fact: a, story: s}
+      - {tool: ids, at: 2, arrives: 300, from: 203.0.113.5, target: 192.0.2.10, type: ids.scan, said: seen, fact: a, story: s}
+      - {tool: ids, at: 200, arrives: 301, from: 203.0.113.5, target: 192.0.2.10, type: ids.scan, said: seen, fact: b, story: s}
+
+  - name: a tool whose clock is three hours ahead
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: 192.0.2.10, type: ids.scan, said: seen, fact: a, story: s}
+      - {tool: fw, at: 1, clock: 180, from: 203.0.113.5, target: 192.0.2.10, type: fw.ips, said: blocked, fact: a, story: s}
+
+  - name: a tool whose clock is years behind
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: 192.0.2.10, type: ids.scan, said: seen, fact: a, story: s}
+      - {tool: fw, at: 1, clock: -2000000, from: 203.0.113.5, target: 192.0.2.10, type: fw.ips, said: blocked, fact: a, story: s}
+
+  - name: two attackers on one machine in the same minutes
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: 192.0.2.10, type: ids.web_attack, said: seen, fact: a, story: s}
+      - {tool: ids, at: 1, from: 198.51.100.9, target: 192.0.2.10, type: ids.ssh_scan, said: seen, fact: b, story: t}
+      - {tool: waf, at: 2, from: 203.0.113.5, target: cloud.example.org, type: waf.probing, said: blocked, fact: a, story: s}
+      - {tool: fw, at: 2, from: 198.51.100.9, target: 192.0.2.10, type: fw.ips, said: blocked, fact: b, story: t}
+
+  - name: one address that comes back
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: 192.0.2.10, type: ids.web_attack, said: seen, fact: a, story: s}
+      - {tool: ids, at: 40, from: 203.0.113.5, target: 192.0.2.10, type: ids.web_attack, said: seen, fact: b, story: s}
+      - {tool: ids, at: 80, from: 203.0.113.5, target: 192.0.2.10, type: ids.web_attack, said: seen, fact: c, story: s}
+
+  - name: addresses of one provider taking turns
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: 192.0.2.10, type: ids.web_attack, said: seen, fact: a, story: s}
+      - {tool: ids, at: 60, from: 203.0.113.6, target: 192.0.2.10, type: ids.web_attack, said: seen, fact: b, story: s}
+      - {tool: ids, at: 120, from: 203.0.113.7, target: 192.0.2.10, type: ids.web_attack, said: seen, fact: c, story: s}
+
+  - name: unrelated noise
+    events:
+      - {tool: ids, at: 0, from: 198.51.100.1, target: 192.0.2.10, type: ids.scan, said: seen, fact: a, story: a}
+      - {tool: ids, at: 4, from: "2001:db8:77::1", target: 192.0.2.10, type: ids.scan, said: seen, fact: b, story: b}
+      - {tool: waf, at: 5, from: 203.0.113.200, target: cloud.example.org, type: waf.probing, said: blocked, fact: c, story: c}
+      - {tool: fw, at: 9, from: 192.0.2.201, target: 192.0.2.10, type: fw.scan, said: blocked, fact: d, story: d}
+
+  - name: background everybody sends, then two strangers that send it too
+    background: {networks: 12, type: ids.web_attack, attributes: {signature_id: 1001, cve: CVE-2020-0001}}
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: 192.0.2.10, type: ids.web_attack, attributes: {signature_id: 1001, cve: CVE-2020-0001}, fact: a, story: a}
+      - {tool: ids, at: 60, from: 198.51.100.9, target: 192.0.2.10, type: ids.web_attack, attributes: {signature_id: 1001, cve: CVE-2020-0001}, fact: b, story: b}
+
+  - name: a new exploit from many networks on a site that knows its background
+    background: {networks: 12, type: ids.scan, attributes: {signature_id: 1}}
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: 192.0.2.10, type: ids.web_attack, attributes: {signature_id: 7001, cve: CVE-2026-0007}, fact: a, story: s}
+      - {tool: ids, at: 40, from: 198.51.100.9, target: 192.0.2.10, type: ids.web_attack, attributes: {signature_id: 7001, cve: CVE-2026-0007}, fact: b, story: s}
+      - {tool: ids, at: 90, from: 192.0.2.200, target: 192.0.2.10, type: ids.web_attack, attributes: {signature_id: 7001, cve: CVE-2026-0007}, fact: c, story: s}
+
+  - name: customers of one large hosting company
+    background: {networks: 12, type: ids.scan, org: 64500, attributes: {signature_id: 1}}
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, org: 64500, target: 192.0.2.10, type: ids.web_attack, attributes: {signature_id: 2001}, fact: a, story: a}
+      - {tool: ids, at: 60, from: 198.51.100.9, org: 64500, target: 192.0.2.10, type: ids.ssh_attack, attributes: {signature_id: 2002}, fact: b, story: b}
+
+  - name: two addresses of one company launched together
+    background: {networks: 12, type: ids.scan, attributes: {signature_id: 1}}
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, org: 64501, target: 192.0.2.10, type: ids.vnc, attributes: {signature_id: 3001}, fact: a, story: s}
+      - {tool: ids, at: 0.03, from: 198.51.100.9, org: 64501, target: 192.0.2.10, type: ids.vnc, attributes: {signature_id: 3001}, fact: b, story: s}
+
+  - name: two strangers in the same second
+    background: {networks: 12, type: ids.scan, attributes: {signature_id: 1}}
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, org: 64501, target: 192.0.2.10, type: ids.web_attack, attributes: {signature_id: 3001}, fact: a, story: a}
+      - {tool: ids, at: 0.03, from: 198.51.100.9, org: 64502, target: 192.0.2.10, type: ids.ssh_attack, attributes: {signature_id: 3002}, fact: b, story: b}
+
+  - name: a site that began today, where everything looks new
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, org: 64511, target: 192.0.2.10, type: ids.a, attributes: {signature_id: 1}, fact: a, story: a}
+      - {tool: ids, at: 30, from: "2001:db8:a1::5", org: 64512, target: 192.0.2.10, type: ids.a, attributes: {signature_id: 2}, fact: b, story: b}
+      - {tool: ids, at: 60, from: "2001:db8:a2::5", org: 64513, target: 192.0.2.10, type: ids.a, attributes: {signature_id: 3}, fact: c, story: c}
+      - {tool: ids, at: 90, from: "2001:db8:a3::5", org: 64514, target: 192.0.2.10, type: ids.a, attributes: {signature_id: 4}, fact: d, story: d}
+
+  - name: an account tried from two networks
+    background: {networks: 12, type: ids.scan, attributes: {signature_id: 1}}
+    events:
+      - {tool: fw, at: 0, from: 203.0.113.5, target: vpn, type: fw.login, attributes: {account_ref: token-1}, fact: a, story: s}
+      - {tool: fw, at: 50, from: 198.51.100.9, target: vpn, type: fw.login, attributes: {account_ref: token-1}, fact: b, story: s}
+
+  - name: no chains, the last one has nothing in common with the first
+    background: {networks: 12, type: ids.scan, attributes: {signature_id: 1}}
+    events:
+      - {tool: ids, at: 0, from: 203.0.113.5, target: a, type: ids.x, attributes: {signature_id: 5001, cve: CVE-2026-0001}, fact: a, story: s}
+      - {tool: ids, at: 40, from: 198.51.100.9, target: a, type: ids.x, attributes: {signature_id: 5001, cve: CVE-2026-0001}, fact: b, story: s}
+      - {tool: ids, at: 80, from: 198.51.100.77, target: b, type: ids.y, attributes: {signature_id: 6001}, fact: c, story: t}
+
+  - name: two addresses of one network, the same scan minutes apart
+    events:
+      - {tool: ids, at: 0, from: 198.51.100.1, target: 192.0.2.10, type: ids.scan, said: seen, fact: a, story: s}
+      - {tool: ids, at: 4, from: 198.51.100.77, target: 192.0.2.10, type: ids.scan, said: seen, fact: b, story: s}

@@ -1,0 +1,161 @@
+{
+  "boot": {
+    "dst_host": "192.0.2.9",
+    "dst_port": -1,
+    "local_time": "2026-11-22 10:15:30.123456",
+    "local_time_adjusted": "2026-11-22 10:15:30.123456",
+    "logdata": {
+      "msg": "Canary running!!!"
+    },
+    "logtype": 1001,
+    "node_id": "canary-lan-1",
+    "src_host": "",
+    "src_port": 50123,
+    "utc_time": "2026-11-22 10:15:30.123456"
+  },
+  "base_error": {
+    "dst_host": "192.0.2.9",
+    "dst_port": -1,
+    "local_time": "2026-11-22 10:15:30.123456",
+    "local_time_adjusted": "2026-11-22 10:15:30.123456",
+    "logdata": {
+      "msg": "module smb failed to start"
+    },
+    "logtype": 1003,
+    "node_id": "canary-lan-1",
+    "src_host": "",
+    "src_port": 50123,
+    "utc_time": "2026-11-22 10:15:30.123456"
+  },
+  "ssh_login": {
+    "dst_host": "192.0.2.9",
+    "dst_port": 22,
+    "local_time": "2026-11-22 10:15:30.123456",
+    "local_time_adjusted": "2026-11-22 10:15:30.123456",
+    "logdata": {
+      "LOCALVERSION": "SSH-2.0-OpenSSH_5.1p1 Debian-4",
+      "REMOTEVERSION": "SSH-2.0-libssh_0.9.6",
+      "USERNAME": "admin",
+      "PASSWORD": "hunter2-real-looking"
+    },
+    "logtype": 4002,
+    "node_id": "canary-lan-1",
+    "src_host": "203.0.113.50",
+    "src_port": 50123,
+    "utc_time": "2026-11-22 10:15:30.123456"
+  },
+  "ftp_login": {
+    "dst_host": "192.0.2.9",
+    "dst_port": 21,
+    "local_time": "2026-11-22 10:15:30.123456",
+    "local_time_adjusted": "2026-11-22 10:15:30.123456",
+    "logdata": {
+      "USERNAME": "backup",
+      "PASSWORD": "Winter2026!"
+    },
+    "logtype": 2000,
+    "node_id": "canary-lan-1",
+    "src_host": "203.0.113.50",
+    "src_port": 50123,
+    "utc_time": "2026-11-22 10:15:30.123456"
+  },
+  "http_get": {
+    "dst_host": "192.0.2.9",
+    "dst_port": 80,
+    "local_time": "2026-11-22 10:15:30.123456",
+    "local_time_adjusted": "2026-11-22 10:15:30.123456",
+    "logdata": {
+      "HOSTNAME": "192.0.2.9",
+      "PATH": "/index.html?from=198.51.100.77",
+      "SKIN": "nasLogin",
+      "USERAGENT": "Mozilla/5.0 (X11) via 198.51.100.77"
+    },
+    "logtype": 3000,
+    "node_id": "canary-lan-1",
+    "src_host": "203.0.113.50",
+    "src_port": 50123,
+    "utc_time": "2026-11-22 10:15:30.123456"
+  },
+  "portscan": {
+    "dst_host": "192.0.2.9",
+    "dst_port": 3389,
+    "local_time": "2026-11-22 10:15:30.123456",
+    "local_time_adjusted": "2026-11-22 10:15:30.123456",
+    "logdata": {
+      "FIN": "",
+      "ID": "4242",
+      "IN": "eth0",
+      "LEN": "44",
+      "MAC": "",
+      "OUT": "",
+      "PREC": "0x00",
+      "PROTO": "TCP",
+      "RES": "0x00",
+      "SYN": "",
+      "TOS": "0x00",
+      "TTL": "39",
+      "URGP": "0",
+      "WINDOW": "1024"
+    },
+    "logtype": 5001,
+    "node_id": "canary-lan-1",
+    "src_host": "203.0.113.50",
+    "src_port": 50123,
+    "utc_time": "2026-11-22 10:15:30.123456"
+  },
+  "honeycred": {
+    "dst_host": "192.0.2.9",
+    "dst_port": 22,
+    "local_time": "2026-11-22 10:15:30.123456",
+    "local_time_adjusted": "2026-11-22 10:15:30.123456",
+    "logdata": {
+      "USERNAME": "svc-backup",
+      "PASSWORD": "decoy-pass"
+    },
+    "logtype": 4002,
+    "node_id": "canary-lan-1",
+    "src_host": "203.0.113.50",
+    "src_port": 50123,
+    "utc_time": "2026-11-22 10:15:30.123456",
+    "honeycred": true
+  },
+  "internal_smb": {
+    "dst_host": "192.0.2.9",
+    "dst_port": 445,
+    "local_time": "2026-11-22 10:15:30.123456",
+    "local_time_adjusted": "2026-11-22 10:15:30.123456",
+    "logdata": {
+      "AUDITACTION": "pread",
+      "DOMAIN": "WORKGROUP",
+      "FILENAME": "salaries.xlsx",
+      "HOST": "PC01",
+      "LOCALNAME": "CANARY",
+      "PATH": "/share/salaries.xlsx",
+      "REMOTENAME": "PC01",
+      "SHARENAME": "share",
+      "SMBARCH": "",
+      "SMBVER": "SMB3",
+      "STATUS": "OK",
+      "USER": "mario.rossi"
+    },
+    "logtype": 5000,
+    "node_id": "canary-lan-1",
+    "src_host": "192.0.2.44",
+    "src_port": 50123,
+    "utc_time": "2026-11-22 10:15:30.123456"
+  },
+  "unknown": {
+    "dst_host": "192.0.2.9",
+    "dst_port": 22,
+    "local_time": "2026-11-22 10:15:30.123456",
+    "local_time_adjusted": "2026-11-22 10:15:30.123456",
+    "logdata": {
+      "WHAT": "new module"
+    },
+    "logtype": 31337,
+    "node_id": "canary-lan-1",
+    "src_host": "203.0.113.50",
+    "src_port": 50123,
+    "utc_time": "2026-11-22 10:15:30.123456"
+  }
+}

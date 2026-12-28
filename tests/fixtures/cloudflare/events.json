@@ -1,0 +1,20 @@
+{
+  "data": {
+    "viewer": {
+      "zones": [
+        {
+          "firewallEventsAdaptive": [
+            {"action": "block", "source": "firewallManaged", "ruleId": "6179ae15870a4bb7b2d480d4843b323c", "description": "Apache Struts - Remote Code Execution - CVE:CVE-2017-5638", "clientIP": "203.0.113.7", "clientRequestHTTPHost": "www.example.org", "clientRequestPath": "/struts2-showcase/index.action", "datetime": "2026-12-13T11:50:00Z", "rayName": "8f1a2b3c4d5e6f70"},
+            {"action": "log", "source": "firewallManaged", "ruleId": "5de7edfa648c4d6891dc3e7f84534ffa", "description": "SQLi - Comment", "clientIP": "203.0.113.7", "clientRequestHTTPHost": "www.example.org", "clientRequestPath": "/search", "datetime": "2026-12-13T11:50:04Z", "rayName": "8f1a2b3c4d5e6f71"},
+            {"action": "managedChallenge", "source": "bic", "ruleId": "bic", "description": "", "clientIP": "198.51.100.23", "clientRequestHTTPHost": "shop.example.org", "clientRequestPath": "/", "datetime": "2026-12-13T11:51:10Z", "rayName": "8f1a2b3c4d5e6f72"},
+            {"action": "block", "source": "ratelimit", "ruleId": "f2a1c0de4b2f4a9e8c7d6b5a49382716", "description": "Login rate limit", "clientIP": "2001:db8::7", "clientRequestHTTPHost": "www.example.org", "clientRequestPath": "/wp-login.php", "datetime": "2026-12-13T11:52:00Z", "rayName": "8f1a2b3c4d5e6f73"},
+            {"action": "block", "source": "firewallCustom", "ruleId": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "description": "Block admin from outside Italy", "clientIP": "198.51.100.23", "clientRequestHTTPHost": "admin.example.org", "clientRequestPath": "/admin", "datetime": "2026-12-13T11:53:30Z", "rayName": "8f1a2b3c4d5e6f74"},
+            {"action": "skip", "source": "firewallCustom", "ruleId": "1111aaaa2222bbbb3333cccc4444dddd", "description": "Office allow list", "clientIP": "192.0.2.10", "clientRequestHTTPHost": "admin.example.org", "clientRequestPath": "/admin", "datetime": "2026-12-13T11:54:00Z", "rayName": "8f1a2b3c4d5e6f75"},
+            {"action": "managedChallengeBypassed", "source": "bic", "ruleId": "bic", "description": "", "clientIP": "198.51.100.23", "clientRequestHTTPHost": "shop.example.org", "clientRequestPath": "/cart", "datetime": "2026-12-13T11:55:00Z", "rayName": "8f1a2b3c4d5e6f76"}
+          ]
+        }
+      ]
+    }
+  },
+  "errors": null
+}

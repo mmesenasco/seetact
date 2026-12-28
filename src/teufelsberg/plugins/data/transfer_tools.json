@@ -1,0 +1,47 @@
+{
+ "note": "Data-transfer tools seen in data theft, written for seetact. Each entry names the MITRE ATT&CK technique and the source that reports its use; executable names are lower case. See THIRD-PARTY-NOTICES.md.",
+ "tools": [
+  {
+   "name": "Rclone",
+   "files": ["rclone.exe"],
+   "techniques": ["T1567.002", "T1048.002", "T1048.003"],
+   "source": "ATT&CK S1040"
+  },
+  {
+   "name": "MEGAsync",
+   "files": ["megasync.exe"],
+   "techniques": ["T1567.002", "T1537"],
+   "source": "ATT&CK T1567.002 (Indrik Spider), T1537 (INC Ransom)"
+  },
+  {
+   "name": "MEGAcmd",
+   "files": ["megacmdserver.exe", "megaclient.exe", "megacmdshell.exe"],
+   "techniques": ["T1567.002"],
+   "source": "ATT&CK T1567.002 (Earth Lusca)"
+  },
+  {
+   "name": "megatools",
+   "files": ["megatools.exe", "megaput.exe", "megacopy.exe"],
+   "techniques": ["T1537"],
+   "source": "ATT&CK T1537 (RedCurl)"
+  },
+  {
+   "name": "WinSCP",
+   "files": ["winscp.exe", "winscp.com"],
+   "techniques": ["T1048", "T1048.003"],
+   "source": "ATT&CK T1048 (Play), T1048.003 (Thrip)"
+  },
+  {
+   "name": "restic",
+   "files": ["restic.exe"],
+   "techniques": ["T1567.002"],
+   "source": "public incident reports (INC, Lynx ransomware), Huntress 2026"
+  },
+  {
+   "name": "Windows ftp",
+   "files": ["ftp.exe"],
+   "techniques": ["T1048.003"],
+   "source": "ATT&CK S0095"
+  }
+ ]
+}

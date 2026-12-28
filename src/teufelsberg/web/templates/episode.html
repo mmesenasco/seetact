@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Episode") }}, seetact{% endblock %}
+{% block crumb_tail %}{{ _("Episode") }}{% endblock %}
+{% block main_class %}detail one-column{% endblock %}
+{% block head %}{% if refresh_s %}<meta http-equiv="refresh" content="{{ refresh_s }}">{% endif %}{% endblock %}
+{% block content %}
+<section class="panel event-head">
+  <a class="crumb" href="/events?site={{ ep.site|urlencode }}">{{ _("Back to events") }}</a>
+  <h1 title="{{ ep.types|join(", ") }}">{{ m.types_text(ep) }}{% if ep.actor %} {% trans actor=ep.actor %}from {{ actor }}{% endtrans %}{% endif %}</h1>
+  <p class="muted">{{ ep.day }} {{ ep.span }}. {% trans n=ep.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}, {{ ep.tools_text }}.
+    {% trans severity=ep.max_severity, band=ep.band.label %}Highest severity {{ severity }} of 100 ({{ band }}).{% endtrans %}
+    {{ m.reach(ep.reach) }} {{ m.outcome(ep.outcome) }}{{ m.listed(ep.listed_by, ep.c2) }}{% if ep.dismissed %} <span class="pill">{% trans n=ep.dismissed %}{{ n }} dismissed{% endtrans %}</span>{% endif %}{% if ep.expected %} <span class="pill">{% trans n=ep.expected %}{{ n }} expected{% endtrans %}</span>{% endif %}
+    {% for c in ep.correlations %} <span class="pill outcome-open">{{ c.title }}</span>{% endfor %}</p>
+  {% if ep.machines or ep.served_by %}<p>{% for t in ep.shown_targets %}{% if t.device %}{% trans %}On{% endtrans %} {{ m.place(t) }}. {% endif %}{% endfor %}{% for x in ep.served_by %}{% trans site=x.site, device=x.by|map(attribute="name")|join(", ") %}{{ device }} serves {{ site }} from behind the proxy.{% endtrans %} {% endfor %}</p>{% endif %}
+  {% if ep.guide %}<p><a href="/guides/{{ ep.guide.id }}?site={{ ep.site|urlencode }}">{% trans title=ep.guide.title %}What to do now: {{ title }}{% endtrans %}</a></p>{% endif %}
+</section>
+
+<section class="panel assess" id="assess">
+  <h2>{{ _("Is it a real problem?") }}</h2>
+  <p class="muted">{{ _("What seetact knows about this episode, from its own data: no AI, nothing sent out. Open a line for its details.") }}</p>
+  {% include "_assess_known.html" %}
+  <div hx-get="/episodes/{{ first_event_id }}/assessment" hx-trigger="load" hx-swap="outerHTML"><p class="muted" role="status">{{ _("Looking through what seetact holds…") }}</p></div>
+</section>
+
+{% if ep.campaign or related %}
+<section class="panel" id="story">
+  <h2>{{ _("Part of something larger?") }}</h2>
+  {% if story_error %}<p class="notice error" role="alert">{{ story_error }}</p>{% endif %}
+  {% if ep.campaign %}
+  <p>{% trans n=ep.campaign.episodes %}One of {{ n }} episodes seetact reads as one campaign.{% endtrans %} <a href="/campaigns/{{ ep.campaign.id }}">{{ _("Open the campaign") }}</a></p>
+  {% if ep.campaign.why %}<p class="muted">{% trans why=ep.campaign.why|map(attribute="text")|join("; ") %}Why it is there: {{ why }}.{% endtrans %}</p>{% endif %}
+  {% endif %}
+  {% if related %}
+  <p class="muted">{{ _("Something ties this episode to the ones below, but not enough to join them. Nothing changes until you say so.") }}</p>
+  <ul class="rows">{% for r in related %}
+    <li><span class="when">{{ r.at }}</span><span class="grow"><a class="row-title" href="/episodes/{{ r.episode }}">{{ r.what }}</a>
+      <span class="row-line">{% trans actor=r.actor %}From {{ actor }}{% endtrans %}</span><span class="row-meta">{% trans why=r.why|map(attribute="text")|join("; ") %}What they share: {{ why }}{% endtrans %}</span></span>
+      {% if can_open_case %}<form method="post" action="/episodes/{{ first_event_id }}/relations" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="other" value="{{ r.episode }}">
+        <button class="quiet" type="submit" name="answer" value="same">{{ _("Same story") }}</button><button class="link-button" type="submit" name="answer" value="apart">{{ _("Not related") }}</button></form>{% endif %}</li>
+  {% endfor %}</ul>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="panel" id="case">
+  <h2>{{ _("Case") }}</h2>
+  {% if case_error %}<p class="notice error" role="alert">{{ case_error }}</p>{% endif %}
+  {% if in_case %}
+  <p>{{ _("In the case:") }} <a href="/cases/{{ in_case.id }}">{{ in_case.title }}</a></p>
+  {% elif can_open_case %}
+  <p class="muted">{{ _("Start a case when this episode needs a decision: the case takes you through it step by step, and keeps what people decided and their notes. It is not an incident until someone says so.") }}</p>
+  <form method="post" action="/cases" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="event_id" value="{{ first_event_id }}">
+    <label><span class="visually-hidden">{{ _("Title of the case") }}</span><input class="input-text" name="title" maxlength="200" required value="{{ case_title }}"></label>
+    <button class="quiet" type="submit">{{ _("Start a case") }}</button>
+  </form>
+  {% if open_cases %}
+  <form method="post" action="" class="inline-form" id="add-to-case">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="event_id" value="{{ first_event_id }}">
+    {% for c in open_cases %}
+    <button class="link-button" type="submit" formaction="/cases/{{ c.id }}/episodes">{% trans title=c.title %}Add to {{ title }}{% endtrans %}</button>
+    {% endfor %}
+  </form>
+  {% endif %}
+  {% else %}
+  <p class="muted">{{ _("This episode is in no case.") }}</p>
+  {% endif %}
+</section>
+
+{% if ai %}
+<section class="panel" id="triage">
+  <h2>{{ _("AI triage") }}</h2>
+  <p class="muted">{{ _("A model read this episode, with addresses, names and accounts replaced by aliases, and recommends what to check. It may be wrong. The alert level never depends on it, and nothing is done from it.") }}</p>
+  {% if running %}<p class="notice saved" role="status">{{ _("A triage is running. This page reloads until it is done.") }}</p>{% endif %}
+  {% include "_episode_ai.html" %}
+</section>
+{% endif %}
+
+<section class="panel" id="events">
+  <h2>{{ _("Events") }}</h2>
+  <ul class="rows">{% for e in ep.rows %}{{ m.event_row(e) }}{% endfor %}</ul>
+  {% if ep.items_truncated %}<p class="notes-small"><a href="/events?view=all&amp;actor={{ ep.actor|urlencode }}">{{ _("All the events of this episode") }}</a></p>{% endif %}
+</section>
+{% endblock %}

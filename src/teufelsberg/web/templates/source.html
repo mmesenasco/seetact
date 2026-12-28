@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }}, seetact{% endblock %}
+{% block head %}{% if fetch and fetch.outcome and fetch.outcome.pending %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <a class="link-button back" href="/settings/sources">‹ {{ _("Sources") }}</a>
+  <div class="title-row">
+    <h1 class="page-title src-title"><span class="lamp lamp-{{ s.status }}"></span><span class="data">{{ s.name }}</span> <span class="state-tag state-{{ s.status }}">{{ status_word }}</span></h1>
+  </div>
+  <p class="lead">{% trans title=title, klass=klass, site=s.site %}{{ title }}, {{ klass }}, site {{ site }}.{% endtrans %}
+    {% if s.origin == "config" %}<span class="muted">{{ _("Defined in the configuration file: change it there.") }}</span>{% endif %}</p>
+  {% include "_check.html" with context %}
+</section>
+
+<section class="sec" id="working">
+  <div class="sec-head"><h2>{{ _("Is it working?") }}</h2></div>
+  <div class="sec-body vitals">
+    {% for number, label in vitals %}<div class="vital"><span class="vital-n">{{ number }}</span><span class="vital-l">{{ label }}</span></div>{% endfor %}
+  </div>
+  <div class="sec-part">
+  <dl class="facts">
+    <dt>{{ _("Status") }}</dt><dd>{{ status_word }}{% if read.failing %} · <span class="error-text">{{ read.failing }}</span>{% endif %}</dd>
+    {% if reads %}
+    <dt>{{ _("Last good read") }}</dt><dd>{% if last_read %}{% trans ago=last_read %}{{ ago }} ago{% endtrans %}{% else %}{{ _("never") }}{% endif %}</dd>
+    {% if last_event_ago %}<dt>{{ _("Last event") }}</dt><dd>{% trans ago=last_event_ago %}{{ ago }} ago{% endtrans %}</dd>{% endif %}
+    {% else %}
+    <dt>{{ _("Last event") }}</dt><dd>{% if ago %}{% trans ago=ago %}{{ ago }} ago{% endtrans %}{% else %}{{ _("never") }}{% endif %}</dd>
+    {% endif %}
+    {% set c = s.last_24h %}
+    {% if c %}<dt>{{ _("Last 24 hours") }}</dt><dd>{% trans new=c.accepted, repeats=c.deduplicated %}{{ new }} new events, {{ repeats }} repeats merged into existing events{% endtrans %}{% if c.aggregated %}, {% trans n=c.aggregated %}{{ n }} counted into flood summaries{% endtrans %}{% endif %}{% if c.filtered %}, {% trans n=c.filtered %}{{ n }} messages filtered (routine, not security events){% endtrans %}{% endif %}{% if c.not_recognised %}, {% trans n=c.not_recognised %}{{ n }} not recognised{% endtrans %}{% endif %}{% if c.rejected %}, {% trans n=c.rejected %}{{ n }} refused{% endtrans %}{% endif %}.{% if c.deduplicated %} <span class="hint">{{ _("A repeat updates the event it matches instead of adding one: the event moves to the top of the list and shows how many times it happened.") }}</span>{% endif %}</dd>{% endif %}
+    {% if s.unread_programs %}<dt>{{ _("Not recognised") }}</dt><dd><ul class="unread">{% for p in s.unread_programs %}<li><span class="data">{{ p.program }}</span> {% trans n=p.lines %}{{ n }} line{% pluralize %}{{ n }} lines{% endtrans %}</li>{% endfor %}</ul>
+      <span class="hint">{{ _("By program, in the last 24 hours. seetact does not know these lines: a security event may be among them, for example after an update of the device. Their text is not kept. Read them on the device, and report the ones that matter.") }}</span></dd>{% endif %}
+    {% if indicators %}<dt>{{ _("Indicators") }}</dt><dd>{{ indicators.kept }}{% if indicators.skipped %} {{ indicators.skipped }}{% endif %}{% if indicators.looked_back %} {{ indicators.looked_back }}{% endif %}
+      <br><span class="hint">{{ _("From the last good read. Only addresses are matched against your events; the rest is counted, never kept.") }}</span></dd>{% endif %}
+    <dt>{{ _("Expected") }}</dt><dd>{% trans every=every %}at least every {{ every }}; longer silence lowers the confidence{% endtrans %}</dd>
+    {% if alive %}<dt>{{ _("How seetact knows it is alive") }}</dt><dd>{{ alive.text }}
+      {% if alive.kind == "events" or alive.muted %}
+      {% if alive.muted %}<br><span class="muted">{{ _("You chose not to be warned about this source.") }}{% if s.origin == "config" %} {% trans %}To be warned again, remove liveness_warning: false from the source in the configuration file.{% endtrans %}{% endif %}</span>{% endif %}
+      {% if is_admin and s.origin == "runtime" %}
+      <form method="post" action="/settings/sources/{{ s.name }}/liveness-warning" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="warn" value="{% if alive.muted %}1{% else %}0{% endif %}">
+        <button class="quiet" type="submit">{% if alive.muted %}{{ _("Warn again") }}{% else %}{{ _("Don't warn about this source") }}{% endif %}</button>
+        {% if not alive.muted %}<span class="hint">{{ _("For a tool that cannot send heartbeats. A long silence still lowers the confidence.") }}</span>{% endif %}
+      </form>
+      {% endif %}
+      {% endif %}</dd>
+    {% if alive.last_heartbeat %}<dt>{{ _("Last heartbeat") }}</dt><dd>{% trans ago=alive.last_heartbeat %}{{ ago }} ago{% endtrans %}</dd>{% endif %}{% endif %}
+    {% if s.last_error and read.cleared %}<dt>{{ _("Earlier error") }}</dt><dd class="muted">{% trans ago=error_ago %}{{ ago }} ago:{% endtrans %} <span class="data">{{ s.last_error[:200] }}</span> {{ read.cleared }}</dd>
+    {% elif s.last_error %}<dt>{% if s.last_error_code == "rate_limited" %}{{ _("Last refusal") }}{% else %}{{ _("Last error") }}{% endif %}</dt><dd>{% if error_words %}{{ error_words }}<br><span class="hint data">{{ s.last_error[:200] }}</span>{% else %}<span class="data">{{ s.last_error[:200] }}</span>{% endif %}{% if error_ago %} <span class="hint">{% trans ago=error_ago %}{{ ago }} ago{% endtrans %}</span>{% endif %}</dd>{% endif %}
+    {% if fetch %}<dt>{{ _("Read now") }}</dt><dd>
+      {% if fetch.outcome and fetch.outcome.ok %}<span role="status">{% trans at=fetch.outcome.clock %}The read asked for ended at {{ at }}: it succeeded.{% endtrans %}</span><br>
+      {% elif fetch.outcome and fetch.outcome.pending %}<span role="status">{{ _("Reading now: this page reloads until the read ends.") }}</span><br>
+      {% elif fetch.outcome %}<span class="error-text" role="alert">{% trans at=fetch.outcome.clock, why=fetch.outcome.why %}The read asked for failed at {{ at }}: {{ why }}{% endtrans %}</span><br>
+      {% elif fetch.notice == "requested" %}<span>{{ _("Read requested: this page shows the result once the read ends.") }}</span><br>{% elif fetch.notice == "refused" %}<span class="error-text">{{ _("The read could not be started.") }}</span><br>{% endif %}
+      {% if fetch.wait %}<span>{% trans wait=fetch.wait %}The provider asked to wait: seetact reads again in {{ wait }}. Reading sooner would only make the wait longer.{% endtrans %}</span>
+      {% elif is_admin %}<form method="post" action="/settings/sources/{{ s.name }}/fetch" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="quiet" type="submit">{{ _("Fetch now") }}</button>
+        <span class="hint">{% if fetch.last %}{% trans ago=fetch.last %}Last good read {{ ago }} ago.{% endtrans %} {% endif %}{{ _("Some providers refuse reads that come too close together.") }}</span>
+      </form>
+      {% else %}<span class="muted">{{ _("An administrator can read it now instead of waiting for the next read.") }}</span>{% endif %}
+    </dd>{% endif %}
+    {% if rejection %}<dt>{{ _("Last refused push") }}</dt><dd>{% if rejection.ip %}{% trans reason=rejection.reason, ip=rejection.ip, at=rejection.clock, zone=zone_abbr() %}{{ reason }}, from {{ ip }}, at {{ at }} {{ zone }}{% endtrans %}{% else %}{% trans reason=rejection.reason, at=rejection.clock, zone=zone_abbr() %}{{ reason }}, at {{ at }} {{ zone }}{% endtrans %}{% endif %}</dd>{% endif %}
+  </dl>
+  </div>
+</section>
+
+{% if s.mode == "push" and s.status != "retired" and tls %}
+{% include "_tls_box.html" with context %}
+{% endif %}
+
+{% if s.mode == "push" and s.status != "retired" %}
+<section class="panel">
+  <h2>{{ _("Tokens") }}</h2>
+  {% if tokens %}
+  <ul class="rows">
+    {% for t in tokens %}
+    <li><span class="grow"><strong>{{ t.name }}</strong><br><span class="muted">{% if t.last_used_at %}{% trans at=t.last_used_at | stamp %}last used {{ at }}{% endtrans %}{% else %}{{ _("never used") }}{% endif %}{% if t.expires_at %}, {% trans at=t.expires_at | stamp %}expires {{ at }}{% endtrans %}{% endif %}</span></span>
+      {% if is_admin %}
+      <form method="post" action="/settings/sources/{{ s.name }}/rotate">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="token_id" value="{{ t.id }}">
+        <button class="quiet" type="submit">{{ _("Rotate") }}</button>
+      </form>
+      <form method="post" action="/settings/sources/{{ s.name }}/tokens/{{ t.id }}/revoke">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="quiet" type="submit">{{ _("Revoke") }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="notes-small">{{ _("Rotating issues a new token with fresh setup steps; the old one keeps working for 24 hours, so the tool can be updated without a gap.") }}</p>
+  {% else %}
+  <p class="empty">{{ _("No active token: this source cannot send anything.") }}</p>
+  {% if is_admin %}
+  <form method="post" action="/settings/sources/{{ s.name }}/rotate"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="primary" type="submit">{{ _("Issue a token and show the setup") }}</button></form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if credentials %}
+<section class="panel" id="credentials">
+  <h2>{{ _("Credentials") }}</h2>
+  <p class="muted">{{ _("Keys this source presents to the tool it reads. They are stored encrypted and never shown again: you can only replace or remove them.") }}</p>
+  <ul class="rows">
+    {% for c in credentials %}
+    <li><span class="grow"><span class="data">{{ c.option }}</span>:
+      {% if c.stored %}{% trans at=c.clock, zone=zone_abbr() %}set, last changed {{ at }} {{ zone }}{% endtrans %}{% elif c.from_file %}{{ _("read from a file named in the configuration") }}{% else %}{{ _("not set") }}{% endif %}{% if c.detail %}<br><span class="muted">{{ c.detail }}</span>{% endif %}</span>
+      {% if is_admin and not c.from_file %}
+      <form method="post" action="/settings/sources/{{ s.name }}/credentials/{{ c.option }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if c.certificate %}<textarea name="value" rows="3" class="data" autocomplete="off" spellcheck="false" aria-label="{{ c.option }}"></textarea>{% else %}<input type="password" name="value" autocomplete="new-password" aria-label="{{ c.option }}">{% endif %}
+        <button class="quiet" type="submit">{% if c.stored %}{{ _("Replace") }}{% else %}{{ _("Set") }}{% endif %}</button>
+        {% if c.stored %}<button class="quiet" type="submit" name="clear" value="1" formnovalidate>{{ _("Remove") }}</button>{% endif %}
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if senders %}
+<section class="panel" id="senders">
+  <h2>{{ _("Devices allowed to send") }}</h2>
+  {% if s.origin == "runtime" and is_admin %}
+  <form method="post" action="/settings/sources/{{ s.name }}/senders" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if senders_error %}<p class="error-text" role="alert">{{ senders_error }}</p>{% endif %}
+    <label class="field">{{ _("Addresses or networks, one per line") }}
+      <textarea name="sender_addresses" rows="3">{{ senders.addresses }}</textarea>
+      <span class="hint">{{ _("As seetact sees them. Private networks only (10.x, 172.16–31.x, 192.168.x and similar); a device elsewhere must send over TLS with a certificate.") }}</span></label>
+    {% if tls_enabled %}<label class="field">{{ _("Certificate fingerprints (optional)") }}
+      <textarea name="sender_certs" rows="2" class="data">{{ senders.certs }}</textarea></label>{% endif %}
+    <button class="primary" type="submit">{{ _("Save the devices") }}</button>
+  </form>
+  {% else %}
+  <pre>{{ senders.addresses }}{% if senders.certs %}
+{{ senders.certs }}{% endif %}</pre>
+  {% if s.origin == "config" %}<p class="notes-small">{{ _("Defined in the configuration file: change them there.") }}</p>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if csaf_keys %}
+<section class="panel" id="keys">
+  <h2>{{ _("Provider signing keys") }}</h2>
+  <p class="muted">{{ _("Each provider's documents must be signed with its pinned key. A different key refuses the documents until someone accepts it here or sets it in the configuration file.") }}</p>
+  <ul class="rows">
+    {% for p in csaf_keys %}
+    <li><span class="grow"><strong>{{ p.provider }}</strong><br>
+      {% if p.configured %}
+      <span class="muted">{% trans keys=p.configured_spaced|join(", ") %}Set in the configuration file: {{ keys }}. Change it there.{% endtrans %}</span>
+      {% elif p.pinned %}
+      {% for k in p.pinned %}<span class="muted">{% trans at=k.clock, zone=zone_abbr() %}Pinned on first use, {{ at }} {{ zone }}:{% endtrans %}</span> <span class="data">{{ k.spaced }}</span><br>{% endfor %}
+      {% else %}
+      <span class="muted">{{ _("No key pinned yet: the next valid signature pins its key.") }}</span>
+      {% endif %}
+      {% for k in p.proposed %}
+      <div class="notice" role="alert">
+        <p>{% trans at=k.clock, zone=zone_abbr() %}Since {{ at }} {{ zone }} this provider signs with a different key. Its documents are refused until the key is accepted.{% endtrans %}</p>
+        <p><span class="data">{{ k.spaced }}</span></p>
+        {% if p.configured %}
+        <p class="hint">{{ _("If the vendor confirms this key, add its fingerprint to the provider's fingerprints in the configuration file.") }}</p>
+        {% elif is_admin %}
+        <form method="post" action="/settings/sources/{{ s.name }}/csaf-keys/{{ p.provider }}/accept">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="fingerprint" value="{{ k.fingerprint }}">
+          <label class="confirm"><input type="checkbox" required> {{ _("I checked this fingerprint with the vendor through another channel (its website, an advisory, a support contact).") }}</label>
+          <button class="primary" type="submit">{{ _("Accept the new key") }}</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+      </span>
+      {% if is_admin and not p.configured and (p.pinned or p.proposed) %}
+      <form method="post" action="/settings/sources/{{ s.name }}/csaf-keys/{{ p.provider }}/forget">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label class="confirm"><input type="checkbox" required> {{ _("Forget: the next valid signature pins its key again") }}</label>
+        <button class="quiet" type="submit">{{ _("Forget") }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="notes-small">{{ _("Accepted keys apply from the next run of the source. Every pinning, proposal, acceptance and removal is recorded in the audit log.") }}</p>
+</section>
+{% endif %}
+
+{% if settings %}
+{% set sv = settings.current %}
+<section class="panel" id="settings">
+  <h2>{{ _("Settings") }}</h2>
+  {% if s.origin == "runtime" and is_admin %}
+  <form method="post" action="/settings/sources/{{ s.name }}/settings" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ revision }}">
+    {% if settings_error %}<p class="error-text" role="alert">{{ settings_error }}</p>{% endif %}
+    <label class="confirm"><input type="checkbox" name="enabled" value="1"{% if settings.enabled %} checked{% endif %}> {{ _("Active") }}</label>
+    <span class="hint">{{ _("Clear it to pause the source: it stops counting and its tokens and definition are kept.") }}</span>
+    <label class="field">{{ _("Expected at least every") }}
+      <input name="expected_freshness" value="{{ sv.expected_freshness }}" placeholder="{{ settings.plugin_freshness }}">
+      <span class="hint">{% trans every=settings.plugin_freshness %}Longer silence lowers the confidence; leave it empty for the plugin default (now {{ every }}).{% endtrans %}</span></label>
+    {% if "heartbeat_interval" in settings.fields %}<label class="field">{{ _("Heartbeat interval") }}
+      <input name="heartbeat_interval" value="{{ sv.heartbeat_interval }}" placeholder="5m">
+      <span class="hint">{{ _("How often the tool sends a heartbeat, from 1m to 1d; three missed heartbeats mark the source stale. Leave it empty if the tool sends none.") }}</span></label>{% endif %}
+    <label class="field">{{ _("Merge repeats within") }}
+      <input name="dedup_window" value="{{ sv.dedup_window }}">
+      <span class="hint">{{ _("A repeat of an event within this time updates that event instead of adding one; 0 turns merging off, at most 1d.") }}</span></label>
+    <label class="field">{{ _("Keep the raw messages") }}
+      <select name="store_raw">
+        <option value="default"{% if sv.store_raw == "default" %} selected{% endif %}>{{ _("Plugin default") }}</option>
+        <option value="on"{% if sv.store_raw == "on" %} selected{% endif %}>{{ _("Yes") }}</option>
+        <option value="off"{% if sv.store_raw == "off" %} selected{% endif %}>{{ _("No") }}</option>
+      </select>
+      <span class="hint">{{ _("Raw messages help to check a mapping; they are deleted after the raw retention period.") }}</span></label>
+    <label class="field">{{ _("Events per minute before flood summaries") }}
+      <input name="soft_limit_per_min" value="{{ sv.soft_limit_per_min }}" inputmode="numeric">
+      <span class="hint">{{ _("Above this rate events are counted into summaries, never dropped.") }}</span></label>
+    {% if "hard_limit_per_min" in settings.fields %}<label class="field">{{ _("Requests per minute before refusing") }}
+      <input name="hard_limit_per_min" value="{{ sv.hard_limit_per_min }}" inputmode="numeric">
+      <span class="hint">{{ _("Above this rate pushes are refused and the refusal is recorded.") }}</span></label>
+    <label class="field">{{ _("Largest push") }}
+      <input name="max_body" value="{{ sv.max_body }}">
+      <span class="hint">{{ _("In bytes, or with k or m (for example 256k); from 1k to 16m.") }}</span></label>
+    <label class="field">{{ _("Addresses allowed to push, one per line (optional)") }}
+      <textarea name="allowed_ips" rows="2">{{ sv.allowed_ips }}</textarea>
+      <span class="hint">{{ _("Addresses or networks as seetact sees them; empty accepts any address with a valid token.") }}</span></label>{% endif %}
+    <button class="primary" type="submit">{{ _("Save the settings") }}</button>
+  </form>
+  {% else %}
+  <dl class="settings-read">
+    {% for field in settings.fields %}<div><dt>{{ setting_label(field) }}<span class="data key">{{ settings.config_keys[field] }}</span></dt><dd>{% if sv[field] %}{{ sv[field] }}{% else %}<span class="muted">{{ _("default") }}</span>{% endif %}</dd></div>{% endfor %}
+  </dl>
+  {% if s.origin == "config" %}<p class="notes-small">{{ _("Defined in the configuration file: change these keys there.") }}</p>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if options %}
+{% from "_options.html" import option, json_box with context %}
+<section class="panel" id="options">
+  <h2>{{ _("Options") }}</h2>
+  {% if s.origin == "runtime" and is_admin %}
+  <form method="post" action="/settings/sources/{{ s.name }}/options" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ revision }}">
+    {% if options_error %}<p class="error-text" role="alert">{{ options_error }}</p>{% endif %}
+    {% for f in options.main %}{{ option(f, options.current) }}{% endfor %}
+    {% if options.complex and options.complex_needed %}{{ json_box(options.complex_keys, options.current, true) }}{% endif %}
+    {% if options.advanced or (options.complex and not options.complex_needed) %}
+    <details class="advanced"><summary>{{ _("Advanced options") }}</summary>
+      {% for f in options.advanced %}{{ option(f, options.current) }}{% endfor %}
+      {% if options.complex and not options.complex_needed %}{{ json_box(options.complex_keys, options.current, false) }}{% endif %}
+    </details>
+    {% endif %}
+    {% if options.has_credentials %}<span class="hint">{{ _("Keys and passwords are changed under Credentials, never here.") }}</span>{% endif %}
+    <button class="primary" type="submit">{{ _("Save the options") }}</button>
+    <span class="hint">{{ _("The source restarts with the new options and reads again at once.") }}</span>
+  </form>
+  {% else %}
+  <dl class="facts">
+    {% for key, value in options.facts %}<dt><span class="data">{{ "sources[].options." ~ key }}</span></dt><dd class="data">{{ value }}</dd>{% endfor %}
+  </dl>
+  {% if s.origin == "config" %}<p class="notes-small">{{ _("Defined in the configuration file: change these keys there.") }}</p>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>{{ _("Definition") }}</h2>
+  <details><summary>{{ _("Show the definition (never contains a secret)") }}</summary><pre>{{ definition }}</pre></details>
+  {% if is_admin and s.origin != "config" %}
+  <div class="actions">
+    {% if s.status == "retired" %}
+    <form method="post" action="/settings/sources/{{ s.name }}/restore"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="quiet" type="submit">{{ _("Restore") }}</button></form>
+    {% else %}
+    <form method="post" action="/settings/sources/{{ s.name }}/retire"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="confirm"><input type="checkbox" required> {{ _("Retire this source: its tokens are revoked and it stops counting; its history is kept.") }}</label>
+      <button class="quiet" type="submit">{{ _("Retire") }}</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

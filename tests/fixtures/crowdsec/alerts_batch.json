@@ -1,0 +1,885 @@
+[
+  {
+    "uuid": "3f1c0f8e-0000-4000-8000-000000000001",
+    "machine_id": "edge-proxy-agent",
+    "scenario": "crowdsecurity/http-probing",
+    "scenario_version": "0.4",
+    "scenario_hash": "0000000000000000000000000000000000000000000000000000000000000001",
+    "message": "Ip 203.0.113.7 performed 'crowdsecurity/http-probing' (11 events over 9s)",
+    "events_count": 11,
+    "start_at": "2026-11-18T21:00:00.123456Z",
+    "stop_at": "2026-11-18T21:00:09.654321Z",
+    "capacity": 10,
+    "leakspeed": "10s",
+    "simulated": false,
+    "remediation": true,
+    "source": {
+      "scope": "Ip",
+      "value": "203.0.113.7",
+      "ip": "203.0.113.7",
+      "range": "203.0.113.0/24",
+      "cn": "XX",
+      "as_name": "EXAMPLE-AS",
+      "as_number": "64496"
+    },
+    "decisions": [
+      {
+        "type": "ban",
+        "duration": "4h",
+        "scope": "Ip",
+        "value": "203.0.113.7",
+        "origin": "crowdsec",
+        "scenario": "crowdsecurity/http-probing",
+        "simulated": false
+      }
+    ],
+    "events": [
+      {
+        "timestamp": "2026-11-18T21:00:01Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-1"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:01Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:02Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-2"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:02Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:03Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-3"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:03Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:04Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-4"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:04Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:05Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-5"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:05Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:06Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-6"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:06Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:07Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-7"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:07Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:08Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-8"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:08Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:09Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-9"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:09Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:00Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-10"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:00Z"
+          }
+        ]
+      },
+      {
+        "timestamp": "2026-11-18T21:00:01Z",
+        "meta": [
+          {
+            "key": "ASNNumber",
+            "value": "64496"
+          },
+          {
+            "key": "ASNOrg",
+            "value": "EXAMPLE-AS"
+          },
+          {
+            "key": "IsInEU",
+            "value": "true"
+          },
+          {
+            "key": "IsoCode",
+            "value": "XX"
+          },
+          {
+            "key": "SourceRange",
+            "value": "203.0.113.0/24"
+          },
+          {
+            "key": "datasource_path",
+            "value": "/var/log/nginx/proxy-host-3_access.log"
+          },
+          {
+            "key": "datasource_type",
+            "value": "file"
+          },
+          {
+            "key": "http_args_len",
+            "value": "0"
+          },
+          {
+            "key": "http_path",
+            "value": "/probe-11"
+          },
+          {
+            "key": "http_status",
+            "value": "403"
+          },
+          {
+            "key": "http_user_agent",
+            "value": "curl/8.12.1"
+          },
+          {
+            "key": "http_verb",
+            "value": "GET"
+          },
+          {
+            "key": "log_type",
+            "value": "http_access-log"
+          },
+          {
+            "key": "service",
+            "value": "http"
+          },
+          {
+            "key": "source_ip",
+            "value": "203.0.113.7"
+          },
+          {
+            "key": "target_fqdn",
+            "value": "app.example.org"
+          },
+          {
+            "key": "timestamp",
+            "value": "2026-11-18T21:00:01Z"
+          }
+        ]
+      }
+    ],
+    "meta": [
+      {
+        "key": "status",
+        "value": "[\"403\"]"
+      },
+      {
+        "key": "target_uri",
+        "value": "[\"/probe-1\",\"/probe-2\",\"/probe-3\",\"/probe-4\",\"/probe-5\",\"/probe-6\",\"/probe-7\",\"/probe-8\",\"/probe-9\",\"/probe-10\",\"/probe-11\"]"
+      },
+      {
+        "key": "user_agent",
+        "value": "[\"curl/8.12.1\"]"
+      },
+      {
+        "key": "method",
+        "value": "[\"GET\"]"
+      }
+    ]
+  },
+  {
+    "uuid": "3f1c0f8e-0000-4000-8000-000000000002",
+    "machine_id": "edge-proxy-agent",
+    "scenario": "crowdsecurity/ssh-bf",
+    "scenario_version": "0.3",
+    "message": "Ip 198.51.100.23 performed 'crowdsecurity/ssh-bf' (6 events over 3s)",
+    "events_count": 6,
+    "start_at": "2026-11-18T21:01:00Z",
+    "stop_at": "2026-11-18T21:01:03Z",
+    "simulated": true,
+    "remediation": true,
+    "source": {
+      "scope": "Ip",
+      "value": "198.51.100.23",
+      "ip": "198.51.100.23",
+      "cn": "XX"
+    },
+    "decisions": [],
+    "meta": [
+      {
+        "key": "target_fqdn",
+        "value": "[\"ssh.example.org\"]"
+      }
+    ]
+  }
+]

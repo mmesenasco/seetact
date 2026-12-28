@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("History") }}, seetact{% endblock %}
+{% block content %}
+{% if sites | length > 1 %}
+<nav class="sites" aria-label="{{ _('Sites') }}">
+  {% for s in sites %}<a href="/history?site={{ s }}"{% if s == site %} aria-current="page"{% endif %}>{{ s }}</a>{% endfor %}
+</nav>
+{% endif %}
+
+{% macro contribution_rows(rows) -%}
+<table class="contrib">
+  <thead><tr><th>{{ _("Source") }}</th><th>{{ _("Kind") }}</th><th>{{ _("From") }}</th><th>{{ _("On") }}</th>
+    <th class="num"><abbr title="{{ _('Points of this signal alone, before the cap of its source.') }}">{{ _("Signal score") }}</abbr></th>
+    <th class="num"><abbr title="{{ _('What this signal adds to the level after the cap of its source (on the same target, for evidence).') }}">{{ _("Counted") }}</abbr></th></tr></thead>
+  <tbody>
+  {% for c in rows %}
+  <tr>
+    <td data-label="{{ _('Source') }}"><span>{% if c.link %}<a href="/events/{{ c.signal }}">{{ c.source }}</a>{% else %}{{ c.source }}{% endif %}{% if c.dismissed %} <span class="pill" title="{{ _('A dismissal acts from its time on; this explanation is kept as it was.') }}">{% trans at=c.dismissed %}dismissed {{ at }}{% endtrans %}</span>{% endif %}</span></td>
+    <td data-label="{{ _('Kind') }}"><span>{{ c["class"] }}, {{ c.dimension }}</span></td>
+    <td data-label="{{ _('From') }}"><span>{% if c["from"] %}<span class="data">{{ c["from"] }}</span>{% else %}<span class="muted">-</span>{% endif %}</span></td>
+    <td data-label="{{ _('On') }}"><span>{% if c.on %}<span class="data">{{ c.on }}</span>{% else %}<span class="muted">-</span>{% endif %}</span></td>
+    <td data-label="{{ _('Signal score') }}" class="num"><span><span class="bar w{{ c.bar }}"></span>{{ c.score }}</span></td>
+    <td data-label="{{ _('Counted') }}" class="num"><span>{% if c.counted is not none %}{{ c.counted }}{% else %}<span class="muted">-</span>{% endif %}</span></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{%- endmacro %}
+
+{# What a trigger rise rests on: always visible, never folded away. #}
+{% macro cause_line(x) -%}
+<strong class="data">{{ x.trigger }}</strong>{% if x.probable %} <span class="pill" title="{{ _('Recorded before causes were kept: this is the contribution of the same kind at that moment.') }}">{{ _("probable cause") }}</span>{% endif %}:
+{% if x.hit %}{# the pattern is named below #}{% elif x.detail %}{% set d = x.detail %}{% if d.actor and d.target %}{% trans source=d.source, kind=d.type, actor=d.actor, target=d.target %}{{ source }}: {{ kind }} from {{ actor }} on {{ target }}{% endtrans %}{% elif d.actor %}{% trans source=d.source, kind=d.type, actor=d.actor %}{{ source }}: {{ kind }} from {{ actor }}{% endtrans %}{% elif d.target %}{% trans source=d.source, kind=d.type, target=d.target %}{{ source }}: {{ kind }} on {{ target }}{% endtrans %}{% else %}{% trans source=d.source, kind=d.type %}{{ source }}: {{ kind }}{% endtrans %}{% endif %}{% if x.contribution and x.contribution.dismissed %} <span class="pill">{% trans at=x.contribution.dismissed %}dismissed {{ at }}{% endtrans %}</span>{% endif %}
+{% elif x.contribution %}{% set c = x.contribution %}{% if c["from"] and c.on %}{% trans source=c.source, actor=c["from"], target=c.on %}{{ source }} saw {{ actor }} on {{ target }}{% endtrans %}{% elif c["from"] %}{% trans source=c.source, actor=c["from"] %}{{ source }} saw {{ actor }}{% endtrans %}{% elif c.on %}{% trans source=c.source, target=c.on %}{{ source }} reported {{ target }}{% endtrans %}{% else %}{{ c.source }}{% endif %}{% if c.dismissed %} <span class="pill">{% trans at=c.dismissed %}dismissed {{ at }}{% endtrans %}</span>{% endif %}{% endif %}
+{% if x.hit %}{% set h = x.hit %}{% trans title=h.title, n=h.events %}the pattern "{{ title }}", from {{ n }} events{% endtrans %}{% if h.guide %} <a href="/guides/{{ h.guide }}">{{ _("What to do now") }}</a>{% endif %}{% if h.member %} <a href="/events/{{ h.member }}">{{ _("Open an event of the pattern") }}</a>{% endif %}
+{% elif x.event %} <a href="/events/{{ x.ref }}">{{ _("Open the event") }}</a>{% elif x.ref %} <span class="muted">{{ _("the event is no longer kept") }}</span>{% endif %}
+{%- endmacro %}
+
+{# The five strongest first; the rest one click away. #}
+{% macro contributions_table(rows) -%}
+{{ contribution_rows(rows[:5]) }}
+{% if rows | length > 5 %}
+<details class="more"><summary>{% trans n=rows | length - 5 %}Show {{ n }} more{% endtrans %}</summary>{{ contribution_rows(rows[5:]) }}</details>
+{% endif %}
+{%- endmacro %}
+
+<p class="page-actions"><a class="button secondary" href="/history/new-count?site={{ site | urlencode }}">{{ _("Compare the new level count") }}</a> <a class="button secondary" href="/reports/{{ site }}">{{ _("Printable report") }}</a></p>
+
+<section class="panel" id="now">
+  <h1 class="page-title">{% if explanation and level %}{% trans level=level %}Why the level is {{ level }} now{% endtrans %}{% else %}{{ _("No live explanation") }}{% endif %}</h1>
+  {% if explanation %}
+  {% if not explanation.triggers and not explanation.contributions %}<p class="lead">{{ _("Nothing weighs on the level now: no trigger is in force and no recent signal scores.") }}</p>{% endif %}
+  {% if explanation.triggers and explanation.score_level is defined and level and level|int > explanation.score_level %}<p class="lead">{% trans level=level, scores=explanation.score_level %}A trigger holds the level at {{ level }}: the scores alone would give level {{ scores }}.{% endtrans %}</p>{% endif %}
+  <p class="meta-line">{% trans risk=explanation.risk, evidence=explanation.evidence, cell=explanation.cell_text, sources=explanation.corroborating_sources %}Scores: risk {{ risk }}, evidence {{ evidence }} ({{ cell }}). Independent sources behind the address or host that weighs most: {{ sources }}.{% endtrans %}</p>
+  {% if explanation.triggers %}
+  <h2>{{ _("Triggers in force") }}</h2>
+  <ul class="rows">
+    {% for t in explanation.triggers %}{% set x = explanation.causes[loop.index0] %}
+    <li><span class="grow">{{ cause_line(x) }}<br><span class="muted">{% trans level=t.effective %}at least level {{ level }}{% endtrans %}{% if t.until %}, {% trans until=t.until_text %}until {{ until }}{% endtrans %}{% endif %}</span>{% if t.dismissed %} <span class="pill">{% trans at=t.dismissed %}dismissed {{ at }}{% endtrans %}</span>{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <h2>{{ _("Top contributions") }}</h2>
+  {% if explanation.contributions %}{{ contributions_table(explanation.contributions) }}{% else %}<p class="empty">{{ _("No signal is contributing to the level.") }}</p>{% endif %}
+  {% else %}
+  <p class="empty">{{ _("The level engine has not computed this site yet.") }}</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ _("Changes") }}</h2>
+  {% if changes %}
+  <ul class="rows">
+    {% for c in changes %}
+    <li><span class="when">{{ c.clock }}</span><span class="grow">
+      {% if c.kind == "level" %}<span class="step lvl-{{ c.new }}"></span>{% endif %}{{ c.sentence }}
+      {% if c.causes %}
+      <div class="cause"><span class="muted">{{ _("Cause:") }}</span>
+        {% for x in c.causes %}<p>{{ cause_line(x) }}</p>{% endfor %}</div>
+      {% endif %}
+      {% if c.contributions %}
+      <details><summary>{% if c.causes %}{{ _("Context at that moment") }}{% else %}{{ _("What counted at that moment") }}{% endif %}</summary>{{ contributions_table(c.contributions) }}</details>
+      {% endif %}
+    </span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No level or confidence changes yet.") }}</p>
+  {% endif %}
+  <p class="notes-small">{{ _("Changes come from the evidence chain: each one is hash-linked to the one before and can be verified with seetact verify.") }}{{ m.info("evidence") }}</p>
+</section>
+{% endblock %}

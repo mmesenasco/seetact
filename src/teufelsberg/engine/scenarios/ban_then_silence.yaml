@@ -1,0 +1,29 @@
+name: ban_then_silence
+description: >
+  The same brute force and ban as ban_then_quiet, but the firewall stops reporting
+  half an hour after the ban. Nothing more is seen, and that proves nothing: the
+  look an hour after the ban cannot confirm the fix, because silence is not safety
+  (ADR 0071, point 5).
+seed: 32
+duration: 12h
+sources: {fw: firewall, edge: edge-detection}
+background:
+  - {source: edge, every: 30m, jitter: 0.5,
+     event: {category: network, type: http.scan, severity: 30, attributes.outcome: blocked,
+             actor: "random:external", target: web}}
+steps:
+  - {after: 3h, source: fw, repeat: 25, every: 8s,
+     event: {category: authentication, type: ssh.login, attributes.outcome: failure, severity: 40,
+             actor: 198.51.100.20, target: ssh}}
+  - {after: 3h4m, source: edge,
+     event: {category: network, type: ssh.bruteforce, attributes.outcome: blocked, severity: 50,
+             actor: 198.51.100.20, target: ssh}}
+  - {after: 3h35m, freshness: {source: fw, status: stale}}
+  - {after: 5h, freshness: {source: fw, status: ok}}
+# the burst itself is labelled in rotation_after_ban; this scenario is the look after it
+triage: []
+verify:
+  - {actor: 198.51.100.20, action_at: 3h5m, check_at: 4h5m, expect: cannot_confirm}
+expect:
+  correlations: [corr.authentication_failure_burst]
+  levels: [{after: 3h40m, min: 2}]

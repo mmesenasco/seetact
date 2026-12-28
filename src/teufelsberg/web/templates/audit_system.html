@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("System log") }}, {{ _("Audit") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1 class="page-title">{{ _("Audit") }}</h1>
+  <p class="muted">{% if sees_instance %}{% trans days=days %}seetact's own warnings and errors: a source it cannot read, a model that fails, a slow database. Records from the last {{ days }} days; identical records close together are counted on one line. Nothing that a source sends is kept here.{% endtrans %}{% else %}{% trans days=days %}seetact's own warnings and errors about your sites, from the last {{ days }} days. Records about seetact as a whole are seen by admins of all sites.{% endtrans %}{% endif %}</p>
+  {% include "_audit_tabs.html" %}
+  <form class="events-bar" method="get" action="/audit/system">
+    {% if sites | length > 1 %}
+    <label class="bar-field">{{ _("Site") }}
+      <select name="site"><option value="">{{ _("All") }}</option>{% for s in sites %}<option{% if s == f.site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label class="bar-field">{{ _("Level") }}
+      <select name="level"><option value="">{{ _("All") }}</option>{% for key, label in levels %}<option value="{{ key }}"{% if key == f.level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="bar-field">{{ _("Code") }}<input name="code" value="{{ f.code }}" maxlength="100" size="18" placeholder="{{ _('starts with') }}"></label>
+    <label class="bar-field">{{ _("From") }}<input type="date" name="since" value="{{ f.since }}"></label>
+    <label class="bar-field">{{ _("To") }}<input type="date" name="until" value="{{ f.until }}"></label>
+    <span class="bar-actions"><button class="quiet" type="submit">{{ _("Filter") }}</button><a class="link-button" href="/audit/system">{{ _("Clear") }}</a></span>
+  </form>
+</section>
+
+<section class="panel">
+  {% if rows %}
+  <ul class="rows audit-rows">
+    {% for r in rows %}
+    <li><span class="when" title="{{ r.utc }}">{{ r.time }}</span><span class="grow">
+      <details><summary><span class="pill{% if r.level != 'warning' %} outcome-open{% endif %}">{{ r.level_text }}</span> <span class="data">{{ r.event }}</span>{% if r.count > 1 %} {% trans n=r.count, first=r.first_time %}({{ n }} times since {{ first }}){% endtrans %}{% endif %}<br>
+        <span class="muted">{% if r.site %}{% trans logger=r.logger, site=r.site %}{{ logger }}, on {{ site }}{% endtrans %}{% else %}{{ r.logger }}{% endif %}</span></summary>
+        {% if r.fields_text %}<pre class="data">{{ r.fields_text }}</pre>{% endif %}
+      </details></span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No warning or error matches these filters.") }}</p>
+  {% endif %}
+  <div class="pager">
+    {% if first_url %}<a href="{{ first_url }}">{{ _("Newest") }}</a>{% else %}<span></span>{% endif %}
+    {% if next_url %}<a href="{{ next_url }}">{{ _("Older") }}</a>{% endif %}
+  </div>
+  <p class="notes-small">{% trans zone=zone_name() %}Times are in the site's time zone ({{ zone }}); hover over a time to see it in UTC. Addresses are replaced with &lt;ip&gt;. The full log, informational records included, is on seetact's standard output.{% endtrans %}</p>
+</section>
+{% endblock %}

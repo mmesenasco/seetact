@@ -1,0 +1,12 @@
+{# The questions answered from the episode itself; those that read the database come after. #}
+{% import "_assess.html" as assess with context %}
+  {% call assess.assess_row(_("What happened"), what_text, "raises" if ep.outcome == "not_blocked" else "plain") %}
+  <ul>{% for e in event_details %}<li><a href="/events/{{ e.id }}">{{ e.at }}</a> {{ e.type }}{% if e.target %} {% trans target=e.target %}on {{ target }}{% endtrans %}{% endif %}{% if e.attributes %}<br><span class="data">{{ e.attributes | join("; ") }}</span>{% endif %}{% if e.accounts and can_resolve %}<br><span id="acc-{{ e.id }}"><button type="button" class="link-button" hx-get="/events/{{ e.id }}/identities" hx-target="#acc-{{ e.id }}" hx-swap="innerHTML">{{ _("Show the accounts") }}</button> <span class="hint">{{ _("Showing them is recorded in the audit log.") }}</span></span>{% endif %}</li>{% endfor %}</ul>
+  {% if ep.events > event_details | length %}<p>{% trans n=ep.events - event_details | length %}and {{ n }} more{% endtrans %}, <a href="/episodes/{{ first_event_id }}#events">{{ _("in the list of events") }}</a></p>{% endif %}
+  {% endcall %}
+  {% call assess.assess_row(_("Who is it"), who_text) %}
+  {% if proxy %}<p>{% trans who=proxy.name %}{{ who }} address: the requests came through {{ who }}, so the visitor's own address is hidden. Not matched against indicator lists, not counted as an attacker.{% endtrans %}</p>{% endif %}
+  {% if scanner %}<p>{% trans who=scanner.operator %}Research scanner: {{ who }}, reverse DNS confirmed. It scans the whole internet; the scan is not aimed at you, and it still counts as hostile.{% endtrans %} <a href="{{ scanner.url }}" rel="noopener noreferrer">{% trans who=scanner.operator %}About {{ who }}'s scans{% endtrans %}</a></p>{% endif %}
+  {% if organisation %}<p>{% trans who=organisation.label %}Organisation: {{ who }}.{% endtrans %} <span class="hint">{{ _("The network that announces the address: context, not a verdict.") }} <a href="https://db-ip.com">{{ _("IP geolocation by DB-IP") }}</a></span></p>{% endif %}
+  {% if not proxy and not scanner and not organisation %}<p>{{ _("Nothing more is known about the address.") }}</p>{% endif %}
+  {% endcall %}

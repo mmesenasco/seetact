@@ -1,0 +1,15 @@
+{# One line for each question, its details under it (ADR 0071). #}
+{% macro assess_row(question, text, weight="plain") -%}
+<details class="assess-row {{ weight }}"><summary><span class="assess-q">{{ question }}</span><span class="assess-a">{{ text }}</span></summary>
+<div class="assess-more">{{ caller() }}</div></details>
+{%- endmacro %}
+{% if rows is defined %}
+{% for r in rows %}
+{% call assess_row(r.question, r.text, r.weight) %}
+{% if r.cases %}<ul>{% for c in r.cases %}<li><a href="/cases/{{ c.id }}">{{ c.title }}</a>, {{ c.at_text }}: {{ c.state_text }}{% if c.outcome_text %}, {{ c.outcome_text }}{% endif %}{% if c.reason %}, {{ c.reason }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% if r.lines %}<ul>{% for line in r.lines %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+{% if r.events_of %}<p><a href="/events?view=all&amp;site={{ site|urlencode }}&amp;actor={{ r.events_of|urlencode }}">{{ _("Show these events") }}</a></p>{% endif %}
+{% if r.link %}<p><a href="{{ r.link[0] }}">{{ r.link[1] }}</a></p>{% endif %}
+{% endcall %}
+{% endfor %}
+{% endif %}

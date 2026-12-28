@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Event") }}, seetact{% endblock %}
+{% block crumb_tail %}{{ _("Event") }}{% endblock %}
+{% block main_class %}detail{% endblock %}
+{% block content %}
+<section class="panel event-head">
+  <a class="crumb" href="/events?site={{ e.site }}">{{ _("Back to events") }}</a>
+  <h1 title="{{ e.category }}: {{ e.type }}">{{ e.type | plain_type }}</h1>
+  <p class="muted">{% trans at=e.received_text, severity=e.severity, band=e.band.label %}Received {{ at }}. Severity {{ severity }} of 100 ({{ band }}).{% endtrans %}
+    {{ m.reach(e.reach) }} {{ m.outcome(e.outcome) }} <span class="pill">{{ e.category }}</span>{% if e.source_class %} <span class="pill">{{ e.source_class }}</span>{% endif %}{% if e.dismissed %} <span class="pill">{{ _("dismissed") }}</span>{% endif %}{% if e.expected %} <span class="pill">{{ _("expected") }}</span>{% endif %}</p>
+  {% if e.expected %}<p class="check">{{ _("It matched an exception for this address on this source: it is kept and shown, but it does not count for the level.") }} <a href="/settings/exceptions">{{ _("Exceptions") }}</a></p>{% endif %}
+  {% if e.dismissed %}
+  <p class="check">{% trans at=dismissed_at, category=dismissed_category, reason=e.dismissed.reason %}Dismissed at {{ at }} as {{ category }}: {{ reason }}. It no longer counts for the level; the event and its history are kept.{% endtrans %}</p>
+  {% if exception_hint %}<p class="notes-small">{{ _("Events from this address on this source have been dismissed several times. If this activity is known and harmless, expect it with an exception instead of dismissing it each time.") }}</p>{% endif %}
+  {% elif can_operate %}
+  <details class="dismiss"><summary>{{ _("This was a test or a false positive") }}</summary>
+    <form method="post" action="/events/{{ e.id }}/dismiss" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="field">{{ _("What it was") }}
+        <select name="category">
+          <option value="test">{{ _("A test") }}</option>
+          <option value="false_positive">{{ _("A false positive") }}</option>
+          <option value="authorized_activity">{{ _("Authorized activity") }}</option>
+        </select></label>
+      <label class="field">{{ _("Why (kept in the audit log)") }}<textarea name="reason" required minlength="3" maxlength="500" rows="2"></textarea></label>
+      {% if e.actor %}<label class="check-field"><input type="checkbox" name="related" checked> {{ _("Also the other events from the same address on this source within an hour") }}</label>{% endif %}
+      <p class="hint">{{ _("Its signal and triggers leave the level, which is recomputed at once; level 5 still needs its acknowledgement. Nothing is deleted, and the team is notified of any level change.") }}</p>
+      <button class="primary" type="submit">{{ _("Dismiss") }}</button>
+    </form>
+  </details>
+  {% endif %}
+  {% if can_expect %}
+  <details class="dismiss"{% if exception_hint %} open{% endif %}><summary>{{ _("Expect this from this address") }}</summary>
+    <form method="post" action="/events/{{ e.id }}/expect" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p class="hint">{% trans type=e.type, actor=e.actor, source=e.source %}Events of type {{ type }} from {{ actor }} on {{ source }} will be kept and shown as expected, but will not count for the level. Anything else from this address still counts, and decoy credentials always do.{% endtrans %}</p>
+      {% if e.target %}<label class="check-field"><input type="checkbox" name="only_target" checked> {% trans target=e.target %}Only on {{ target }}{% endtrans %}</label>{% endif %}
+      <label class="field">{{ _("Why it is expected (kept in the audit log)") }}<textarea name="reason" required minlength="3" maxlength="500" rows="2"></textarea></label>
+      <label class="field">{{ _("For how many days") }}<input class="narrow-input" name="days" type="number" inputmode="numeric" min="1" max="180" value="90" required>
+        <span class="hint">{{ _("At most 180 days. You are warned a week before it ends and can renew it.") }}</span></label>
+      {% if not e.dismissed %}<label class="check-field"><input type="checkbox" name="dismiss_too" checked> {{ _("Mark this event as a false positive too") }}</label>
+      <p class="hint">{{ _("The exception acts from now on. With this box ticked, this event also leaves the level now, with the same reason; without it, the current level does not change.") }}</p>{% endif %}
+      <button class="primary" type="submit">{{ _("Expect it") }}</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+<div class="detail-side">
+<section class="panel explain-panel" id="what-it-means">
+  <h2>{{ _("What it means") }}</h2>
+  <p class="explain-what">{% for p in explanation.what %}{{ p.text }}{% if p.link %} <a href="{{ p.link }}" rel="noopener noreferrer">{{ _("The vendor's description") }}</a>{% endif %}{% if not loop.last %} {% endif %}{% endfor %}</p>
+  <p class="explain-means">{{ explanation.means }}</p>
+  {% if proxy %}<p class="explain-means">{% trans who=proxy.name, source=e.source, header=proxy.header %}{{ source }} reported a {{ who }} address as the actor: the origin takes the address of the proxy, not of the visitor. Configure the real client address at the origin (for {{ who }}, the {{ header }} header), so that seetact and {{ source }} see who it was.{% endtrans %}</p>{% endif %}
+  {% if scanner %}<p class="explain-means">{% trans who=scanner.operator %}This address belongs to {{ who }}, which scans the whole internet for security research and data; the scan is not aimed at you. It still counts as a hostile event.{% endtrans %}</p>{% endif %}
+  {% if explanation.by %}<p class="notes-small">{% trans names=explanation.by|join(", ") %}Names and descriptions come from {{ names }}; the rest is seetact's own wording.{% endtrans %}</p>{% endif %}
+</section>
+
+<div hx-get="/events/{{ e.id }}/seen-before" hx-trigger="load" hx-swap="outerHTML"></div>
+
+{% if guide %}
+<section class="panel guide-panel" id="what-to-do">
+  <details class="guide-fold"{% if influence.triggers or influence.level_changes %} open{% endif %}>
+    <summary><h2>{% trans title=guide.title %}What to do now: {{ title }}{% endtrans %}</h2></summary>
+    {% with g=guide %}{% include "_guide.html" %}{% endwith %}
+  </details>
+</section>
+{% endif %}
+</div>
+
+<div class="detail-main">
+<section class="panel">
+  <h2>{{ _("What the source reported") }}</h2>
+  <dl class="facts">
+    <dt>{{ _("Source") }}</dt><dd>{{ e.source }}{% if e.source_class %}, {% trans cls=e.source_class %}class {{ cls }}{% endtrans %}{% endif %}{% if e.source_reliability %}, {% trans r=e.source_reliability %}reliability {{ r }}{% endtrans %}{% endif %}</dd>
+    {% if e.actor %}<dt>{{ _("Who") }}</dt><dd><span class="data">{{ e.actor }}</span>, {% if e.actor_internal %}{{ _("inside your networks") }}{% else %}{{ _("outside your networks") }}{% endif %}. <a href="{{ actor_url }}">{{ _("Other events from this address") }}</a>, <a href="/episodes/{{ e.id }}">{{ _("its episode") }}</a></dd>{% endif %}
+    {% if proxy %}<dt>{{ _("CDN or proxy") }}</dt><dd>{% trans who=proxy.name %}{{ who }} address: the request came through {{ who }}, so the visitor's own address is hidden behind it. Not matched against indicator lists, not counted as an attacker.{% endtrans %}</dd>{% endif %}
+    {% if scanner %}<dt>{{ _("Research scanner") }}</dt><dd>{% trans who=scanner.operator %}{{ who }}, reverse DNS confirmed{% endtrans %} (<span class="data">{{ scanner_name }}</span>). <a href="{{ scanner.url }}" rel="noopener noreferrer">{% trans who=scanner.operator %}About {{ who }}'s scans{% endtrans %}</a></dd>{% endif %}
+    {% if organisation %}<dt>{{ _("Organisation") }}</dt><dd><span class="data">{{ organisation.label }}</span> <span class="hint">{{ _("The network that announces the address: context, not a verdict.") }} <a href="https://db-ip.com">{{ _("IP geolocation by DB-IP") }}</a></span></dd>{% endif %}
+    {% if ask_ban %}<dt>{{ _("CrowdSec") }}</dt><dd hx-get="/events/{{ e.id }}/ban" hx-trigger="load" hx-swap="innerHTML"><span class="muted">{{ _("Asking CrowdSec about this address…") }}</span></dd>{% endif %}
+    {% if e.peer and e.peer != e.actor %}<dt>{{ _("Reached") }}</dt><dd><span class="data">{{ e.peer }}</span>, {{ _("outside your networks") }}{% if peer_organisation %}, <span class="data">{{ peer_organisation.label }}</span> (<a href="https://db-ip.com">{{ _("IP geolocation by DB-IP") }}</a>){% endif %}</dd>{% endif %}
+    {% if own_lists %}<dt>{{ _("Your indicator lists") }}</dt><dd>{{ own_lists }}</dd>{% endif %}
+    {% if e.target %}<dt>{{ _("Target") }}</dt><dd>{{ e.target }}{% if e.default_host %} ({{ _("the proxy's default host: requests to its address or with an unknown host name, not to one of your sites") }}){% endif %}. <a href="{{ target_url }}">{{ _("Other events on this target") }}</a></dd>{% endif %}
+    {% if e.requested %}<dt>{{ _("Requested host") }}</dt><dd>{% if e.requested_default %}{{ _("the proxy's default host: requests to its address or with an unknown host name, not to one of your sites") }}{% else %}<span class="data">{{ e.requested }}</span>: {{ _("not verified, because it is not one of your domains or known hosts. The client chose this name, so it does not count as one of your targets.") }}{% endif %}</dd>{% endif %}
+    <dt>{{ _("Type") }}</dt><dd><span class="data">{{ (e.category ~ "." ~ e.type) | breakable }}</span></dd>
+    {% if intel or intel_context %}<dt>{{ _("Threat intelligence") }}</dt><dd>{% if intel %}{% if intel.c2 %}{% trans feeds=intel.feeds %}The address it reached is listed by {{ feeds }} as a command-and-control server.{% endtrans %}{% elif intel.on == "peer" %}{% trans feeds=intel.feeds %}The address it reached is listed by {{ feeds }}.{% endtrans %}{% else %}{% trans feeds=intel.feeds %}This address is listed by {{ feeds }}.{% endtrans %}{% endif %}{% if intel.later %} {% trans feeds=intel.feeds %}{{ feeds }} listed it after the event was received: it was marked when the list was read.{% endtrans %}{% endif %}{% endif %} {% for c in intel_context %}<span>{% trans feed=c.feed %}From {{ feed }}{% endtrans %}{% if c.title %}: <span class="data">{{ c.title }}</span>{% endif %}{% if c.facts %}. <span class="data">{{ c.facts|join("; ") }}</span>{% endif %}.</span> {% endfor %}{% if intel_context %}<span class="hint">{{ _("What the feeds say about this address; it does not change the level.") }}</span>{% endif %}</dd>{% endif %}
+    {% for key, label, v in attributes %}<dt title="{{ key }}">{{ label }}</dt><dd><span class="data">{{ v }}</span></dd>{% endfor %}
+    {% if accounts %}<dt>{{ _("Accounts") }}</dt><dd id="accounts">{% if can_resolve %}<button type="button" class="quiet" hx-get="/events/{{ e.id }}/identities" hx-target="#accounts" hx-swap="innerHTML">{{ _("Show accounts") }}</button> <span class="hint">{{ _("Showing them is recorded in the audit log.") }}</span>{% else %}{% trans names=accounts|join(", ") %}Hidden ({{ names }}): your account cannot see them.{% endtrans %}{% endif %}</dd>{% endif %}
+    <dt>{{ _("Source time") }}</dt><dd>{% trans at=e.observed_text %}{{ at }}, as reported by the source; seetact uses the time it received the event.{% endtrans %}</dd>
+    {% if e.count > 1 %}<dt>{{ _("Repeats") }}</dt><dd>{% trans n=e.count, last=e.last_seen_text %}{{ n }} identical events, merged into this one; the last at {{ last }}.{% endtrans %}</dd>{% endif %}
+  </dl>
+  {% if rule_details %}<details class="rule-details"><summary>{{ _("Rule details") }}</summary>
+  <dl class="facts">{% for key, label, v in rule_details %}<dt title="{{ key }}">{{ label }}</dt><dd><span class="data">{{ v }}</span></dd>{% endfor %}</dl></details>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ _("How it affected the level") }}</h2>
+  {% if influence.triggers or influence.signal or influence.level_changes or influence.correlations %}
+  <ul class="rows">
+    {% for t in influence.triggers %}
+    <li><span class="grow">{% trans id=t.id, why=trigger_reason(t.id), level=t.effective %}<strong>Trigger:</strong> {{ why }}. It keeps the level at {{ level }} or above.{% endtrans %} <span class="data muted">{{ t.id }}</span></span></li>
+    {% endfor %}
+    {% if influence.signal %}
+    <li><span class="grow">{% trans dim=influence.signal.dimension, score=signal_score %}<strong>Signal</strong> in the {{ dim }} score: {{ score }} now, fading with time.{% endtrans %}</span></li>
+    {% endif %}
+    {% for c in influence.correlations %}
+    <li><span class="grow">{% if c.repeated %}{% trans title=c.title, n=c.events, at=c.at_text %}<strong>Correlation:</strong> part of a repetition of the pattern "{{ title }}", {{ n }} events at {{ at }}. It kept the pattern's signal alive instead of adding a new one.{% endtrans %}{% else %}{% trans title=c.title, n=c.events, at=c.at_text %}<strong>Correlation:</strong> part of the pattern "{{ title }}", formed by {{ n }} events, at {{ at }}.{% endtrans %}{% endif %}</span></li>
+    {% endfor %}
+    {% for lc in influence.level_changes %}
+    <li><span class="grow">{% trans old=lc.from, new=lc.to, at=lc.at_text, rank=lc.rank %}<strong>Level change</strong> {{ old }} to {{ new }} at {{ at }}: this event was contribution number {{ rank }}.{% endtrans %} <a href="/history?site={{ e.site }}">{{ _("History") }}</a></span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("This event did not change the level and has no signal in force now.") }}</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ _("Raw data") }}</h2>
+  {% if raw %}
+  <p class="muted">{% trans until=raw_until %}Kept until {{ until }}.{% endtrans %}{% if e.count > 1 %} {% trans n=e.count - 1 %}This is what the source sent the first time; the {{ n }} identical messages merged into this event afterwards are not kept.{% endtrans %}{% endif %}</p>
+  <details><summary>{{ _("Show what the source sent") }}</summary><pre>{{ raw }}</pre></details>
+  {% elif e.raw_expected %}
+  <p class="muted">{{ _("No longer kept: raw data is deleted after the raw retention period.") }}</p>
+  {% else %}
+  <p class="muted">{{ _("Not kept for this source.") }}</p>
+  {% endif %}
+  <p class="notes-small">{% trans until=event_until %}The normalised event is kept until {{ until }}.{% endtrans %}</p>
+</section>
+</div>
+{% endblock %}

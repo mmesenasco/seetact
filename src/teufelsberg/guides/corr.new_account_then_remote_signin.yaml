@@ -1,0 +1,21 @@
+id: guide.new_account_then_remote_signin
+applies_to:
+  rule: corr.new_account_then_remote_signin
+title: A new account was used to sign in from outside within a day
+summary: Attackers often create an account of their own to come back later. A new account that is used from outside the network on its first day deserves a check.
+first:
+- Open the event and note the account name, who or what created it, and where the sign-in came from.
+- Ask the person or team that manages accounts whether they created it and whether the sign-in was expected.
+- Check the account's rights and group memberships.
+contain:
+- "If nobody can confirm the account, disable it (do not delete it: its history is evidence)."
+- Check what the account did since it was created, and which other accounts the creator changed.
+- Reset the password of the account that created it, if it was not an administrator acting on purpose.
+escalate:
+  when:
+  - Nobody created the account on purpose.
+  - The account has administrator rights or access to important data.
+  call:
+  - internal_it
+  - msp
+  - management

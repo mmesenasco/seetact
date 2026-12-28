@@ -1,0 +1,20 @@
+id: guide.distributed_failures_on_target
+applies_to:
+  rule: corr.distributed_failures_on_target
+title: Failed sign-ins from many addresses against one service
+summary: Someone is trying passwords against one of your services from many addresses at once, so that each address stays below the usual alarms. It aims at accounts with weak or reused passwords.
+first:
+- Open the event and note the service and, in its events, which accounts were tried.
+- Check whether any sign-in to that service succeeded in the same period, from any address.
+- Check whether the accounts tried are real ones, and which of them have no multi-factor sign-in.
+contain:
+- Turn on multi-factor sign-in for every account tried, starting with administrators.
+- Reset the password of any account tried that may share a password with another service.
+- If the service does not need to be reachable from the internet, close it to the outside, or limit it to the countries you work from.
+escalate:
+  when:
+  - A sign-in to that service succeeded during or after the attempts.
+  - An administrator account was among those tried.
+  call:
+  - internal_it
+  - msp

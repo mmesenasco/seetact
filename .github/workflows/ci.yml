@@ -1,0 +1,236 @@
+name: CI
+
+# Branches of this repository run on push (their checks show on the PR too);
+# pull_request only runs for forks, which never get registry write access.
+# Documentation-only pushes skip CI (path filters never apply to tag pushes).
+# The nightly run, when main changed in the last 25 hours, runs the checks and the full
+# test matrix and publishes the only development image, :nightly (ADR 0059). A merge to
+# main publishes no image; a merge that brings exactly the tree a branch run already
+# tested reuses that result (ADR 0029). A manual run on main builds :nightly now.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+
+permissions:
+  contents: read
+
+# The nightly run has a group of its own, so a merge never cancels it; runs on
+# main are never cancelled halfway; a new push to a branch cancels the run it
+# makes pointless.
+concurrency:
+  group: ci-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && github.ref != 'refs/heads/main' }}
+
+jobs:
+  nightly-gate:
+    # Nightly runs only when main moved in the last 25 hours.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: check
+        run: |
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          if [ "$age" -lt 90000 ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+
+  reuse:
+    # On a merge to main: was this exact tree already tested by a branch run of
+    # this repository? Same tree = same code, so the tests are not run again.
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      tested: ${{ steps.check.outputs.tested }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tested=false
+          head=$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" \
+            --jq "[.[] | select(.merged_at != null and .head.repo.full_name == \"$REPO\")][0].head.sha // empty")
+          if [ -n "$head" ]; then
+            mine=$(gh api "repos/$REPO/git/commits/$GITHUB_SHA" --jq .tree.sha)
+            theirs=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
+            runs=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&event=push&status=success" --jq .total_count)
+            echo "branch head $head: tree $theirs; merged tree $mine; successful branch runs: $runs"
+            if [ "$mine" = "$theirs" ] && [ "$runs" -gt 0 ]; then tested=true; fi
+          fi
+          echo "tested=$tested" >> "$GITHUB_OUTPUT"
+          echo "Reusing the branch result: $tested"
+
+  checks:
+    # Lint, types and the license gate in one job.
+    needs: [nightly-gate, reuse]
+    if: ${{ !cancelled() && (needs.nightly-gate.result == 'skipped' || needs.nightly-gate.outputs.run == 'true') && needs.reuse.outputs.tested != 'true' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}  # already ran on push
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff format --check src tests scripts
+      - run: ruff check src tests scripts
+      - run: mypy
+      # Gate only what ships (ADR 0010): runtime dependencies, no dev extras.
+      - name: Licenses of the runtime dependencies
+        run: |
+          # with the ml extra: the published image installs it (ADR 0064)
+          python -m venv /tmp/runtime && /tmp/runtime/bin/pip install ".[ml]"
+          python -m venv /tmp/tools && /tmp/tools/bin/pip install pip-licenses
+          /tmp/tools/bin/pip-licenses --python /tmp/runtime/bin/python --from=mixed \
+            --order=license --format=markdown
+          /tmp/tools/bin/pip-licenses --python /tmp/runtime/bin/python --from=mixed \
+            --partial-match --allow-only="MIT;BSD;Apache;PSF;ISC" --ignore-packages teufelsberg
+
+  test:
+    needs: [nightly-gate, reuse]
+    if: ${{ !cancelled() && (needs.nightly-gate.result == 'skipped' || needs.nightly-gate.outputs.run == 'true') && needs.reuse.outputs.tested != 'true' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}  # already ran on push
+    # Tests run on arm64, the architecture of small reference hardware.
+    runs-on: ubuntu-24.04-arm
+    # A hung run stops instead of going on for hours (ADR 0029).
+    timeout-minutes: 25
+    # Full matrix on v* tags, the nightly run, manual runs and fork PRs: what publishes an
+    # image is tested on every version. Pushes to main and to other branches test
+    # Python 3.13 (ADR 0029, 0059).
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON((github.event_name != 'push' || startsWith(github.ref, 'refs/tags/')) && '["3.13", "3.14", "3.15"]' || '["3.13"]') }}
+        db: [sqlite, postgres]
+    services:
+      postgres:
+        # An empty image skips the service: SQLite jobs start no database.
+        image: ${{ matrix.db == 'postgres' && 'postgres:16' || '' }}
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: teufelsberg_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      # CSAF signature tests run sqv as the image does (ADR 0036).
+      - run: |
+          sudo apt-get update -q -o Acquire::Languages=none
+          sudo apt-get install -y -q --no-install-recommends sqv
+      # Backup tests need pg_dump/pg_restore of the server's major version. The runner's
+      # Ubuntu may ship another one, so take 16 from the PostgreSQL project's repository.
+      # If that fails, those tests skip and say why; the rest of the suite still runs.
+      - name: PostgreSQL 16 client tools
+        if: matrix.db == 'postgres'
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -q postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-16
+      - name: pytest
+        env:
+          TB_TEST_DATABASE_URL: ${{ matrix.db == 'postgres' && 'postgresql+asyncpg://postgres:ci-only-password@localhost:5432/teufelsberg_test' || '' }}
+        run: pytest -q -n auto -rs --durations=25
+
+  image:
+    # Explicit results: the skipped nightly gate would otherwise skip this job.
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.test.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request') && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    # Pushed to GHCR for v* tags, the nightly run and manual runs, multi-arch (ADR 0018,
+    # 0059); built for amd64 and never pushed for fork PRs. A merge to main builds none.
+    needs: [checks, test]
+    # The x64 runner, with QEMU for the arm64 half.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name != 'pull_request' }}
+      PLATFORMS: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
+      # The SBOM describes the pushed image; for a multi-arch image, its amd64 variant.
+      SYFT_PLATFORM: linux/amd64
+    steps:
+      - uses: actions/checkout@v7
+      # A release tag must carry the package's version, or the image would present
+      # itself as the previous release.
+      - name: Tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python3 scripts/check_version.py "$GITHUB_REF_NAME"
+      - uses: docker/setup-qemu-action@v4
+        if: contains(env.PLATFORMS, 'arm64')
+      - uses: docker/setup-buildx-action@v4
+      - name: Image tags and OCI labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          # Two names until 1.0 (ADR 0074): seetact is the public one, used by deploy/;
+          # teufelsberg keeps stacks that pull the old name updating.
+          images: |
+            ghcr.io/mmesenasco/seetact
+            ghcr.io/mmesenasco/teufelsberg
+          # The nightly run and a manual run on main -> :nightly; a manual run on another
+          # branch -> its name (feat/x -> :feat-x); v0.1.0 -> :0.1.0 and :0.1; every
+          # build -> :sha-<7 chars>. No :main any more (ADR 0059).
+          tags: |
+            type=raw,value=nightly,enable=${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+            type=ref,event=branch,enable=${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+      - name: Log in to GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build image (${{ env.PLATFORMS }})
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ env.PLATFORMS }}
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: TB_BUILD_COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # Every published image has an SBOM (ADR 0010, 0025); it reads the pushed
+      # image by digest instead of building it a second time.
+      - name: SBOM of the shipped image
+        if: env.PUBLISH == 'true'
+        uses: anchore/sbom-action@v0
+        with:
+          image: ghcr.io/mmesenasco/seetact@${{ steps.build.outputs.digest }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: spdx-json
+          artifact-name: teufelsberg-sbom.spdx.json
+          # The SBOM stays a workflow artifact (ADR 0018). Attaching it to a GitHub
+          # release would need contents: write on this job; it keeps read only.
+          upload-release-assets: false

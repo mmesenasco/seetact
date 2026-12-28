@@ -1,0 +1,22 @@
+id: guide.burst_then_success
+applies_to:
+  rule: corr.burst_then_success
+title: A sign-in succeeded after many failures from the same address
+summary: After many wrong passwords, one worked. The password may have been guessed.
+first:
+- Open the event and note the account, the service and the address.
+- Ask the account's owner whether they signed in at that time.
+- Check what the account did after the sign-in.
+contain:
+- If the owner did not sign in, reset the password, end the account's sessions and disable it if needed.
+- Block the address on the firewall.
+- Turn on multi-factor sign-in for that account and service.
+- if: actor_inside
+  text: "The address is inside your network: find the device it came from; it may be infected or used by someone else."
+escalate:
+  when:
+  - The owner did not sign in.
+  - The account reaches important data or has administrator rights.
+  call:
+  - internal_it
+  - msp

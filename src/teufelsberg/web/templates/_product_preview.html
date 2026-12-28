@@ -1,0 +1,13 @@
+{% if counts is not none %}
+{% if counts %}
+<p class="hint">{% for cat, n in counts.items() %}{% if not loop.first %}, {% endif %}{% trans count=n, catalogue=labels[cat] %}{{ count }} {{ catalogue }} entry uses this name{% pluralize %}{{ count }} {{ catalogue }} entries use this name{% endtrans %}{% endfor %}.</p>
+{% elif running and similar %}
+<p class="hint error-text">{{ _("No catalogue uses this exact name. Similar names:") }}</p>
+<ul class="hint similar-names">{% for n in similar %}<li><span class="data">{{ n.vendor }} / {{ n.product }}</span>{% if n.match == "model" %} <span class="muted">{{ _("suggested by the local model") }}</span>{% endif %}{% if n.entries %} ({% for cat, k in n.entries.items() %}{% if not loop.first %}, {% endif %}{{ labels[cat] }} {{ k }}{% endfor %}){% endif %}</li>{% endfor %}</ul>
+<p class="hint">{{ _("Use one of them, or keep yours and add the catalogue's name as an alias.") }}</p>
+{% elif running %}
+<p class="hint error-text">{{ _("No catalogue on this site uses this name yet: pick one of the suggestions, or keep yours and add the catalogue's name as an alias. A future entry with your name still matches.") }}</p>
+{% else %}
+<p class="hint">{{ _("No vulnerability feed runs on this site, so no name can be checked: add the KEV feed under Sources.") }}</p>
+{% endif %}
+{% endif %}

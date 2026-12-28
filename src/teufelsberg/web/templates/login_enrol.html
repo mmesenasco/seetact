@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Set up a second factor") }}, seetact{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ _("Set up a second factor") }}</h1>
+  <p>{{ _("This seetact asks for a code from an authenticator app at each sign-in, as well as the password. Set it up once, now.") }}</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% include "_totp_setup.html" %}
+  <form method="post" action="/login/enrol" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ _("Code the app shows now") }} <input name="code" required maxlength="64" inputmode="numeric" autocomplete="one-time-code"></label>
+    <button type="submit">{{ _("Turn on and sign in") }}</button>
+  </form>
+  <form method="post" action="/login/cancel"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="quiet" type="submit">{{ _("Cancel") }}</button></form>
+</section>
+{% endblock %}

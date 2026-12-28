@@ -1,0 +1,21 @@
+id: guide.many_vms_powered_off
+applies_to:
+  rule: corr.many_vms_powered_off
+title: Many virtual machines were powered off on one host
+summary: Several virtual machines stopped within minutes on the same host. It may be planned work, or ransomware stopping them to encrypt their disks.
+first:
+- Ask the people who manage the virtualization hosts whether maintenance, a host shutdown or a planned restart was under way.
+- Open the event and note the host and the machines powered off, and check whether SSH or the shell is enabled on the host.
+- "Write down what you see and what you do, with the time: you will need it later."
+contain:
+- "If nobody planned it: disconnect the host's management network, or switch the host off, before more disks are encrypted."
+- Do not power the virtual machines back on until the host has been checked.
+- Protect the backups of these machines (see the backup guide), and check that copies exist that the attacker cannot reach.
+escalate:
+  when:
+  - Nobody planned the power-offs.
+  - Files on the host's datastores have unusual names or extensions, or a ransom note appears.
+  call:
+  - internal_it
+  - msp
+  - management

@@ -1,0 +1,37 @@
+schema_version: 1
+id: corr.mfa_denials_burst
+title: Repeated multi-factor denials for one account
+description: >
+  Three or more multi-factor prompts denied or left unanswered for the same account
+  within an hour. Each denial means the password was right: someone else has it and
+  is pushing prompts until the owner accepts one by mistake (MFA fatigue). Grouped by
+  account (a token, never the name).
+severity: 60
+attack_tactic: credential-access
+detections:
+  denied:
+    selection: {category: authentication, attributes.mfa: denied}
+    condition: selection
+correlation:
+  type: event_count
+  rules: [denied]
+  group-by: [attributes.user]
+  timespan: 1h
+  condition: {gte: 3}
+tests:
+  - name: three denials in twenty minutes
+    expect: fire
+    events:
+      - {after: 0s, repeat: 3, every: 10m, category: authentication, attributes.outcome: failure, attributes.mfa: denied, attributes.user: acct-1, source_class: identity}
+  - name: two denials only
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 2, every: 10m, category: authentication, attributes.mfa: denied, attributes.user: acct-2}
+  - name: prompts answered are not denials
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 5, every: 1m, category: authentication, attributes.mfa: required, attributes.user: acct-3}
+  - name: denials spread over a day
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 3, every: 2h, category: authentication, attributes.mfa: denied, attributes.user: acct-4}

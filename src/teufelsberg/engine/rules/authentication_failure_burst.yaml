@@ -1,0 +1,64 @@
+schema_version: 1
+id: corr.authentication_failure_burst
+title: Many failed sign-ins from one actor in ten minutes
+description: >
+  Brute force or password spraying against an identity provider, VPN or
+  firewall portal, whichever source reports it.
+severity: 55
+attack_tactic: credential-access
+detections:
+  failed:
+    selection: {category: authentication, attributes.outcome: failure}
+    condition: selection
+correlation:
+  type: event_count
+  rules: [failed]
+  group-by: [actor]
+  timespan: 10m
+  condition: {gte: 20}
+tests:
+  - name: twenty failures
+    expect: fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 10s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 20s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 30s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 40s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 50s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 60s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 70s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 80s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 90s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 100s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 110s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 120s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 130s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 140s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 150s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 160s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 170s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 180s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+      - {after: 190s, category: authentication, attributes.outcome: failure, actor: 198.51.100.30}
+  - name: nineteen failures
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 10s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 20s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 30s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 40s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 50s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 60s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 70s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 80s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 90s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 100s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 110s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 120s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 130s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 140s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 150s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 160s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 170s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}
+      - {after: 180s, category: authentication, attributes.outcome: failure, actor: 198.51.100.31}

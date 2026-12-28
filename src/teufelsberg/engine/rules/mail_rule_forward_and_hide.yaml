@@ -1,0 +1,42 @@
+schema_version: 1
+id: corr.mail_rule_forward_and_hide
+title: Mail forwarded and replies hidden for the same mailbox
+description: >
+  For the same account, a rule or setting forwards mail out and a rule deletes
+  messages or moves them to a folder nobody reads (RSS feeds, Archive, Conversation
+  History), within an hour and in either order, or in one rule. This is how a stolen
+  mailbox is used for invoice fraud (business email compromise): the attacker reads
+  the conversation and keeps the owner from seeing the replies. Grouped by account.
+severity: 80
+attack_tactic: collection
+detections:
+  forward:
+    selection: {attributes.change: [mail_forwarding_created, mail_forward_and_hide]}
+    condition: selection
+  hide:
+    selection: {attributes.change: [mail_rule_hiding, mail_forward_and_hide]}
+    condition: selection
+correlation:
+  type: temporal
+  rules: [forward, hide]
+  group-by: [attributes.user]
+  timespan: 1h
+tests:
+  - name: one rule that forwards and deletes
+    expect: fire
+    events:
+      - {after: 0s, category: system, attributes.change: mail_forward_and_hide, attributes.user: acct-1, source_class: identity}
+  - name: a hiding rule, then mailbox forwarding
+    expect: fire
+    events:
+      - {after: 0s, category: system, attributes.change: mail_rule_hiding, attributes.user: acct-2, source_class: identity}
+      - {after: 20m, category: system, attributes.change: mail_forwarding_created, attributes.user: acct-2, source_class: identity}
+  - name: forwarding alone (a holiday rule)
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, attributes.change: mail_forwarding_created, attributes.user: acct-3}
+  - name: forwarding and hiding on different mailboxes
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, attributes.change: mail_forwarding_created, attributes.user: acct-4}
+      - {after: 5m, category: system, attributes.change: mail_rule_hiding, attributes.user: acct-5}

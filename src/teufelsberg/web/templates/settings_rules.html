@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Rules") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Rules") }}</h1>
+  <p class="muted">{{ _("Correlation rules connect findings from your tools into one attack pattern. A rule fires only when a connected source can report what it looks for: a waiting rule is a blind spot, not a quiet network.") }}</p>
+  {% if total %}
+  <p class="dev-summary">
+    <span>{% trans count=total %}{{ count }} rule{% pluralize %}{{ count }} rules{% endtrans %}</span>
+    <span>{% trans n=counts.active %}{{ n }} active{% endtrans %}</span>
+    <span{% if counts.waiting %} class="count-warn"{% endif %}>{% trans n=counts.waiting %}{{ n }} waiting for a tool{% endtrans %}</span>
+  </p>
+  {% endif %}
+</section>
+
+{% if total %}
+<div class="list-bar">
+  <nav class="tool-filters" aria-label="{{ _('Show rules by state') }}">
+    {% for c in chips %}<a class="chip{% if c.warn %} chip-warn{% endif %}" href="{{ c.href }}"{% if c.current %} aria-current="page"{% endif %}>{{ c.text }}</a>{% endfor %}
+  </nav>
+  {% if sites | length > 1 %}
+  <form class="dev-search" method="get" action="/settings/rules">
+    {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+    <label><span class="visually-hidden">{{ _("Site") }}</span>
+      <select name="site">{% for s in sites %}<option{% if s == site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    <button class="quiet" type="submit">{{ _("Show site") }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% macro rule_row(r) %}
+    <li class="rule rule-{{ r.status }}">
+      <span class="rule-text">
+        <b>{{ r.title }}</b>
+        <span class="rule-meta">{% if r.attack_tactic %}{{ r.attack_tactic }} · {% endif %}<span class="rule-id">{{ r.id }}</span></span>
+        {% if r.status == "waiting" %}<span class="rule-wait">{% for line in r.waiting_text %}<span>{{ line }}</span>{% endfor %}</span>{% endif %}
+        {% if r.description %}<details class="rule-more"><summary>{{ _("How it works") }}</summary><p>{{ r.description }}</p></details>{% endif %}
+      </span>
+      <span class="rule-side">
+        <span class="tag tag-sev-{{ r.band.key }}">{{ r.band.label }}</span>
+        <span class="tag">{{ r.kind_text }}</span>
+        {% if r.guide %}<a class="rule-guide" href="/guides/{{ r.guide }}?site={{ site|urlencode }}">{{ _("Guide") }} ›</a>{% endif %}
+      </span>
+    </li>
+{% endmacro %}
+
+{% if active %}
+<section class="sec" id="active">
+  <div class="sec-head"><div><h2>{{ _("Active") }}</h2><p>{{ _("A connected tool reports what these rules look for.") }}</p></div></div>
+  <div class="sec-body"><ul class="rule-list">{% for r in active %}{{ rule_row(r) }}{% endfor %}</ul></div>
+</section>
+{% endif %}
+
+{% if waiting_groups %}
+<section class="sec" id="waiting">
+  <div class="sec-head"><div><h2>{{ _("Waiting for a tool") }}</h2><p>{{ _("These rules cannot fire until a tool that reports what they need is connected: a blind spot, not a quiet network.") }}</p></div></div>
+  <div class="sec-body">
+    {% for g in waiting_groups %}
+    <details class="need-group">
+      <summary>
+        <span class="need-text"><b>{{ g.label }}</b>
+          <span class="muted">{% for r in g.rules[:3] %}{{ r.title }}{% if not loop.last %}; {% endif %}{% endfor %}{% if g.rules | length > 3 %}…{% endif %}</span></span>
+        <span class="need-count">{% trans count=g.rules | length %}{{ count }} rule{% pluralize %}{{ count }} rules{% endtrans %}</span>
+        {% if is_admin and g.classes %}<a class="button secondary need-connect" href="/settings/sources/new?class={{ g.classes[0].klass }}">{{ _("Connect a tool") }}</a>{% endif %}
+      </summary>
+      <ul class="rule-list">{% for r in g.rules %}{{ rule_row(r) }}{% endfor %}</ul>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if not active and not waiting_groups %}
+<section class="sec"><div class="sec-body">
+  {% if total %}
+  <p class="empty">{% if show == "waiting" %}{{ _("No rule is waiting: every rule has a source that feeds it.") }}{% else %}{{ _("No rule is active yet: connect a source that one of them needs.") }}{% endif %}</p>
+  {% else %}
+  <p class="empty">{{ _("No correlation rules are loaded: the level engine is turned off.") }}</p>
+  {% endif %}
+</div></section>
+{% endif %}
+<p class="notes-small">{{ _("Rules are files. Test one, or your own, from the command line with seetact rules test.") }}</p>
+{% endblock %}

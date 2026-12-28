@@ -1,0 +1,19 @@
+id: guide.level.3
+applies_to:
+  level: 3
+title: Level 3, something needs a look today
+summary: Signals point to activity that may be harmless, or the start of something. It does not need to stop the business, but someone should look at it today.
+first:
+- Open the Overview and read why the level rose; each reason links to its events.
+- Follow the guide of each of those events.
+- Decide whether it is explained (a test, maintenance, a known tool) or not.
+contain:
+- If it is explained, add an exception with the reason, so it does not raise the level again.
+- If it is not, take the steps of the event's guide and keep watching the level.
+escalate:
+  when:
+  - You cannot explain it by the end of the day.
+  - The level keeps rising.
+  call:
+  - internal_it
+  - msp

@@ -1,0 +1,21 @@
+id: guide.admin_granted_then_signin
+applies_to:
+  rule: corr.admin_granted_then_signin
+title: An account was given administrator rights and then used to sign in
+summary: Gaining administrator rights is a usual step of an attack. If the change was not planned, someone may now control the systems that account reaches.
+first:
+- Open the event and note the account, who granted the rights, and where the sign-in came from.
+- Ask the person who manages accounts whether the change was planned.
+- Check what the account did with its new rights.
+contain:
+- If the change was not planned, remove the administrator rights and disable the account.
+- Reset the password of the account that granted the rights, and end its sessions.
+- Check whether other accounts were changed by the same person at the same time.
+escalate:
+  when:
+  - The change was not planned.
+  - Settings, other accounts or security tools were changed with the new rights.
+  call:
+  - internal_it
+  - msp
+  - management

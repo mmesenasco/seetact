@@ -1,0 +1,27 @@
+id: guide.category.honeypot
+applies_to:
+  category: honeypot
+title: Someone touched a decoy
+summary: "A decoy has no legitimate users: anything that touches it is either a mistake, a scan you scheduled, or someone looking around your network."
+first:
+- Open the event and note the address that touched the decoy and what it tried (a login, a file, a web page).
+- Check whether that address is one of your own devices in the inventory, and whether a scan or a test was planned at this time.
+- if: decoy_credential
+  text: "Someone has read the decoy credentials somewhere: treat it as serious even if it happened once."
+contain:
+- "If nobody can explain the activity, stop the address: disconnect the device if it is one of yours, or block the address on the firewall if it is on the internet."
+- if: actor_inside
+  text: Find the device behind the address and who uses it, and check which other devices it reached.
+- if: actor_outside
+  text: Block the address on the firewall and check in Events whether it touched anything else.
+- if: decoy_credential
+  text: Check where the decoy credentials were stored and who could read them.
+escalate:
+  when:
+  - The address is an internal device that nobody can explain.
+  - The same address also appears in other events.
+  - if: decoy_credential
+    text: "Now: whoever used the decoy credentials has read them inside your systems."
+  call:
+  - internal_it
+  - msp

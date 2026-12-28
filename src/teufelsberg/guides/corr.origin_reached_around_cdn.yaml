@@ -1,0 +1,20 @@
+id: guide.origin_reached_around_cdn
+applies_to:
+  rule: corr.origin_reached_around_cdn
+title: Your server answers visitors that skip the CDN
+summary: An address your CDN (Cloudflare) acted on also reached your server directly, and your firewall or IDS let it through. Anyone who finds your server's own address can skip the CDN and its protection.
+first:
+- Open the event and note the address, the server it reached and the port.
+- Check on the firewall which addresses may reach that server on its web ports.
+- Check whether the server's own address is public, for example in old DNS records, mail headers or certificate logs.
+contain:
+- Allow the web ports of that server only from the CDN's published address ranges (for Cloudflare, the list at cloudflare.com/ips), and keep the list up to date.
+- Where the CDN offers it, require the CDN's own client certificate or tunnel at the origin (for Cloudflare, Authenticated Origin Pulls or a Cloudflare Tunnel).
+- If the server's address is widely known, consider moving it to a new address once the firewall rule is in place.
+escalate:
+  when:
+  - The address also tried an exploit or a sign-in on the server.
+  - The server holds customer data or payment pages.
+  call:
+  - internal_it
+  - msp

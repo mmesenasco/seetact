@@ -1,0 +1,30 @@
+# The seetact watcher (docs/sentinel.md, ADR 0065): the same image, in a third place (a
+# small computer at a relative's, a VPS), run with `seetact watcher serve`. It expects the
+# sentinel's beacon and raises an alarm on its own channels when the beacon stops. It
+# reaches neither seetact nor the sentinel. Point SEETACT_WATCHER_CONFIG at this file.
+
+listen_host: 0.0.0.0
+listen_port: 8091            # POST /beacon, GET /healthz
+
+# The beacon's secret, shared with the sentinel only (its `watcher.secret_file`), never
+# with seetact. At least 16 characters, for example `openssl rand -hex 32`.
+secret_file: /run/secrets/seetact_watcher_secret
+
+state_dir: /var/lib/seetact-watcher
+
+# No valid beacon for this long is an alarm. The sentinel sends one every 5 minutes by
+# default; on a slow radio channel send one every 30 minutes and wait 90 here.
+silence_after_s: 900
+
+# A folder where a bridge of yours drops beacons it received another way (a radio, an SMS
+# modem): one file each, the beacon line anywhere in it. Names starting with a dot are
+# left alone while being written.
+# inbox: /var/spool/seetact-watcher
+
+# Where the watcher's alarms go: the same kinds as the sentinel's (webhook, exec, spool).
+channels:
+  - name: phone
+    url: https://hooks.example.com/seetact-watcher
+    secret_file: /run/secrets/seetact_watcher_hook
+
+# test_every_h: 168

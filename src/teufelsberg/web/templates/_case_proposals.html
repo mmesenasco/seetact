@@ -1,0 +1,62 @@
+{# The actions proposed on a case (ADR 0072): who proposed them, what became of them. #}
+  {% set acting = case.proposals | selectattr("durations_s") | list %}
+  {% if acting %}
+  <p class="muted">{{ _("Actions an AI model proposed, from seetact's list, after checking the target. Approving one that a responder carries out runs it for the time you choose; seetact undoes it when the time ends, or when you undo it. Others are recorded: you carry them out yourself.") }}</p>
+  {% else %}
+  <p class="muted">{{ _("Actions an AI model proposed, from seetact's list, after checking the target. Nothing is done: no responder is connected. Carry the action out yourself, then say you did it: seetact looks again an hour later.") }}</p>
+  {% endif %}
+  {% if not actions_on %}<p class="notice" role="status">{{ _("The kill switch is off: approved actions do not run until an administrator turns it on. What is in place stays until its time ends, and can be undone.") }}</p>{% endif %}
+  {% if case.proposals %}
+  <ul>
+    {% for pr in case.proposals %}
+    <li class="rule{% if pr.state == 'proposed' %} rule-waiting{% endif %}">
+      <span class="rule-text">
+        <span>{{ pr.label }}{% if pr.target %}: <strong>{{ pr.target }}</strong>{% elif pr.target_alias %}: {{ pr.target_alias }}{% endif %}</span>
+        <span class="ai-text">{{ pr.reason }}</span>
+        {% if pr.guide_step %}<span class="muted">{% trans step=pr.guide_step %}From the response guide: {{ step }}{% endtrans %}</span>{% endif %}
+        {% if pr.refused_text %}<span class="notice">{{ pr.refused_text }}</span>{% endif %}
+        {% if pr.autonomy == "pending" and pr.state == "proposed" %}<span class="tag tag-open">{% trans at=pr.auto_text %}seetact runs it on its own at {{ at }} unless someone decides{% endtrans %}</span>
+        {% elif pr.autonomy == "approved" %}<span class="tag ai-tag">{{ _("approved by the autonomy set for this site") }}</span>
+        {% elif pr.autonomy == "held" %}<span class="muted">{% trans why=pr.autonomy_text or "" %}Not run on its own: {{ why }}{% endtrans %}</span>
+        {% elif pr.autonomy == "observed" %}<span class="muted">{% if pr.autonomy_reason %}{% trans why=pr.autonomy_text or "" %}Observation: seetact would not have run it on its own. {{ why }}{% endtrans %}{% else %}{{ _("Observation: seetact would have run it on its own.") }}{% endif %}</span>{% endif %}
+        {% set ex = pr.execution %}
+        {% if ex %}<span class="{% if ex.state in ('failed', 'undo_failed') %}error-text{% else %}muted{% endif %}">
+          {% if ex.dry_run %}{% trans actuator=ex.actuator %}Dry run by {{ actuator }}: nothing was changed.{% endtrans %} {% endif %}
+          {% if ex.state == "succeeded" %}{% trans by=ex.actuator, what=ex.duration_text, at=ex.undo_text %}In place by {{ by }} for {{ what }}; seetact undoes it at {{ at }}.{% endtrans %}
+          {% elif ex.state == "reverted" %}{% trans at=ex.reverted_text %}Undone at {{ at }}.{% endtrans %}
+          {% else %}{{ ex.state_label }}{% if ex.reason_text %}: {{ ex.reason_text }}{% endif %}{% endif %}
+        </span>{% endif %}
+        <span class="dev-tags">
+          <span class="tag{% if pr.state == 'proposed' %} tag-open{% endif %}">{{ pr.state_label }}</span>
+          <span class="tag ai-tag">{{ _("AI-generated, may be wrong") }}</span>
+          {% if pr.risk == "high" %}<span class="tag tag-open">{{ _("high risk") }}</span>{% endif %}
+          {% if pr.second_key_text %}<span class="tag{% if pr.second_key == 'differs' %} tag-open{% endif %}" title="{{ _('Another model read the same case without seeing this proposal; seetact compared the two.') }}">{{ pr.second_key_text }}</span>{% endif %}
+          {% if pr.decided_by %}<span class="tag">{% trans who=pr.decided_by, at=pr.decided_text %}{{ who }}, {{ at }}{% endtrans %}</span>{% endif %}
+          {% if pr.state == "proposed" %}<span class="tag">{% trans at=pr.expires_text %}expires {{ at }}{% endtrans %}</span>{% endif %}
+        </span>
+      </span>
+      {% if case.can_operate and pr.execution and pr.execution.state == "succeeded" %}
+      <form method="post" action="/cases/{{ case.id }}/executions/{{ pr.execution.id }}/undo" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="quiet" type="submit">{{ _("Undo now") }}</button>
+      </form>
+      {% endif %}
+      {% if case.can_operate and pr.state == "proposed" %}
+      <form method="post" action="/cases/{{ case.id }}/proposals/{{ pr.id }}/decide" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label><span class="visually-hidden">{{ _("Why (optional)") }}</span><input class="input-text" name="reason" maxlength="500" placeholder="{{ _('Why (optional)') }}"></label>
+        {% if pr.durations %}<label><span class="visually-hidden">{{ _("For how long") }}</span>
+          <select class="input-choice" name="duration_s">
+            {% for d, text in pr.durations %}<option value="{{ d }}"{% if d == pr.duration_default_s %} selected{% endif %}>{% trans what=text %}for {{ what }}{% endtrans %}</option>{% endfor %}
+          </select></label>{% endif %}
+        {% if pr.by_hand %}<button class="quiet" type="submit" name="decision" value="done">{{ _("I did it") }}</button>
+        {% else %}<button class="quiet" type="submit" name="decision" value="approve">{{ _("Approve") }}</button>{% endif %}
+        <button class="link-button" type="submit" name="decision" value="reject">{{ _("Reject") }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No action proposed.") }}</p>
+  {% endif %}

@@ -1,0 +1,85 @@
+# Quick start:
+#   mkdir -p secrets
+#   openssl rand -hex 32 > secrets/vault_key
+#   printf '%s' 'choose-a-long-password' > secrets/admin_password
+#   docker compose up -d
+# Then open http://localhost:8080 and sign in as "admin". To serve HTTPS, set
+# SEETACT_SERVER__TLS__MODE below to "self-signed" (docs/deploy/https.md). Behind an
+# HTTPS reverse proxy keep "off" and set SEETACT_AUTH__COOKIE_SECURE to "true".
+
+services:
+  teufelsberg:
+    build: ../..
+    image: teufelsberg:dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+      # Syslog from devices on your network (docs/integrations/syslog.md):
+      # - "5514:5514/tcp"
+      # - "6514:6514/tcp"   # TLS, with syslog.tls_port set
+    environment:
+      SEETACT_ADMIN_LOGIN: admin
+      SEETACT_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      SEETACT_SECRETS__VAULT_KEY_FILE: /run/secrets/vault_key
+      # Plain HTTP until you choose HTTPS (ADR 0049): "self-signed" makes a certificate
+      # at first start, "files" uses yours (docs/deploy/https.md). Then give every tool
+      # that pushes to seetact the https address and the certificate.
+      SEETACT_SERVER__TLS__MODE: "off"
+      # Without HTTPS the UI needs a cookie without Secure; the Overview says so. With
+      # HTTPS from seetact the cookie is Secure anyway; behind an HTTPS proxy set "true".
+      SEETACT_AUTH__COOKIE_SECURE: "false"
+      # The addresses tools use to reach seetact, so they can verify its certificate:
+      # SEETACT_SERVER__TLS__HOSTNAMES: 192.0.2.50,seetact.lan
+      # The sentinel (docs/sentinel.md, ADR 0065): uncomment with the service below.
+      # SEETACT_SENTINEL__URL: http://sentinel:8090/heartbeat
+      # SEETACT_SENTINEL__SECRET_FILE: /run/secrets/sentinel_secret
+    secrets:
+      - admin_password
+      - vault_key
+      # - sentinel_secret
+    volumes:
+      - teufelsberg-data:/var/lib/teufelsberg
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    deploy:
+      replicas: 1  # single active instance (ADR 0004); a second one stays not-ready
+
+  # The sentinel (docs/sentinel.md, ADR 0065): it raises an alarm on its own channels when
+  # seetact goes quiet or is tampered with. Better on another machine; here for a start.
+  #   openssl rand -hex 32 > secrets/sentinel_secret     # shared with seetact
+  #   printf '%s' 'the-webhook-signing-key' > secrets/hook_secret
+  #   cp ../../config.sentinel.example.yaml sentinel.yaml   # then set its channel
+  # sentinel:
+  #   image: teufelsberg:dev
+  #   command: ["sentinel", "serve"]
+  #   restart: unless-stopped
+  #   environment:
+  #     SEETACT_SENTINEL_CONFIG: /etc/seetact-sentinel/config.yaml
+  #   volumes:
+  #     - ./sentinel.yaml:/etc/seetact-sentinel/config.yaml:ro
+  #     - sentinel-state:/var/lib/seetact-sentinel
+  #   secrets:
+  #     - sentinel_secret
+  #     - hook_secret
+  #   read_only: true
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   cap_drop: [ALL]
+
+secrets:
+  admin_password:
+    file: ./secrets/admin_password
+  vault_key:
+    file: ./secrets/vault_key
+  # sentinel_secret:
+  #   file: ./secrets/sentinel_secret
+  # hook_secret:
+  #   file: ./secrets/hook_secret
+
+volumes:
+  teufelsberg-data:
+  # sentinel-state:

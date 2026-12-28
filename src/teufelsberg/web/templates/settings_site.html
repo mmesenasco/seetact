@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Site settings") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Site settings") }}</h1>
+  <p class="muted">{{ _("The site's details, who to call, and the domains that are yours.") }}</p>
+</section>
+
+{% if sites | length > 1 %}
+<div class="list-bar">
+  <nav class="tool-filters" aria-label="{{ _('Sites') }}">
+    {% for s in sites %}<a class="chip" href="/settings/site?site={{ s|urlencode }}"{% if s == site %} aria-current="page"{% endif %}>{{ s }}</a>{% endfor %}
+  </nav>
+</div>
+{% endif %}
+
+<section id="profile" class="sec">
+  <div class="sec-head"><div><h2>{{ _("About the site") }}</h2>
+    <p>{{ _("Shown on the live display and in reports. The address is for your records and is not looked up anywhere.") }}</p></div></div>
+  {% if is_admin %}
+  <form method="post" action="/settings/site/profile">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="site" value="{{ site }}">
+    <input type="hidden" name="revision" value="{{ profile.revision }}">
+    <div class="sec-body">
+      {% if profile_saved %}<p class="notice saved" role="status">{{ _("Saved. The live display uses the new point within a minute.") }}</p>{% endif %}
+      {% if profile_error %}<p class="notice error-text" role="alert">{{ profile_error }}</p>{% endif %}
+      <div class="form-rows">
+        <label class="label" for="site-name">{{ _("Name to show") }}</label>
+        <span class="control"><input name="display_name" id="site-name" class="input-text" maxlength="100" placeholder="{{ _('Head office') }}" value="{{ profile_form.display_name }}"></span>
+        <label class="label" for="site-address">{{ _("Postal address") }}</label>
+        <span class="control"><textarea name="address" id="site-address" rows="2" maxlength="500" class="input-list">{{ profile_form.address }}</textarea></span>
+        <span class="label">{{ _("Map point") }}</span>
+        <span class="control">
+          {% if profile.location_origin == "config" %}
+          <span class="locked">{% trans lat=profile.lat, lon=profile.lon %}{{ lat }}, {{ lon }}: set in the configuration file; change it there.{% endtrans %}</span>
+          {% else %}
+          <span class="inline-fields">
+            <input name="lat" class="input-coord" inputmode="decimal" maxlength="40" placeholder="44.4056" value="{{ profile_form.lat }}" aria-label="{{ _('Latitude') }}" title="{{ _('Latitude') }}">
+            <input name="lon" class="input-coord" inputmode="decimal" maxlength="40" placeholder="8.9463" value="{{ profile_form.lon }}" aria-label="{{ _('Longitude') }}" title="{{ _('Longitude') }}">
+          </span>
+          <span class="hint">{{ _("Latitude and longitude in decimal degrees: on a map service, right-click the spot and copy them. Empty: the centre of the country.") }}</span>
+          {% endif %}
+        </span>
+        <label class="label" for="site-zone">{{ _("Time zone") }}</label>
+        <span class="control"><select name="timezone" id="site-zone" class="input-choice">
+          <option value=""{% if not profile_form.timezone %} selected{% endif %}>{{ _("UTC only") }}</option>
+          {% for z in time_zones %}<option value="{{ z }}"{% if z == profile_form.timezone %} selected{% endif %}>{{ z }}</option>{% endfor %}
+        </select>
+        <span class="hint">{{ _("Every time seetact shows for this site uses it.") }}</span></span>
+      </div>
+    </div>
+    <div class="sec-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>
+  </form>
+  {% else %}
+  <div class="sec-body">
+    <dl class="facts">
+      <dt>{{ _("Name to show") }}</dt><dd>{{ profile.display_name or site }}</dd>
+      <dt>{{ _("Postal address") }}</dt><dd class="pre">{{ profile.address or _("not given") }}</dd>
+      <dt>{{ _("Time zone") }}</dt><dd>{{ profile.timezone or _("UTC only") }}</dd>
+      <dt>{{ _("Map point") }}</dt><dd>{% if profile.lat is not none %}{{ profile.lat }}, {{ profile.lon }}{% else %}{{ _("not given") }}{% endif %}</dd>
+    </dl>
+  </div>
+  {% endif %}
+</section>
+
+<section id="branding" class="sec">
+  <div class="sec-head"><div><h2>{{ _("Organisation on reports") }}</h2>
+    <p>{{ _("The name and logo printed at the top of this site's reports, when you want them there. seetact then appears only as a small line.") }}</p></div></div>
+  {% if is_admin %}
+  <form method="post" action="/settings/site/branding" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="site" value="{{ site }}">
+    <input type="hidden" name="revision" value="{{ brand.revision }}">
+    <div class="sec-body">
+      {% if brand_saved %}<p class="notice saved" role="status">{{ _("Saved. Reports use it from now on.") }}</p>{% endif %}
+      {% if brand_error %}<p class="notice error-text" role="alert">{{ brand_error }}</p>{% endif %}
+      <div class="form-rows">
+        <label class="label" for="brand-name">{{ _("Organisation") }}</label>
+        <span class="control"><input name="organisation" id="brand-name" class="input-text" maxlength="{{ brand_limits.name }}" placeholder="{{ _('Example Ltd') }}" value="{{ brand_form.organisation }}"></span>
+        <span class="label">{{ _("Logo") }}</span>
+        <span class="control">
+          {% if brand.logo %}
+          <span class="brand-current"><img class="brand-logo" src="{{ brand.logo.url }}" alt="{{ _('The current logo') }}" width="{{ brand.logo.width }}" height="{{ brand.logo.height }}">
+          <label class="check-field"><input type="checkbox" name="remove_logo"> {{ _("Remove the logo") }}</label></span>
+          {% endif %}
+          <input type="file" name="logo" id="brand-logo" accept="image/png,image/jpeg" aria-label="{{ _('Logo file') }}">
+          <span class="hint">{% trans kb=brand_limits.kb, side=brand_limits.side %}PNG or JPEG, at most {{ kb }} KB and {{ side }} pixels a side. A wide logo on a transparent or white background prints best.{% endtrans %}</span>
+        </span>
+        <span class="label">{{ _("On reports") }}</span>
+        <span class="control"><label class="check-field"><input type="checkbox" name="show_on_reports"{% if brand_form.show_on_reports %} checked{% endif %}> {{ _("Show the organisation on the case and period reports") }}</label></span>
+      </div>
+    </div>
+    <div class="sec-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>
+  </form>
+  {% else %}
+  <div class="sec-body">
+    <dl class="facts">
+      <dt>{{ _("Organisation") }}</dt><dd>{{ brand.organisation or _("not given") }}</dd>
+      <dt>{{ _("Logo") }}</dt><dd>{% if brand.logo %}<img class="brand-logo" src="{{ brand.logo.url }}" alt="{{ _('The current logo') }}" width="{{ brand.logo.width }}" height="{{ brand.logo.height }}">{% else %}{{ _("none") }}{% endif %}</dd>
+      <dt>{{ _("On reports") }}</dt><dd>{{ _("shown") if brand.show_on_reports else _("not shown") }}</dd>
+    </dl>
+  </div>
+  {% endif %}
+</section>
+
+{% for p in panels or [] %}{% with panel = p.context %}{% include p.template %}{% endwith %}{% endfor %}
+
+<section id="contacts" class="sec">
+  <div class="sec-head"><div><h2>{{ _("Incident contacts") }}</h2>
+    <p>{{ _("The response guides name a role; these are the people they show for it. Names, phone numbers and e-mail addresses are kept here only, never in evidence, exports or logs.") }}</p></div></div>
+  <div class="sec-body">
+    {% if contacts_saved %}<p class="notice saved" role="status">{{ _("Contacts saved.") }}</p>{% endif %}
+    {% if contacts_error %}<p class="notice error-text" role="alert">{{ contacts_error }}</p>{% endif %}
+    {% if contacts.contacts %}
+    <ul class="list-rows">
+      {% for c in contacts.contacts %}
+      <li class="list-row">
+        <span class="row-text">
+          <span><b>{{ c.name }}</b> <span class="tag">{{ c.role_text }}</span>{% if c.hours %} <span class="muted">{{ c.hours }}</span>{% endif %}</span>
+          <span class="contact-ways">
+            {% if c.phone %}<a href="tel:{{ c.tel }}">{{ c.phone }}</a>{% endif %}
+            {% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}
+          </span>
+        </span>
+        {% if is_admin %}
+        <form method="post" action="/settings/site/contacts/remove" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="site" value="{{ site }}">
+          <input type="hidden" name="revision" value="{{ contacts.revision }}">
+          <input type="hidden" name="index" value="{{ loop.index0 }}">
+          <button class="link-button" type="submit">{{ _("Remove") }}</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-box">{{ _("No incident contacts yet. Add at least whoever handles internal IT: the response guides show them first.") }}</p>
+    {% endif %}
+  </div>
+  {% if is_admin and contacts.contacts | length < 10 %}
+  <details class="sec-part add-contact"{% if contacts_error or not contacts.contacts %} open{% endif %}>
+    <summary class="summary-button">{{ _("Add a contact") }}</summary>
+    <form method="post" action="/settings/site/contacts/add">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="site" value="{{ site }}">
+      <input type="hidden" name="revision" value="{{ contacts.revision }}">
+      <div class="inline-fields">
+        <label class="field">{{ _("Role") }}
+          <select name="role" class="input-choice">{% for r in contacts.roles %}<option value="{{ r.key }}"{% if r.key == contact_form.role %} selected{% endif %}>{{ r.label }}</option>{% endfor %}</select></label>
+        <label class="field">{{ _("Name") }}
+          <input name="name" class="input-text" required maxlength="100" value="{{ contact_form.name or '' }}" autocomplete="off"></label>
+        <label class="field">{{ _("Phone") }}
+          <input name="phone" class="input-phone" type="tel" maxlength="40" value="{{ contact_form.phone or '' }}" placeholder="+39 0131 000 000" autocomplete="off"></label>
+        <label class="field">{{ _("E-mail") }}
+          <input name="email" class="input-text" type="email" maxlength="254" value="{{ contact_form.email or '' }}" autocomplete="off"></label>
+        <label class="field">{{ _("When to reach them") }}
+          <input name="hours" class="input-phone" maxlength="60" value="{{ contact_form.hours or '' }}" placeholder="{{ _('office hours') }}"></label>
+      </div>
+      <span class="hint">{{ _("A phone number, an e-mail address, or both.") }}</span>
+      <div class="part-foot"><button class="primary" type="submit">{{ _("Add contact") }}</button></div>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+{% if tls %}{% include "_tls_box.html" with context %}{% endif %}
+
+<section id="domains" class="sec">
+  <div class="sec-head"><div><h2>{{ _("Your domains") }}</h2>
+    <p>{{ _("Scanners send made-up web addresses. Names under these domains count as your targets; any other name is shown as unverified. A change applies to requests received from then on.") }}</p></div></div>
+  <form method="post" action="/settings/site/domains">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="site" value="{{ site }}">
+    <input type="hidden" name="revision" value="{{ domains.revision }}">
+    <div class="sec-body">
+      {% if saved %}<p class="notice saved" role="status">{{ _("Saved. New requests are checked against these domains from now on.") }}</p>{% endif %}
+      {% if error %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+      {% if domains.origin == "config" %}
+      <ul class="plain-list data">{% for d in domains.value %}<li>{{ d }}</li>{% endfor %}</ul>
+      <p class="locked">{{ _("Set in the configuration file; change them there.") }}</p>
+      {% else %}
+      {% if covered %}<p class="notes-small">{% for d, parent in covered %}{% trans d=d, parent=parent %}{{ d }} is already covered by {{ parent }}.{% endtrans %} {% endfor %}</p>{% endif %}
+      {% if is_admin %}
+      <div class="form-rows">
+        <label class="label" for="site-domains">{{ _("Domains") }}</label>
+        <span class="control"><textarea name="domains" id="site-domains" rows="5" spellcheck="false" autocapitalize="none" class="data input-list" placeholder="example.com">{{ text }}</textarea>
+        <span class="hint">{{ _("One per line, subdomains included; no addresses, no wildcards, no top-level domain alone. At most 50.") }}</span></span>
+      </div>
+      {% elif domains.value %}
+      <ul class="plain-list data">{% for d in domains.value %}<li>{{ d }}</li>{% endfor %}</ul>
+      {% else %}
+      <p class="empty">{{ _("No domains yet.") }}</p>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% if is_admin and domains.origin != "config" %}<div class="sec-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>{% endif %}
+  </form>
+  {% if suggestions and domains.origin != "config" %}
+  <div class="sec-part">
+    <h3>{{ _("Names clients asked for in the last 7 days") }}</h3>
+    <p class="hint">{{ _("Clients choose these names, attackers included: add only the ones that are yours.") }}</p>
+    <ul class="list-rows">
+      {% for s in suggestions %}
+      <li class="list-row">
+        <span class="row-text"><span class="dev-addr">{{ s.name }}</span>
+          <span class="muted">{% trans n=s.count %}{{ n }} request{% pluralize %}{{ n }} requests{% endtrans %}</span></span>
+        {% if is_admin %}
+        <form method="post" action="/settings/site/domains/add" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="site" value="{{ site }}">
+          <input type="hidden" name="revision" value="{{ domains.revision }}">
+          <input type="hidden" name="domain" value="{{ s.name }}">
+          <button class="quiet" type="submit">{{ _("Add") }}</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</section>
+<section id="public-addresses" class="sec">
+  <div class="sec-head"><div><h2>{{ _("Your public addresses") }}</h2>
+    <p>{{ _("The addresses your internet provider gave the site, if they are fixed. seetact checks them against your indicator lists, and treats traffic from them as the site's own, not as an attack. With an address that changes, leave this empty or update it through the API.") }}</p></div></div>
+  <form method="post" action="/settings/site/public_addresses">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="site" value="{{ site }}">
+    <input type="hidden" name="revision" value="{{ public_addresses.revision }}">
+    <div class="sec-body">
+      {% if public_saved %}<p class="notice saved" role="status">{{ _("Saved. Events from these addresses are the site's own from now on.") }}</p>{% endif %}
+      {% if public_error %}<p class="notice error-text" role="alert">{{ public_error }}</p>{% endif %}
+      {% if public_addresses.origin == "config" %}
+      <ul class="plain-list data">{% for a in public_addresses.value %}<li>{{ a }}</li>{% endfor %}</ul>
+      <p class="locked">{{ _("Set in the configuration file; change them there.") }}</p>
+      {% elif is_admin %}
+      <div class="form-rows">
+        <label class="label" for="site-public">{{ _("Addresses") }}</label>
+        <span class="control"><textarea name="addresses" id="site-public" rows="3" spellcheck="false" autocapitalize="none" class="data input-list" placeholder="9.9.9.9">{{ public_text }}</textarea>
+        <span class="hint">{{ _("One per line: an address, or a block up to /24 (IPv6 /48). Only addresses routed on the internet; at most 16.") }}</span></span>
+      </div>
+      {% elif public_addresses.value %}
+      <ul class="plain-list data">{% for a in public_addresses.value %}<li>{{ a }}</li>{% endfor %}</ul>
+      {% else %}
+      <p class="empty">{{ _("No public addresses.") }}</p>
+      {% endif %}
+    </div>
+    {% if is_admin and public_addresses.origin != "config" %}<div class="sec-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>{% endif %}
+  </form>
+</section>
+<section id="ai-locations" class="sec">
+  <div class="sec-head"><div><h2>{{ _("Where AI may run") }}</h2>
+    <p>{{ _("Where the models that read this site's episodes may run inference. Triage, second opinion and investigation use the first model of their role that runs in an allowed place; with none, nothing is sent and the overview says so. A connection you added yourself counts where you declared it.") }}</p></div></div>
+  <form method="post" action="/settings/site/ai_locations">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="site" value="{{ site }}">
+    <input type="hidden" name="revision" value="{{ ai_locations.revision }}">
+    <div class="sec-body">
+      {% if ai_saved %}<p class="notice saved" role="status">{{ _("Saved. The next triage follows it.") }}</p>{% endif %}
+      {% if ai_error %}<p class="notice error-text" role="alert">{{ ai_error }}</p>{% endif %}
+      {% if ai_locations.origin == "config" or not is_admin %}
+      <p>{% if ai_locations.value %}{% trans places=ai_places %}Only in: {{ places }}.{% endtrans %}{% else %}{{ _("Anywhere a connection runs.") }}{% endif %}</p>
+      {% if ai_locations.origin == "config" %}<p class="locked">{{ _("Set in the configuration file; change it there.") }}</p>{% endif %}
+      {% else %}
+      {% if ai_choice == "other" %}<p>{% trans places=ai_places %}Now, set through the API: only in {{ places }}.{% endtrans %}</p>{% endif %}
+      <div class="form-rows">
+        <span class="label" id="ai-where">{{ _("AI inference may run") }}</span>
+        <span class="control" role="radiogroup" aria-labelledby="ai-where">
+          <label class="check-field"><input type="radio" name="choice" value="anywhere"{% if ai_choice == "anywhere" %} checked{% endif %}> {{ _("Anywhere a connection runs") }}</label>
+          <label class="check-field"><input type="radio" name="choice" value="europe"{% if ai_choice == "europe" %} checked{% endif %}> {{ _("In Europe (EU/EFTA) or on your network") }}</label>
+          <label class="check-field"><input type="radio" name="choice" value="local"{% if ai_choice == "local" %} checked{% endif %}> {{ _("Only on your network") }}</label>
+        </span>
+      </div>
+      {% endif %}
+    </div>
+    {% if is_admin and ai_locations.origin != "config" %}<div class="sec-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>{% endif %}
+  </form>
+</section>
+{% endblock %}

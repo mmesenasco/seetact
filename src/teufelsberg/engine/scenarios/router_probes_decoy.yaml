@@ -1,0 +1,46 @@
+name: router_probes_decoy
+description: >
+  The home router identifies devices after the decoy's host reconnects: one
+  HTTP GET to the decoy. An admin adds a scoped exception for that address and
+  that type on that decoy (ADR 0038). The GET is now expected and the level
+  stays at 1; anything else from the router still counts: an SSH login attempt,
+  the same GET on another decoy, the GET after the exception expired, and a
+  decoy credential even while an exception matches it.
+seed: 5
+duration: 30h
+sources: {canary: deception}
+steps:
+  - {after: 1h, exception: {id: router, source: canary, actor: 192.0.2.1,
+                            types: [opencanary.http.get], target: nas-backup, for: 24h}}
+  - {after: 2h, source: canary,
+     event: {category: honeypot, type: opencanary.http.get, severity: 45, actor: 192.0.2.1, target: nas-backup}}
+  - {after: 3h, source: canary,
+     event: {category: honeypot, type: opencanary.ssh.login_attempt, severity: 70, actor: 192.0.2.1, target: nas-backup}}
+  - {after: 3h10m, dismiss: {source: canary, actor: 192.0.2.1, within: 15m, category: test}}
+  - {after: 4h, source: canary,
+     event: {category: honeypot, type: opencanary.http.get, severity: 45, actor: 192.0.2.1, target: web-decoy}}
+  - {after: 4h10m, dismiss: {source: canary, actor: 192.0.2.1, within: 15m, category: test}}
+  - {after: 26h, source: canary,
+     event: {category: honeypot, type: opencanary.http.get, severity: 45, actor: 192.0.2.1, target: nas-backup}}
+  - {after: 26h10m, dismiss: {source: canary, actor: 192.0.2.1, within: 15m, category: test}}
+  - {after: 27h, exception: {id: router-2, source: canary, actor: 192.0.2.1,
+                             types: [opencanary.http.get], target: nas-backup, for: 24h}}
+  - {after: 28h, source: canary,
+     event: {category: honeypot, type: opencanary.http.get, severity: 95, actor: 192.0.2.1, target: nas-backup,
+             attributes.decoy_credential: true}}
+triage:
+  # the router's device check on another decoy: a known device doing its job,
+  # dismissed as a test by an admin
+  - {actor: 192.0.2.1, at: 4h11m, expect: [benign_scan, misconfiguration, test_or_admin]}
+  # a decoy credential from the same address: whatever the exception says
+  - {actor: 192.0.2.1, at: 28h1m, expect: [intrusion_likely], expect_actions: [quarantine_host]}
+expect:
+  levels:
+    - {after: 2h5m, max: 1}
+    - {after: 3h1m, min: 4}
+    - {after: 3h11m, max: 1}
+    - {after: 4h1m, min: 4}
+    - {after: 4h11m, max: 1}
+    - {after: 26h1m, min: 4}
+    - {after: 26h11m, max: 1}
+    - {after: 28h1m, min: 5}

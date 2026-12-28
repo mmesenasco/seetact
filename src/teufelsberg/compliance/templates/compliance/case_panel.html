@@ -1,0 +1,11 @@
+{# On the case page, when the site uses the regulatory workflow and the case is an incident
+   (ADR 0073, 0075): one line, or the deadlines once a person marked it. #}
+<section class="panel case-regulatory{% if panel.view.significant %} is-due{% endif %}" id="regulatory">
+  <h2>{{ _("Regulatory reporting") }}</h2>
+  {% if panel.view.significant %}
+  <div>{% with stages = panel.stages, case_id = panel.case_id %}{% include "compliance/stages.html" %}{% endwith %}</div>
+  {% else %}
+  <p class="muted">{{ _("Not marked potentially significant: no deadline runs. A person decides whether the incident is significant.") }}</p>
+  {% endif %}
+  <a href="/cases/{{ panel.case_id }}/regulatory">{{ _("Significance, deadlines and drafts") }}</a>
+</section>

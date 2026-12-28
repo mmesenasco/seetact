@@ -1,0 +1,45 @@
+{# The fields of a plugin's options: the creation form and the source page share them. #}
+{% macro option(f, v) %}
+{% set name = "opt_" ~ f.key %}
+{% set val = v[name] if name in v else (f.default if f.default is not none else "") %}
+{% if f.kind == "boolean" %}
+<div class="field">
+  <label class="check-field"><input type="checkbox" name="{{ name }}"{% if name in v or (not v and f.default) %} checked{% endif %}> {{ _(f.label) }}</label>
+  {% if f.help %}<span class="hint">{{ _(f.help) }}</span>{% endif %}
+</div>
+{% elif f.file %}
+<label class="field">{% if f.required %}{{ _(f.label) }}{% else %}{% trans label=_(f.label) %}{{ label }} (optional){% endtrans %}{% endif %}
+  {% if "certificate" in f.key or f.key.endswith("_pem") %}<textarea name="{{ name }}" rows="4" class="data input-list" autocomplete="off" spellcheck="false"></textarea>
+  {% else %}<input type="password" name="{{ name }}" class="input-text" autocomplete="new-password">{% endif %}
+  <span class="hint">{% if f.help %}{{ _(f.help) }} {% endif %}{{ _("Stored encrypted. It is never shown again: you can only replace it.") }}</span></label>
+{% elif f.choice_words %}
+<fieldset class="opt-group">
+  <legend>{{ _(f.label) }}</legend>
+  {% for c in f.choices %}{% set w = f.choice_words.get(c) %}
+  <label class="check-field"><input type="radio" name="{{ name }}" value="{{ c }}"{% if c | string == val | string %} checked{% endif %}> {{ _(w.label) if w else c }}
+    {% if w %}<span class="hint">{{ _(w.help) }}</span>{% endif %}</label>
+  {% endfor %}
+  {% if f.help %}<span class="hint">{{ _(f.help) }}</span>{% endif %}
+</fieldset>
+{% else %}
+<label class="field">{% if f.required or f.default is not none %}{{ _(f.label) }}{% else %}{% trans label=_(f.label) %}{{ label }} (optional){% endtrans %}{% endif %}
+  {% if f.choices %}
+  <select name="{{ name }}" class="input-choice">
+    {% if not f.required and f.default is none %}<option value="">{{ _("None") }}</option>{% endif %}
+    {% for c in f.choices %}<option value="{{ c }}"{% if c | string == val | string %} selected{% endif %}>{{ c }}</option>{% endfor %}
+  </select>
+  {% elif f.kind in ("integer", "number") %}
+  <span class="num-row"><input type="number" name="{{ name }}" class="input-num"{% if f.min is not none %} min="{{ f.min }}"{% endif %}{% if f.max is not none %} max="{{ f.max }}"{% endif %}{% if f.step %} step="{{ f.step }}"{% endif %}{% if f.required %} required{% endif %} value="{{ val }}">{% if f.unit_text %}<span class="unit">{{ f.unit_text }}</span>{% endif %}</span>
+  {% else %}
+  <input name="{{ name }}" class="{{ 'input-wide' if f.wide else 'input-text' }}"{% if f.required %} required{% endif %} value="{{ val }}" autocomplete="off" spellcheck="false">
+  {% endif %}
+  {% if f.help or f.default is not none %}<span class="hint">{% if f.help %}{{ _(f.help) }}{% endif %}{% if f.default is not none and not f.required and f.kind in ("integer", "number") %} {% if f.unit_text %}{% trans value=f.default, unit=f.unit_text %}Default: {{ value }} {{ unit }}.{% endtrans %}{% else %}{% trans value=f.default %}Default: {{ value }}.{% endtrans %}{% endif %}{% endif %}</span>{% endif %}
+</label>
+{% endif %}
+{% endmacro %}
+
+{% macro json_box(keys, v, needed) %}
+<label class="field">{% if needed %}{{ _("Mapping and other options (JSON)") }}{% else %}{{ _("Other options (JSON)") }}{% endif %}
+  <textarea name="options_json" rows="8" class="data input-list" placeholder="{}" spellcheck="false">{{ v.options_json or "" }}</textarea>
+  <span class="hint">{% trans keys=keys | join(", ") %}Sets {{ keys }}, which do not fit a single field. The integration guide has an example.{% endtrans %}</span></label>
+{% endmacro %}

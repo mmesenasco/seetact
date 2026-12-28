@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Sign in") }}, seetact{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1 class="sign-in-brand">{{ m.mark() }}<span>seetact</span></h1>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if not local_sign_in and sso_label %}
+  <p><a class="button" href="/login/oidc">{% trans label=sso_label %}Sign in with {{ label }}{% endtrans %}</a></p>
+  {% endif %}
+  {% if password_form %}
+  {% if not local_sign_in %}<p class="notes-small">{{ _("Emergency sign-in: only emergency accounts can sign in with a password, and each time is reported to the administrators.") }}</p>{% endif %}
+  <form method="post" action="/login" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ _("Login") }} <input name="login" required maxlength="100" autocomplete="username"></label>
+    <label>{{ _("Password") }} <input name="password" type="password" required maxlength="1024" autocomplete="current-password"></label>
+    <button type="submit">{{ _("Sign in") }}</button>
+  </form>
+  {% elif not local_sign_in %}
+  <p class="notes-small"><a href="/login?emergency=1">{{ _("Emergency sign-in") }}</a></p>
+  {% endif %}
+  {% if local_sign_in and sso_label %}
+  <p class="sso-or">{{ _("or") }}</p>
+  <p><a class="button" href="/login/oidc">{% trans label=sso_label %}Sign in with {{ label }}{% endtrans %}</a></p>
+  {% endif %}
+  {% if tls_fingerprint %}
+  <p class="notes-small">{{ _("This server uses a certificate it made itself, so the browser warns about it. Before you accept it, check that the browser shows this SHA-256 fingerprint:") }}</p>
+  <p class="data fingerprint">{{ tls_fingerprint }}</p>
+  {% endif %}
+</section>
+{% endblock %}

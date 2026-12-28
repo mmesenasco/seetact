@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Sources") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Sources") }}</h1>
+  <p class="muted">{{ _("The tools that report to seetact. A source that stops reporting lowers the confidence; it never makes the situation look calmer.") }}</p>
+</section>
+
+{% macro chip(href, label, n=none, current=false, extra="") -%}
+<a class="chip{{ extra }}{% if n == 0 %} chip-zero{% endif %}" href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ label }}{% if n is not none %} <span class="count">{{ n }}</span>{% endif %}</a>
+{%- endmacro %}
+
+<div class="list-bar">
+  <nav class="tool-filters" aria-label="{{ _('Show sources by state') }}">
+    {% if retired %}
+    {{ chip("/settings/sources", _("Back to current sources")) }}
+    {{ chip("/settings/sources?retired=true", _("Retired included"), total, true) }}
+    {% else %}
+    {{ chip("/settings/sources", _("All"), total, not show) }}
+    {{ chip("/settings/sources?show=attention", _("Needs attention"), counts.attention, show == "attention", " chip-warn" if counts.attention else "") }}
+    {{ chip("/settings/sources?show=waiting", _("Waiting for data"), counts.waiting, show == "waiting") }}
+    {{ chip("/settings/sources?show=paused", _("Paused"), counts.paused, show == "paused") }}
+    {{ chip("/settings/sources?retired=true", _("Show retired"), extra=" chip-quiet") }}
+    {% endif %}
+  </nav>
+  {% if is_admin %}<a class="button" href="/settings/sources/new">{{ _("Connect a tool") }}</a>{% endif %}
+</div>
+
+{% macro source_row(r) -%}
+<li><a class="src src-{{ r.status }}" href="/settings/sources/{{ r.name }}">
+  <span class="lamp lamp-{{ r.status }}" aria-hidden="true"></span>
+  <span class="src-text"><span class="src-name">{{ r.name }}</span>
+    <span class="muted">{{ r.title }}{% if r.addresses is not none %} · {% trans count=r.held, n=r.addresses %}{{ n }} address{% pluralize count %}{{ n }} addresses{% endtrans %}{% elif r.events_24h is not none %} · {% trans n=r.events_24h %}{{ n }} event in 24 h{% pluralize %}{{ n }} events in 24 h{% endtrans %}{% endif %}</span></span>
+  <span class="src-state">
+    <span class="src-line"><span class="src-status">{{ r.word }}</span>
+    {%- if r.status == "ok" and r.failing %} · <span class="error-text">{{ r.failing }}</span>
+    {%- elif r.status == "ok" %} · {{ r.life }}
+    {%- elif r.status == "pending" %} · {{ _("waiting for its first report") }}
+    {%- elif r.status == "stale" and r.ago %} · {% trans ago=r.ago, every=r.every %}for {{ ago }}, expected every {{ every }}{% endtrans %}
+    {%- elif r.status == "error" %} · {{ _("open it to see why") }}
+    {%- endif %}</span>
+    {% if r.status == "ok" and r.last_event %}<span class="src-line muted">{{ r.last_event }}</span>{% endif %}
+    {% if r.unknown_liveness and r.status not in ("disabled", "retired") %}<span class="src-line muted">{% if r.liveness_muted %}{{ _("liveness unknown, not warned") }}{% else %}{{ _("liveness unknown") }}{% endif %}</span>{% endif %}
+  </span>
+</a></li>
+{%- endmacro %}
+
+{% for site, groups in by_site %}
+{% if by_site | length > 1 or site != "default" %}<h2 class="src-site">{% trans site=site %}Site {{ site }}{% endtrans %}</h2>{% endif %}
+{% if groups.tools %}
+<section class="src-group">
+  <h2>{{ _("Tools that report to seetact") }}</h2>
+  <ul>{% for r in groups.tools %}{{ source_row(r) }}{% endfor %}</ul>
+  {% if groups.tools | selectattr("unknown_liveness") | rejectattr("status", "in", ["disabled", "retired"]) | list %}<p class="src-note">{{ _("Liveness unknown: the tool only sends events, so a quiet tool and a broken one look the same. A heartbeat tells them apart.") }}</p>{% endif %}
+  {% if no_tactics %}<p class="src-note">{{ _("None of the connected tools reports ATT&CK tactics, so the live display cannot show how far an attack got and shows the week's activity by hour instead. Endpoint and network tools such as Wazuh or Suricata report them.") }}</p>{% endif %}
+</section>
+{% endif %}
+{% if groups.feeds %}
+<section class="src-group">
+  <h2>{{ _("Threat intelligence and vulnerability feeds") }}</h2>
+  <ul>{% for r in groups.feeds %}{{ source_row(r) }}{% endfor %}</ul>
+</section>
+{% endif %}
+{% else %}
+<section class="panel">
+  {% if show == "attention" %}<p class="empty">{{ _("Every source is reporting.") }}</p>
+  {% elif show == "waiting" %}<p class="empty">{{ _("No source is waiting for its first data.") }}</p>
+  {% elif show == "paused" %}<p class="empty">{{ _("No source is paused.") }}</p>
+  {% else %}<p class="empty">{{ _("No sources yet. Connect a first tool to start.") }}</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% if check %}
+<div class="check check-{{ check.status }}" id="check" role="status" aria-live="polite"
+  {% if check.status == "waiting" %}hx-get="/settings/sources/{{ name }}/check" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  {% if check.status == "waiting" %}<span class="pulse" aria-hidden="true"></span>{% elif check.status == "received" %}<span class="ok-mark" aria-hidden="true">✓</span>{% else %}<span class="ko-mark" aria-hidden="true">!</span>{% endif %}
+  <span>{{ check.sentence }}{% if check.clock %} <span class="muted">{% trans at=check.clock, zone=zone_abbr() %}({{ at }} {{ zone }}){% endtrans %}</span>{% endif %}{% if check.note %}<br><span class="notes-small">{{ check.note }}</span>{% endif %}</span>
+</div>
+{% endif %}

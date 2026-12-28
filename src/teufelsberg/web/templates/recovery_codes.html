@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Recovery codes") }}, seetact{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ _("Your recovery codes") }}</h1>
+  <p>{{ _("If you lose your phone, sign in with one of these instead of a code from the app. Each works once. Keep them somewhere safe, apart from your phone: seetact shows them only now.") }}</p>
+  <ul class="recovery-codes data">{% for c in codes %}<li>{{ c }}</li>{% endfor %}</ul>
+  <p><a class="button" href="{{ next_url }}">{{ _("I have kept them") }}</a></p>
+</section>
+{% endblock %}

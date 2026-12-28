@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}{{ case.title }}, seetact{% endblock %}
+{% block crumb_tail %}{{ _("Case") }}{% endblock %}
+{% block content %}
+<header class="case-head">
+  <h1 class="page-title">{{ case.title }}</h1>
+  <div class="case-facts">
+    <span class="tag{% if case.state == 'draft' %} tag-open{% endif %}">{{ case.state_label }}</span>
+    {% if case.outcome_label %}<span class="tag">{{ case.outcome_label }}</span>{% endif %}
+    {% if multi_site %}<span>{% trans site=case.site %}Site {{ site }}{% endtrans %}</span>{% endif %}
+    <span>{% if case.origin == "level" %}{% trans at=case.created_at_text %}Opened by seetact when the level rose, {{ at }}{% endtrans %}{% elif case.created_by %}{% trans at=case.created_at_text, who=case.created_by %}Started by {{ who }}, {{ at }}{% endtrans %}{% else %}{% trans at=case.created_at_text %}Started {{ at }}{% endtrans %}{% endif %}</span>
+    {% if case.became_aware_at %}<span>{% trans at=case.became_aware_at_text %}Became aware {{ at }}{% endtrans %}</span>{% endif %}
+    <span>{% if case.manager %}{% trans who=case.manager %}Managed by {{ who }}{% endtrans %}{% else %}{{ _("Nobody manages it yet") }}{% endif %}</span>
+    {% if case.can_operate and case.state in ("draft", "open", "contained") %}
+    <form method="post" action="/cases/{{ case.id }}/manager" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="link-button" type="submit" name="manager" value="{% if me_manager %}nobody{% else %}me{% endif %}">{% if me_manager %}{{ _("Leave the case") }}{% else %}{{ _("Take the case") }}{% endif %}</button></form>
+    {% endif %}
+  </div>
+  {% if case.question %}<p>{{ case.question }}</p>{% endif %}
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% elif saved == "1" %}<p class="notice saved" role="status">{{ _("Report saved.") }}</p>{% endif %}
+</header>
+{% for p in panels or [] %}{% with panel = p.context %}{% include p.template %}{% endwith %}{% endfor %}
+
+<div class="case-grid">
+<div class="case-steps">
+{% if case.state in ("closed", "discarded") %}
+<section class="panel case-over">
+  <p>{% if case.state == "closed" %}{% trans what=case.outcome_label or _("Closed"), at=case.closed_at_text %}This case is over: {{ what }}, {{ at }}.{% endtrans %}{% else %}{% trans what=case.outcome_label or _("Discarded"), at=case.closed_at_text %}Not an incident: {{ what }}, {{ at }}.{% endtrans %}{% endif %}{% if case.reason %} {{ case.reason }}{% endif %}</p>
+  <div class="case-actions"><a href="/cases/{{ case.id }}/report">{{ _("The case report") }}</a>
+  {% if case.can_operate %}<form method="post" action="/cases/{{ case.id }}/state" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="quiet" type="submit" name="state" value="{% if case.state == 'closed' %}open{% else %}draft{% endif %}">{{ _("Open again") }}</button></form>{% endif %}</div>
+</section>
+{% endif %}
+{% for step in steps %}
+<details class="panel case-step{% if step.now %} case-step-now{% elif step.later %} case-step-later{% endif %}" name="case-step" id="{{ step.key }}"{% if step.open %} open{% endif %}>
+  <summary><h2><span class="case-step-n">{% trans n=step.n %}Step {{ n }}{% endtrans %}</span> {{ step.name }}<span class="case-step-q">: {{ step.question }}</span></h2>
+    {% if step.summary %}<span class="case-step-sum{% if step.attention %} count-warn{% endif %}{% if step.asks %} case-step-ask{% endif %}">{{ step.summary }}</span>{% endif %}</summary>
+  <div class="case-step-body">
+  {% if step.key == "assess" %}
+    <p class="muted">{{ _("seetact answered what it can from its own data. Open a line to see where the answer comes from.") }}</p>
+    {% for e in case.episodes %}
+    {% set part = "/episodes/" ~ e.first_event_id ~ "/assess?case=" ~ case.id %}
+    {% if not e.kept %}<p class="muted">{{ _("The events of this episode are no longer kept.") }}</p>
+    {% elif loop.first %}
+    <div class="case-episode">
+      {% if case.episodes | length > 1 %}<h3>{{ e.type }}{% if e.actor %} {% trans actor=e.actor %}from {{ actor }}{% endtrans %}{% endif %}</h3>{% endif %}
+      <div hx-get="{{ part }}" hx-trigger="{% if step.open %}load{% else %}toggle from:closest details once{% endif %}"><p class="muted" role="status">{{ _("Looking through what seetact holds…") }}</p></div>
+    </div>
+    {% else %}
+    <details class="case-episode"><summary>{{ e.type }}{% if e.actor %} {% trans actor=e.actor %}from {{ actor }}{% endtrans %}{% endif %}, {{ e.received_text }}</summary>
+      <div hx-get="{{ part }}" hx-trigger="toggle from:closest details once"><p class="muted" role="status">{{ _("Looking through what seetact holds…") }}</p></div>
+    </details>
+    {% endif %}
+    <div class="case-links">{% if e.kept %}<a href="/episodes/{{ e.first_event_id }}">{{ _("The episode's page") }}</a>{% endif %}
+    {% if case.can_operate and case.state in ("draft", "open", "contained") %}<form method="post" action="/cases/{{ case.id }}/episodes/{{ e.first_event_id }}/remove" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link-button" type="submit">{{ _("Take out of the case") }}</button></form>{% endif %}</div>
+    {% else %}
+    <p class="empty">{{ _("No episode yet. Add one from its page.") }}</p>
+    {% endfor %}
+    {% if case.assessed and case.assessed.episodes %}
+    <details class="case-kept"><summary>{% trans at=case.assessed_text %}What seetact knew when it was decided, {{ at }}{% endtrans %}</summary>
+      {% for ep in case.assessed.episodes %}<ul>{% for a in ep.answers %}<li>{{ a.question }}: {{ a.text }}</li>{% endfor %}</ul>{% endfor %}
+    </details>
+    {% endif %}
+    {% if case.can_operate and case.state in ("draft", "open", "contained") %}
+    <form method="post" action="/cases/{{ case.id }}/expected" class="case-ask"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <span><b>{{ _("Only you know:") }}</b> {{ _("did you expect this activity, for example a test of yours?") }}</span>
+      <span class="case-answers" role="group" aria-label="{{ _('Did you expect this activity?') }}">{% for value, label in case.expected_choices %}<button class="quiet" type="submit" name="expected" value="{{ value }}" aria-pressed="{{ 'true' if case.expected == value else 'false' }}">{{ label }}</button>{% endfor %}</span>
+    </form>
+    {% endif %}
+    {% if case.can_operate and case.state == "draft" %}
+    <form method="post" action="/cases/{{ case.id }}/state" class="case-decide"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h3>{{ _("Your decision") }}</h3>
+      <p class="muted">{{ _("If it is not an incident, say how it ended. If it is, the time you say so is recorded as when the organisation became aware.") }}</p>
+      <fieldset class="outcomes"><legend class="visually-hidden">{{ _("How it ended") }}</legend>
+        {% for value, label, help in case.outcomes["discarded"] %}<label class="outcome-choice"><input type="radio" name="outcome" value="{{ value }}" required><span><b>{{ label }}</b><span class="hint">{{ help }}</span></span></label>{% endfor %}
+      </fieldset>
+      <label class="field">{{ _("In your words (optional)") }}<input class="input-text" name="reason" maxlength="500" autocomplete="off"></label>
+      <div class="part-foot"><button class="quiet" type="submit" name="state" value="open" formnovalidate>{{ _("It is an incident") }}</button><button class="primary" type="submit" name="state" value="discarded">{{ _("End the case") }}</button></div>
+    </form>
+    {% endif %}
+  {% elif step.key == "contain" %}
+    {% include "_case_proposals.html" %}
+    {% if case.can_operate and case.state in ("draft", "open", "contained") %}
+    <details class="case-kept"><summary>{{ _("I fixed something else") }}</summary>
+  <form method="post" action="/cases/{{ case.id }}/fix" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="opt-row">
+      <label class="field">{{ _("What was fixed") }}
+        <select name="kind" class="input-choice">{% for k, label in case.fix_kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+      <label class="field">{{ _("Look again after") }}
+        <select name="window_hours" class="input-choice">
+          <option value="1">{{ _("1 hour") }}</option><option value="4">{{ _("4 hours") }}</option>
+          <option value="24" selected>{{ _("1 day") }}</option><option value="168">{{ _("7 days") }}</option>
+        </select></label>
+    </div>
+    <label class="field">{{ _("What you did (optional, kept as a note, never sent to an AI model)") }}
+      <input name="note" class="input-text" maxlength="4000" autocomplete="off"></label>
+    <div><button class="quiet" type="submit">{{ _("Declare the fix") }}</button></div>
+  </form>
+    </details>
+    {% endif %}
+    {% if case.can_operate and case.state == "open" %}
+    <form method="post" action="/cases/{{ case.id }}/state" class="part-foot"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="state" value="contained">
+      <button class="quiet" type="submit" name="nothing_to_contain" value="yes">{{ _("Nothing to contain") }}</button><button class="primary" type="submit">{{ _("Mark contained") }}</button></form>
+    {% elif case.can_operate and case.state == "contained" %}
+    <form method="post" action="/cases/{{ case.id }}/state" class="part-foot"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="quiet" type="submit" name="state" value="open">{{ _("Not contained after all") }}</button></form>
+    {% elif case.state == "draft" %}<p class="muted">{{ _("First say in Assess whether it is an incident. A proposed action can be decided on before that.") }}</p>{% endif %}
+  {% elif step.key == "verify" %}
+    <p class="muted">{{ _("seetact reads the events that came after: the target and its neighbours, the rules that fire again, and whether every source was alive. No longer seen only counts when the sources were alive; it never closes the case on its own.") }}</p>
+  {% if case.can_close %}<p class="notice saved" role="status">{{ _("The last verification no longer sees the activity: the case can be closed when you agree.") }}</p>{% endif %}
+  {% if case.verifications %}
+  <ul>
+    {% for v in case.verifications %}
+    <li class="src">
+      <span class="lamp {% if v.verdict == 'fixed' %}lamp-ok{% elif v.verdict == 'still_present' %}lamp-error{% else %}lamp-pending{% endif %}"></span>
+      <span class="src-text">
+        <span class="src-name">{{ v.kind_label }}{% if v.fix_label %}: {{ v.fix_label }}{% endif %}</span>
+        {% if v.state == "pending" %}<span class="muted">{% trans at=v.due_text %}seetact looks at {{ at }}.{% endtrans %}</span>
+        {% else %}<span>{% trans what=v.verdict_label, at=v.done_text %}{{ what }}, at {{ at }}{% endtrans %}</span>
+        {% for line in v.lines %}<span class="muted">{{ line }}</span>{% endfor %}
+        {% if v.verdict_by == "model" %}<span class="muted">{{ _("An AI model doubted that it was fixed: it cannot be confirmed.") }}</span>{% endif %}
+        {% if v.summary %}<span class="ai-text"><span class="tag ai-tag">{{ _("AI") }}</span> {{ v.summary }}</span>{% endif %}{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("Nothing to verify yet.") }}</p>
+  {% endif %}
+    {% if case.can_operate and case.state in ("draft", "open", "contained") %}
+    <form method="post" action="/cases/{{ case.id }}/look" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>{{ _("Look again after") }} <select name="window_hours" class="input-choice"><option value="1">{{ _("1 hour") }}</option><option value="4" selected>{{ _("4 hours") }}</option><option value="24">{{ _("1 day") }}</option><option value="168">{{ _("7 days") }}</option></select></label>
+      <button class="quiet" type="submit">{{ _("Look again") }}</button></form>
+    {% endif %}
+    {% if case.can_operate and case.state == "contained" %}<p class="part-foot"><a class="button{% if not case.can_close %} secondary{% endif %}" href="/cases/{{ case.id }}?step=close#close">{% if case.can_close %}{{ _("Go on to close") }}{% else %}{{ _("Close without waiting") }}{% endif %}</a></p>{% endif %}
+  {% else %}
+    {% if case.can_operate and case.state in ("open", "contained") %}
+    <form method="post" action="/cases/{{ case.id }}/state" class="case-decide"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="state" value="closed">
+      <fieldset class="outcomes"><legend class="visually-hidden">{{ _("How it ended") }}</legend>
+        {% for value, label, help in case.outcomes["closed"] %}<label class="outcome-choice"><input type="radio" name="outcome" value="{{ value }}" required><span><b>{{ label }}</b><span class="hint">{{ help }}</span></span></label>{% endfor %}
+      </fieldset>
+      <label class="field">{{ _("In your words (optional)") }}<input class="input-text" name="reason" maxlength="500" autocomplete="off"></label>
+      <h3>{{ _("Report") }}</h3>
+      <p class="muted">{{ _("Recommended for a resolved incident, optional for the rest. seetact adds the timeline and the facts.") }} <a href="/cases/{{ case.id }}/report">{{ _("Read it with its facts") }}</a></p>
+      {% if report.state == "final" %}
+      <p class="notice">{{ _("The report is already final. Reopen it from its page to change it.") }}</p>
+      {% else %}
+      <input type="hidden" name="back" value="case">
+      {% include "_case_report_status.html" %}
+      {% include "_case_report_sections.html" %}
+      <div class="case-links">
+        <button class="quiet" type="submit" formaction="/cases/{{ case.id }}/report" formnovalidate>{{ _("Save the report") }}</button>
+        {% if report.ai.configured and not report.ai.running %}<button class="quiet" type="submit" formaction="/cases/{{ case.id }}/report/draft" formnovalidate>{{ _("Draft the empty sections with AI") }}</button>
+        <span class="hint">{{ _("From the facts, with addresses and names replaced. It never reads the notes, the title or the question.") }}</span>{% endif %}
+      </div>
+      {% endif %}
+      <div class="part-foot"><span class="muted">{{ _("Closing makes a written report final. Read what a model wrote first.") }}</span><button class="primary" type="submit">{{ _("Close the case") }}</button></div>
+    </form>
+    {% elif case.state in ("closed", "discarded") %}
+    <p>{% if report.state == "final" %}{{ _("The report is final: its facts are kept as they were.") }}{% elif report.written %}{{ _("The report is still a draft: read it, then make it final from its page.") }}{% else %}{{ _("Nobody wrote a report.") }}{% endif %} <a href="/cases/{{ case.id }}/report">{{ _("The case report") }}</a></p>
+    {% elif case.state == "draft" %}<p class="muted">{{ _("First say in Assess whether it is an incident. If it is not, the case ends there.") }}</p>
+    {% else %}<p><a href="/cases/{{ case.id }}/report">{{ _("The case report") }}</a></p>{% endif %}
+  {% endif %}
+  </div>
+</details>
+{% endfor %}
+</div>
+
+<aside class="case-side">
+<section class="panel" id="notes">
+  <h2>{{ _("Notes and history") }}</h2>
+  {% if case.can_operate %}
+  <form method="post" action="/cases/{{ case.id }}/notes"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">{{ _("Add a note") }}<textarea name="text" rows="3" maxlength="4000" required class="input-list"></textarea></label>
+    <p class="hint">{{ _("A note cannot be edited later, and is never sent to an AI model.") }}</p>
+    <div class="part-foot"><button class="quiet" type="submit">{{ _("Add note") }}</button></div>
+  </form>
+  {% endif %}
+  <ol class="case-history">
+    {% for h in history %}<li{% if h.note %} class="is-note"{% endif %}><span class="note-text">{{ h.text }}</span><span class="muted">{{ h.who }}</span></li>{% endfor %}
+  </ol>
+</section>
+<section class="panel" id="work">
+  <h2>{{ _("Who is working") }}</h2>
+  <p class="muted">{{ _("AI roles seetact's rules started on this case, never a model's choice. Their answers are in the steps. Nothing they say changes the level.") }}</p>
+  {% if held %}<p class="notice">{{ held }}</p>{% endif %}
+  {% if tasks %}
+  <ul>
+    {% for t in tasks %}
+    <li class="rule">
+      <span class="rule-text">
+        <span><a href="/episodes/{{ t.episode }}">{{ t.kind_label }}</a></span>
+        <span class="dev-tags">
+          <span class="tag{% if t.state in ('failed', 'skipped') %} tag-open{% endif %}">{{ t.state_label }}</span>
+          {% if t.reason == "case_ended" %}<span class="tag">{{ _("the case ended") }}</span>{% elif t.reason %}<span class="tag"><code>{{ t.reason }}</code></span>{% endif %}
+          {% if t.hypothesis %}<span class="tag ai-tag"><code>{{ t.hypothesis }}</code></span>{% endif %}
+          {% if t.model %}<span class="tag">{% trans model=t.model, conn=t.connection %}{{ model }} via {{ conn }}{% endtrans %}</span>{% endif %}
+          {% if t.location %}<span class="tag">{% trans where=t.location %}inference: {{ where }}{% endtrans %}</span>{% endif %}
+          {% if t.seconds is not none %}<span class="tag">{% trans s=t.seconds|round|int %}{{ s }} s{% endtrans %}</span>{% endif %}
+          {% if t.tokens %}<span class="tag">{% trans n=t.tokens %}{{ n }} tokens{% endtrans %}</span>{% endif %}
+          {% if t.checks %}<span class="tag">{% trans count=t.checks %}{{ count }} check{% pluralize %}{{ count }} checks{% endtrans %}</span>{% endif %}
+        </span>
+      </span>
+      <span class="src-state">{{ t.created_text }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif not held %}
+  <p class="empty">{{ _("seetact has started no AI role on its own here. What a person asked for is in Assess.") }}</p>
+  {% endif %}
+</section>
+</aside>
+</div>
+{% endblock %}

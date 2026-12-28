@@ -1,0 +1,43 @@
+schema_version: 1
+id: corr.ioc_seen_internally
+title: An internal host reached an address an indicator feed lists
+description: >
+  Risk becomes Evidence (ADR 0022, ADR 0040): one of the site's hosts reached an
+  address that one of your indicator feeds lists, as an IDS, firewall, endpoint or
+  identity source reported it. The match is made when the event arrives, or later by
+  the feed when it lists an address that was already seen in the last 7 days
+  (ioc.seen_before_listing). Inbound activity from a listed address is marked but is
+  not this finding: listed scanners knock on every firewall. A list of C2 servers
+  raises the level through the C2 trigger instead. Grouped by the internal host.
+severity: 75
+attack_tactic: command-and-control
+detections:
+  reached:
+    selection:
+      source_class: [ids, endpoint, firewall, edge-detection, identity, ioc-feed]
+      attributes.ioc_match: true
+      attributes.ioc_on: peer
+    condition: selection
+correlation:
+  type: event_count
+  rules: [reached]
+  group-by: [asset]
+  timespan: 24h
+  condition: {gte: 1}
+tests:
+  - name: a firewall detection of an internal host reaching a listed address
+    expect: fire
+    events:
+      - {after: 0s, source_class: firewall, category: network, actor: 192.0.2.33, actor_internal: true, peer: 198.51.100.66, attributes.ioc_match: true, attributes.ioc_on: peer}
+  - name: the feed finds an earlier sighting
+    expect: fire
+    events:
+      - {after: 0s, source_class: ioc-feed, category: network, actor: 198.51.100.66, target: 192.0.2.33, attributes.ioc_match: true, attributes.ioc_on: peer}
+  - name: a listed address knocking from outside
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: firewall, category: network, actor: 203.0.113.9, attributes.ioc_match: true, attributes.ioc_on: actor}
+  - name: nothing listed
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: firewall, category: network, actor: 192.0.2.33, actor_internal: true, peer: 198.51.100.67}

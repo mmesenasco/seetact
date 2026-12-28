@@ -1,0 +1,25 @@
+name: ban_then_quiet
+description: >
+  An SSH brute force from one address, banned at the edge once its burst is seen;
+  nothing more comes from the address or its network, and every source keeps
+  reporting. The look an hour after the ban finds it fixed (ADR 0071, point 5).
+seed: 31
+duration: 12h
+sources: {fw: firewall, edge: edge-detection}
+background:
+  - {source: edge, every: 30m, jitter: 0.5,
+     event: {category: network, type: http.scan, severity: 30, attributes.outcome: blocked,
+             actor: "random:external", target: web}}
+steps:
+  - {after: 3h, source: fw, repeat: 25, every: 8s,
+     event: {category: authentication, type: ssh.login, attributes.outcome: failure, severity: 40,
+             actor: 198.51.100.20, target: ssh}}
+  - {after: 3h4m, source: edge,
+     event: {category: network, type: ssh.bruteforce, attributes.outcome: blocked, severity: 50,
+             actor: 198.51.100.20, target: ssh}}
+# the burst itself is labelled in rotation_after_ban; this scenario is the look after it
+triage: []
+verify:
+  - {actor: 198.51.100.20, action_at: 3h5m, check_at: 4h5m, expect: fixed}
+expect:
+  correlations: [corr.authentication_failure_burst]

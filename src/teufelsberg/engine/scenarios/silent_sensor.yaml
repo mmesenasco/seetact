@@ -1,0 +1,21 @@
+name: silent_sensor
+description: >
+  The canary stops reporting: confidence degrades and the level rises to 2, a
+  silent sensor never reads as calm. It reports again: confidence returns, and
+  the level comes down only after the 48 h dwell.
+seed: 4
+duration: 5d
+tick: 5m
+sources: {canary: deception, edge: edge-detection}
+steps:
+  - {after: 6h, freshness: {source: canary, status: stale}}
+  - {after: 30h, freshness: {source: canary, status: ok}}
+# no event at all: a silent sensor, nothing to triage
+triage: []
+expect:
+  levels:
+    - {after: 5h, max: 1}
+    - {after: 6h5m, min: 2}
+    - {after: 60h, min: 2}
+    - {after: 80h, max: 1}
+  final_confidence: ok

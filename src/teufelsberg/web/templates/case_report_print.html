@@ -1,0 +1,40 @@
+{% import "macros.html" as m with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="{{ static('favicon.svg') }}">
+  <title>{% trans title=report.case.title %}Report: {{ title }}, seetact{% endtrans %}</title>
+  <link rel="stylesheet" href="{{ static('report.css') }}">
+  <script src="{{ static('report.js') }}" defer></script>
+</head>
+<body class="report has-personal no-level">
+{% set mark_text = _("Contains personal data: addresses, accounts and people's words. Keep this report as you keep the case.") %}
+<div class="personal-mark screen-only" role="note">{{ mark_text }}</div>
+<nav class="controls" aria-label="{{ _('Report') }}">
+  <a class="back" href="/cases/{{ report.case_id }}/report">{{ _("Back to seetact") }}</a>
+  <button type="button" class="print" data-print>{{ _("Print or save as PDF") }}</button>
+</nav>
+<table class="frame"><thead class="print-only"><tr><td><div class="personal-mark">{{ mark_text }}</div></td></tr></thead><tbody><tr><td>
+<article class="sheet">
+<header class="masthead">
+  <div class="who">
+    {% include "report_brand.html" %}
+    <h1>{{ report.case.title }}</h1>
+    <p class="period-line">{% if report.state == "final" %}{% trans state=report.state_label, site=report.case.site, at=report.finalised_text %}Case report, final ({{ at }}). Case {{ state }}, site {{ site }}.{% endtrans %}{% else %}{% trans state=report.state_label, site=report.case.site %}Case report, draft. Case {{ state }}, site {{ site }}.{% endtrans %}{% endif %}</p>
+    {% if brand %}<p class="prepared">{{ m.mark() }}{{ _("Prepared with seetact") }}</p>{% endif %}
+  </div>
+</header>
+{% if report.case.question %}<p class="headline">{{ report.case.question }}</p>{% endif %}
+{% for s in report.sections_view %}
+<section class="block">
+  <h2>{{ s.title }}{% if s.ai %} <span class="tag ai-tag">{{ _("AI-generated, may be wrong") }}</span>{% endif %}</h2>
+  {% if s.text %}<p class="prewrap">{{ s.text }}</p>{% else %}<p class="muted">{{ _("Not written.") }}</p>{% endif %}
+</section>
+{% endfor %}
+{% include "case_report_facts.html" %}
+</article>
+</td></tr></tbody></table>
+</body>
+</html>

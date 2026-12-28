@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% set mode_in_page = true %}
+{% block title %}{{ _("Live") }}, seetact{% endblock %}
+{% block head %}{% if not pairing %}<link rel="stylesheet" href="{{ static('display.css') }}">
+<script src="{{ static('display-feed.js') }}" defer></script>
+<script src="{{ static('display.js') }}" defer></script>{% endif %}{% endblock %}
+{% block main_class %}{{ "display" if pairing else "live-main" }}{% endblock %}
+{% block content %}
+{% if pairing %}
+<header class="display-head">
+  <span class="brand">{{ m.mark() }}seetact</span>
+</header>
+<section class="panel pairing" hx-post="/display/pair" hx-trigger="load" hx-swap="innerHTML">
+  <h1 class="page-title">{{ _("Pair this screen") }}</h1>
+  <p class="muted">{{ _("Asking for a pairing code…") }}</p>
+</section>
+{% else %}
+<script type="application/json" id="i18n">{{ texts | tojson }}</script>
+<div id="live" class="live" data-site="{{ state.site }}" data-signed-in="{{ 'yes' if signed_in else 'no' }}" data-timezone="{{ state.timezone }}" data-map="{{ static('world.svg') }}" data-picture="{{ picture }}">
+  <header class="live-head">
+    {% if signed_in %}<a class="leave" href="/" aria-label="{{ _('Back to seetact') }}" title="{{ _('Back to seetact') }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>{% endif %}
+    <span class="live-brand">{{ m.mark() }}{{ _("seetact live") }}</span>
+    <span class="live-site" title="{{ state.label }}">{% trans label=state.label %}<span id="site-label">{{ label }}</span>, last 24 hours{% endtrans %}</span>
+    <dl class="kpis">
+      <div id="q-inside" class="q-inside"><dt>{{ _("has anyone got in?") }}{{ m.info("inside") }}</dt><dd><span id="kpi-inside">–</span> <small id="kpi-inside-note" class="kpi-sub" hidden></small></dd></div>
+      <div id="q-look"><dt>{{ _("to look at") }}{{ m.info("to-look-at") }}</dt><dd id="kpi-look">–</dd></div>
+      <div class="q-knocks"><dt>{{ _("addresses knocking") }}{{ m.info("knocking") }}</dt><dd id="kpi-knocking">–</dd></div>
+    </dl>
+    <span id="level" class="live-level"><span class="dot"></span><b id="level-text">{% if state.level %}{% trans level=state.level %}Level {{ level }}{% endtrans %}{% else %}{{ _("No level") }}{% endif %}</b> <span id="conf-text">{% trans confidence=state.confidence %}confidence {{ confidence }}{% endtrans %}</span><svg id="spark" class="spark" viewBox="0 0 120 28" aria-hidden="true"></svg></span>
+    <span class="clock"><span id="clock">--:--</span> <small id="clock-zone">{{ state.timezone }}</small><span id="clock-utc" class="clock-utc"{% if state.timezone == "UTC" %} hidden{% endif %}>{% trans %}<span id="utc">--:--</span> UTC{% endtrans %}</span></span>
+    <p id="stale" class="stale" role="alert" hidden></p>
+    <p id="seetact-open" class="self-note" role="status" hidden></p>
+  </header>
+
+  <div class="map-layer">
+    {% if picture == "polar" %}
+    <div id="map" class="map" role="img" aria-label="{% trans site=state.site %}Polar picture of the countries that acted against site {{ site }} in the last 24 hours, by their direction and distance from the site{% endtrans %}" data-viewbox="{{ map_viewbox }}"></div>
+    {% else %}
+    <div id="map" class="map" role="img" aria-label="{% trans site=state.site %}World map of the addresses that acted against site {{ site }} in the last 24 hours, with the countries around it enlarged{% endtrans %}" data-viewbox="{{ map_viewbox }}"></div>
+    {% endif %}
+  </div>
+
+  <div class="live-left">
+    <section class="tile map-card">
+      {% if picture == "polar" %}
+      <div class="tile-head"><h2>{{ _("Where attacks come from") }}{{ m.info("geolocation") }}</h2><span class="muted">{{ _("your site at the centre, north up; rings at 2,000 and 6,000 km") }}</span></div>
+      {% else %}
+      <div class="tile-head"><h2>{{ _("Threat map") }}{{ m.info("geolocation") }}</h2><span class="muted">{{ _("the 12 most active countries are marked") }}</span></div>
+      {% endif %}
+      <p id="map-note" class="map-note" hidden></p>
+      <div class="legend">
+        <span class="lg-lists"><i class="lg-listed"></i>{{ _("listed") }}</span>
+        <span class="lg-lists"><i class="lg-unlisted"></i>{{ _("not listed") }}</span>
+        <span class="lg-nolists" hidden><i class="lg-suspect"></i>{{ _("hostile, no indicator list to confirm") }}</span>
+        <span><i class="lg-open"><svg viewBox="0 0 12 11" aria-hidden="true"><path d="M6 1 L11 10 L1 10 Z"/></svg></i>{{ _("to look at") }}</span>
+        <span><i class="lg-out"></i>{{ _("to a command server") }}{{ m.info("c2") }}</span>
+        <span><i class="lg-site"></i><span id="site-legend">{{ _("your site") }}</span>{{ m.info("kev") }}</span>
+      </div>
+    </section>
+    <div id="map-focus" class="map-focus" aria-hidden="true"></div>
+    <div class="live-lower">
+      <section class="tile tactics-tile">
+        <h2 id="tactics-head">{{ _("Kill chain, last 24 hours") }}{{ m.info("kill-chain") }}</h2>
+        <h2 id="rhythm-head" hidden>{{ _("Activity by hour, 7 days") }} <span id="rhythm-unwatched" class="unwatched">{{ _("kill chain not watched") }}{{ m.info("attack-rhythm") }}</span></h2>
+        <ol id="tactics" class="tactics"></ol>
+        <svg id="rhythm" class="rhythm" role="img" aria-label="{{ _('Hostile events per hour over the last seven days') }}" hidden></svg>
+        <div id="rhythm-scale" class="rhythm-scale" hidden></div>
+        <p id="tactics-note" class="note">{{ _("ATT&CK tactics reported by your tools.") }}</p>
+      </section>
+      <section class="tile timeline-tile">
+        <h2>{{ _("Events and level, 24 hours") }}</h2>
+        <svg id="timeline" class="timeline" viewBox="0 0 560 150" role="img" aria-label="{{ _('Hostile events per hour, and below them the alert level, over the last 24 hours') }}"></svg>
+        <p id="new-sources" class="note" hidden></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="live-side">
+    <section class="tile feed-tile">
+      <div class="tile-head"><h2>{{ _("Live feed") }}</h2><span id="feed-state" class="teal"></span></div>
+      <ol id="feed" class="feed"></ol>
+    </section>
+    <section class="tile targets-tile">
+      <h2>{{ _("Most targeted") }}</h2>
+      <ol id="targets" class="targets"></ol>
+      <ul id="ports" class="ports"></ul>
+      <h3 class="orgs-head">{{ _("Most active organisations") }}</h3>
+      <ol id="organisations" class="targets organisations"></ol>
+      <p id="organisations-note" class="muted orgs-note"></p>
+    </section>
+  </div>
+
+  <footer class="live-foot">
+    <span>{{ _("Sources:") }}</span>
+    <ul id="sources" class="sources"></ul>
+    {# credits first and the long sentences on hover: at 1920 pixels the observe-only
+       sentence pushed the DB-IP credit, which its licence requires, out of view #}
+    <span class="who" title="{% if state.name %}{% trans name=state.name %}Display {{ name }}, read-only, stays signed in until revoked in Settings.{% endtrans %} {% endif %}{{ mode_line|trim }}"><a href="https://db-ip.com">{{ _("IP geolocation by DB-IP") }}</a> · {{ _("map: Natural Earth") }} · {% if acting %}{% if commit %}{% trans version=version, commit=commit %}Acts only as approved, v{{ version }} ({{ commit }}){% endtrans %}{% else %}{% trans version=version %}Acts only as approved, v{{ version }}{% endtrans %}{% endif %}{% elif commit %}{% trans version=version, commit=commit %}Observe-only, v{{ version }} ({{ commit }}){% endtrans %}{% else %}{% trans version=version %}Observe-only, v{{ version }}{% endtrans %}{% endif %}</span>
+  </footer>
+</div>
+{% endif %}
+{% endblock %}

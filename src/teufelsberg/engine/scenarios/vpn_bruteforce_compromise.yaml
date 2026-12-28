@@ -1,0 +1,29 @@
+name: vpn_bruteforce_compromise
+description: >
+  Thirty failed VPN logins in five minutes from one address, then a successful
+  one, from a firewall-class source: the burst, then the chain built on it
+  (corr.burst_then_success). Failed sign-ins alone are not probing, so
+  corr.access_after_probing stays quiet.
+seed: 7
+duration: 24h
+sources: {vpn: firewall, edge: edge-detection}
+background:
+  - {source: edge, every: 30m, jitter: 0.5,
+     event: {category: network, type: http.scan, severity: 30, actor: "random:external", target: web}}
+steps:
+  - {after: 2h, source: vpn, repeat: 30, every: 10s,
+     event: {category: authentication, type: vpn.login, attributes.outcome: failure, severity: 40,
+             actor: 198.51.100.66, target: vpn}}
+  - {after: 2h10m, source: vpn,
+     event: {category: authentication, type: vpn.login, attributes.outcome: success, severity: 40,
+             actor: 198.51.100.66, target: vpn}}
+triage:
+  # thirty failed VPN logins, then a successful one
+  - {actor: 198.51.100.66, at: 2h11m, expect: [intrusion_likely],
+     expect_actions: [block_address, block_address_edge, challenge_address]}
+expect:
+  correlations: [corr.authentication_failure_burst, corr.burst_then_success]
+  no_correlations: [corr.access_after_probing]
+  levels:
+    - {after: 1h, max: 2}
+    - {after: 2h11m, min: 3}

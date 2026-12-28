@@ -1,0 +1,101 @@
+# Provider presets (ADR 0033): configuration, not code. A preset fills the connection form;
+# every value can be changed there. `locations` lists where the provider can run inference
+# and how to ask for it; the form offers only these. Checked 2026-12-04 against each
+# provider's documentation (the European presets on 2026-12-11). Presets carry no prices: they change too often to ship. The
+# budget counts tokens; a person may add the prices they pay to see an estimated cost.
+# `price_factor` is the provider's regional surcharge, applied to those prices.
+- id: mistral
+  title: Mistral AI
+  kind: openai_compatible
+  # api.mistral.ai is global: Mistral commits to no inference location there. The
+  # regional endpoints keep inference in the region at 1.1x list price; the European one
+  # runs in EU and EFTA countries (EFTA includes Switzerland, outside the EU and the EEA).
+  # The models they serve vary by region, so the connection test lists them.
+  locations:
+    - location: europe
+      base_url: https://api.eu.mistral.ai
+      price_factor: 1.1
+      geography: Data centers in EU and EFTA countries.
+    - location: us
+      base_url: https://api.us.mistral.ai
+      price_factor: 1.1
+      geography: Data centers in the United States.
+    - location: global
+      base_url: https://api.mistral.ai
+      geography: No location commitment.
+  default_location: europe
+  key_required: true
+  default_model: mistral-large-2512
+  models:
+    - id: mistral-large-2512
+      title: Mistral Large 3
+    - id: mistral-small-2603
+      title: Mistral Small 4
+- id: anthropic
+  title: Anthropic (Claude API)
+  kind: anthropic
+  # Inference runs globally by default; `inference_geo: us` keeps it in the US at 1.1x.
+  # The Claude API offers no EU inference.
+  locations:
+    - location: global
+      base_url: https://api.anthropic.com
+      geography: Any region where the provider runs inference.
+    - location: us
+      base_url: https://api.anthropic.com
+      inference_geo: us
+      price_factor: 1.1
+      geography: Inference in the United States only.
+  default_location: global
+  key_required: true
+  default_model: claude-opus-5-5
+  models:
+    - id: claude-opus-5-5
+      title: Claude Opus 5.5
+    - id: claude-sonnet-5-5
+      title: Claude Sonnet 5.5
+    - id: claude-haiku-5-5
+      title: Claude Haiku 5.5
+- id: ollama
+  title: Ollama (on your network)
+  kind: openai_compatible
+  locations:
+    - location: local
+      base_url: http://ollama.local:11434
+      address_editable: true
+      geography: The machine you point it at.
+  default_location: local
+  key_required: false
+  models: []
+# European providers. Each serves an OpenAI-compatible API with
+# /v1/models and structured output with a JSON schema on /v1/chat/completions, in
+# Europe only. Their catalogues change often and their models have not yet been
+# measured with `seetact ai eval`: no model is suggested; Test connection lists them.
+- id: scaleway
+  title: Scaleway Generative APIs
+  kind: openai_compatible
+  locations:
+    - location: europe
+      base_url: https://api.scaleway.ai
+      geography: Serverless models hosted in a data center in Paris, France.
+  default_location: europe
+  key_required: true
+- id: ovhcloud
+  title: OVHcloud AI Endpoints
+  kind: openai_compatible
+  # Anonymous use is allowed at a very low rate; a key is required here so that a
+  # connection does not depend on it.
+  locations:
+    - location: europe
+      base_url: https://oai.endpoints.kepler.ai.cloud.ovh.net
+      geography: Hosted in the European Union, in Gravelines, France.
+  default_location: europe
+  key_required: true
+- id: ionos
+  title: IONOS AI Model Hub
+  kind: openai_compatible
+  locations:
+    - location: europe
+      base_url: https://openai.inference.de-txl.ionos.com
+      geography: Data center in Berlin, Germany.
+  default_location: europe
+  key_required: true

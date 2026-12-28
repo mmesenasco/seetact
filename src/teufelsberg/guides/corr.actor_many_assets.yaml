@@ -1,0 +1,20 @@
+id: guide.actor_many_assets
+applies_to:
+  rule: corr.actor_many_assets
+title: One address touched many of your devices within an hour
+summary: Something is looking around your network, device by device. It can be an inventory or backup tool, a misconfigured device, or someone mapping the network.
+first:
+- Open the event and note the address and the devices it touched.
+- Check in the inventory whether the address is one of your own devices, and which one.
+- Ask whether a scan, an inventory or a backup job runs from that device at this time.
+contain:
+- If nobody can explain it and the address is internal, find the device and disconnect it.
+- If the address is on the internet, block it on the firewall.
+- If it is a known tool, add an exception for it, so that the next time it does not raise the level.
+escalate:
+  when:
+  - The address is internal and nobody can explain the activity.
+  - The same address appears in other events.
+  call:
+  - internal_it
+  - msp

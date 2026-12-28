@@ -1,0 +1,28 @@
+{# One response guide (ADR 0043): g = guide_view(...). Contacts link to call or write. #}
+<p class="guide-summary">{{ g.summary }}</p>
+<div class="guide-parts">
+  <section>
+    <h3>{{ _("First, in the next fifteen minutes") }}</h3>
+    <ol>{% for s in g.first %}<li>{{ s }}</li>{% endfor %}</ol>
+    {% with steps=g.first_if %}{% include "_guide_if.html" %}{% endwith %}
+  </section>
+  <section>
+    <h3>{{ _("Contain, by hand in your own tools") }}</h3>
+    <ol>{% for s in g.contain %}<li>{{ s }}</li>{% endfor %}</ol>
+    {% with steps=g.contain_if %}{% include "_guide_if.html" %}{% endwith %}
+  </section>
+  <section>
+    <h3>{{ _("Call someone when") }}</h3>
+    <ul>{% for s in g.when %}<li>{{ s }}</li>{% endfor %}</ul>
+    {% with steps=g.when_if %}{% include "_guide_if.html" %}{% endwith %}
+    <dl class="guide-calls">
+      {% for r in g.roles %}
+      <dt>{{ r.label }}</dt>
+      <dd>{% for c in r.contacts %}<span class="guide-contact"><b>{{ c.name }}</b>{% if c.phone %} <a href="tel:{{ c.tel }}">{{ c.phone }}</a>{% endif %}{% if c.email %} <a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}{% if c.hours %} <span class="muted">{{ c.hours }}</span>{% endif %}</span>{% else %}<span class="muted">{{ _("Nobody set for this site.") }}</span>{% if is_admin %} <a href="/settings/site#contacts">{{ _("Add a contact") }}</a>{% endif %}{% endfor %}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+</div>
+{% if g.links %}<p class="notes-small">{% for l in g.links %}<a href="{{ l }}" rel="noopener noreferrer">{{ l }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% if acting %}<p class="notes-small">{{ _("A responder can carry out some of these steps once a person approves them; the rest is done by a person, in your own tools.") }}</p>
+{% else %}<p class="notes-small">{{ _("seetact runs in observe-only mode: every step here is done by a person, in your own tools.") }}</p>{% endif %}

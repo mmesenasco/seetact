@@ -1,0 +1,22 @@
+id: guide.hypervisor_opened_after_intrusion
+applies_to:
+  rule: corr.hypervisor_opened_after_intrusion
+title: A virtualization host was opened up after a sign of intrusion
+summary: Remote access was turned on, or settings were weakened, on a host that runs your virtual machines. From there, an attacker can reach or encrypt many systems at once.
+first:
+- Open the event and note the host, what changed (remote shell, firewall, accounts) and who did it.
+- Ask whether the change was planned maintenance.
+- "Write down what you see and what you do, with the time: you will need it later."
+contain:
+- If it was not planned, turn the change back (close remote access, restore the firewall) and change the host's administrator passwords.
+- Check that the virtual machines and their snapshots are intact.
+- Protect the backups of the virtual machines before anything else.
+escalate:
+  when:
+  - The change was not planned.
+  - If your organisation has notification duties, the time to notify may start now.
+  call:
+  - internal_it
+  - msp
+  - management
+  - insurer

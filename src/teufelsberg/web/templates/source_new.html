@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Connect a tool") }}, seetact{% endblock %}
+{% block content %}
+{% from "_options.html" import option, json_box with context %}
+
+
+<section class="page-head">
+  <a class="link-button back" href="/settings/sources">‹ {{ _("Sources") }}</a>
+  <h1 class="page-title">{% if plugin %}{% trans title=plugin.title %}Connect a tool: {{ title }}{% endtrans %}{% else %}{{ _("Connect a tool") }}{% endif %}</h1>
+  <ol class="wizard-steps">
+    <li class="done-step"{% if not plugin %} aria-current="step"{% endif %}><span class="step-n">{% if plugin %}✓{% else %}1{% endif %}</span>{{ _("Choose the tool") }}</li>
+    <li{% if plugin %} aria-current="step"{% endif %}><span class="step-n">2</span>{{ _("Name and options") }}</li>
+    <li><span class="step-n">3</span>{{ _("Paste the setup and check") }}</li>
+  </ol>
+</section>
+
+{% if error %}<section class="panel"><p class="error-text" role="alert">{{ error }}</p></section>{% endif %}
+
+{% if not plugin %}
+<form method="get" action="/settings/sources/new" class="tool-form">
+  <div class="tool-tools">
+    <label class="tool-search"><span class="visually-hidden">{{ _("Search tools") }}</span>
+      <input type="search" id="tool-search" placeholder="{{ _('Search, e.g. fortigate') }}" autocomplete="off" spellcheck="false"></label>
+    <div class="tool-filters" role="group" aria-label="{{ _('Show one category') }}">
+      <button type="button" class="chip" data-filter="all" aria-pressed="{{ 'false' if preselect else 'true' }}">{% trans n=groups | sum(attribute="count") %}All {{ n }}{% endtrans %}</button>
+      {% for g in groups %}<button type="button" class="chip" data-filter="{{ g.klass }}" aria-pressed="{{ 'true' if g.klass == preselect else 'false' }}">{{ g.label }}</button>{% endfor %}
+    </div>
+  </div>
+  <p id="tool-none" class="empty" hidden>{{ _("No tool matches. Any device that sends syslog, or any tool that sends JSON, can still be connected: see Anything else.") }}</p>
+  <div class="tool-groups">
+    {% for g in groups %}
+    <section class="tool-group" data-class="{{ g.klass }}">
+      <h2>{{ g.label }}{% if g.info %}{{ m.info(g.info) }}{% endif %}</h2>
+      <ul>
+        {% for p in g.plugins %}
+        <li class="tool" data-search="{{ p.search }}" data-class="{{ g.klass }}">
+          <label><input type="radio" name="plugin" value="{{ p.name }}" required data-title="{{ p.title }}">
+            <span class="tool-text"><b>{{ p.title }}</b><span class="muted">{{ p.tagline }}</span></span></label>
+          <span class="tool-mode">{{ p.mode }}</span>{{ m.explain(p.title, p.summary, "tool") }}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+  <div class="next-bar">
+    <span id="tool-chosen" class="muted">{{ _("Choose a tool above.") }}</span>
+    <button class="primary" type="submit">{{ _("Next: name and options") }}</button>
+  </div>
+</form>
+<script type="application/json" id="wizard-texts">{{ {"chosen": _("Selected: {title}")} | tojson }}</script>
+<script src="{{ static('wizard.js') }}" defer></script>
+{% else %}
+<form method="post" action="/settings/sources/new" class="options-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="plugin" value="{{ plugin.name }}">
+  <section class="panel tool-head">
+    <h2>{{ plugin.title }}</h2>
+    <p class="muted">{{ plugin.summary }}</p>
+  </section>
+
+  <fieldset class="opt-group">
+    <legend>{{ _("This source") }}</legend>
+    <div class="opt-row">
+      <label class="field">{{ _("Name") }}
+        <input name="name" class="input-name" required pattern="[a-z0-9][a-z0-9-]{0,62}" maxlength="63" value="{{ v.name or plugin.name }}" autocomplete="off" spellcheck="false">
+        <span class="hint">{{ _("Lower case letters, digits and hyphens, for example fw-main or canary-office.") }}</span></label>
+      {% if sites | length > 1 %}
+      <label class="field">{{ _("Site") }}<select name="site" class="input-choice">{% for s in sites %}<option{% if s == v.site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+      {% else %}<input type="hidden" name="site" value="{{ sites[0] }}">{% endif %}
+    </div>
+  </fieldset>
+
+  {% if plugin.mode == "push" %}
+  <fieldset class="opt-group">
+    <legend>{{ _("Who may send") }}</legend>
+    <label class="field">{{ _("Addresses allowed to send (optional)") }}
+      <textarea name="allowed_ips" rows="2" class="data input-list" placeholder="192.0.2.10&#10;198.51.100.0/24">{{ v.allowed_ips or "" }}</textarea>
+      <span class="hint">{{ _("One address or network per line. Empty: any address with the token.") }}</span></label>
+  </fieldset>
+  {% elif plugin.mode == "syslog" %}
+  <fieldset class="opt-group">
+    <legend>{{ _("Who may send") }}</legend>
+    <label class="field">{{ _("Devices allowed to send") }}
+      <textarea name="sender_addresses" rows="2" class="data input-list" placeholder="10.0.0.1&#10;192.168.10.0/28">{{ v.sender_addresses or "" }}</textarea>
+      <span class="hint">{{ _("The address of each device that sends its logs, as seetact sees it, one per line. Private networks only (10.x, 172.16–31.x, 192.168.x and similar); a device elsewhere must send over TLS with a certificate.") }}</span></label>
+    {% if tls_enabled %}
+    <label class="field">{{ _("Certificate fingerprints (optional)") }}
+      <textarea name="sender_certs" rows="2" class="data input-list" placeholder="9f86d081884c7d65…">{{ v.sender_certs or "" }}</textarea>
+      <span class="hint">{{ _("For devices that send over TLS: the SHA-256 fingerprint of each client certificate, one per line.") }}</span></label>
+    {% else %}
+    <p class="hint">{{ _("Devices outside a private network need TLS with a client certificate, which is not enabled on this server: see the syslog guide.") }}</p>
+    {% endif %}
+  </fieldset>
+  {% endif %}
+
+  {% if main or complex_needed %}
+  <fieldset class="opt-group">
+    <legend>{% trans title=plugin.title %}Options for {{ title }}{% endtrans %}</legend>
+    {% for f in main %}{{ option(f, v) }}{% endfor %}
+    {% if complex and complex_needed %}{{ json_box(complex_keys, v, true) }}{% endif %}
+  </fieldset>
+  {% endif %}
+
+  {% if can_try %}
+  <section class="panel try-panel" id="tried" aria-live="polite">
+    <h2>{{ _("Try the address first") }}</h2>
+    <p class="hint">{{ _("seetact downloads the list with these settings and tells you what it would keep. Nothing is created or saved.") }}</p>
+    {% if tried %}
+      {% if tried.error %}<p class="notice error-text" role="alert">{{ tried.error }}</p>
+      {% else %}
+        {% if tried.suggested %}<p class="notice" role="status">{{ tried.suggested }}</p>{% endif %}
+        {% if tried.ok %}<p class="notice saved" role="status">{{ tried.kept }}{% if tried.skipped %} {{ tried.skipped }}{% endif %}</p>
+        {% else %}<p class="notice error-text" role="alert">{{ tried.empty }}{% if tried.skipped %} {{ tried.skipped }}{% endif %}</p>{% endif %}
+      {% endif %}
+      {% if tried.key_given %}<p class="hint">{{ _("Type the key again before you create the source: seetact does not keep it from a try.") }}</p>{% endif %}
+    {% endif %}
+    <div class="part-foot try-foot"><button class="quiet" type="submit" formaction="/settings/sources/new/try#tried" formnovalidate>{{ _("Try the address") }}</button></div>
+  </section>
+  {% endif %}
+
+  {% if advanced or offline or (complex and not complex_needed) %}
+  <details class="advanced"{% if error %} open{% endif %}>
+    <summary>{% trans n=advanced | length + (1 if complex and not complex_needed else 0) %}Advanced options ({{ n }}){% endtrans %}</summary>
+    <p class="hint">{{ _("The defaults suit most sites. Change them only when you know why.") }}</p>
+    {% for f in advanced %}{{ option(f, v) }}{% endfor %}
+    {% if complex and not complex_needed %}{{ json_box(complex_keys, v, false) }}{% endif %}
+    {% for f in offline %}
+    <p class="hint">{% trans title=plugin.title, option=f.key %}{{ title }} can also read an offline copy, for a site without internet: set {{ option }} in the configuration file, as the integration guide shows.{% endtrans %}</p>
+    {% endfor %}
+  </details>
+  {% endif %}
+
+  <div class="next-bar form-end">
+    <a class="link-button" href="/settings/sources/new">‹ {{ _("Choose another tool") }}</a>
+    <button class="primary" type="submit">{% if plugin.mode in ("push", "syslog") %}{{ _("Create and show the setup") }}{% else %}{{ _("Create") }}{% endif %}</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

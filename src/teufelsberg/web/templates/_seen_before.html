@@ -1,0 +1,10 @@
+<section class="panel seen-panel" id="seen-before">
+  <h2>{{ _("Seen before") }}</h2>
+  {% if lines %}
+  <ul class="seen-list">{% for line in lines %}<li>{{ line }}</li>{% endfor %}</ul>
+  {% else %}
+  <p>{% trans days=p.window_days %}First time seen in the last {{ days }} days.{% endtrans %}</p>
+  {% endif %}
+  {% if young %}<p class="notes-small">{% if p.source_days < 1 %}{{ _("seetact has received events from this source for less than a day: older activity is not known.") }}{% else %}{% trans days=p.source_days %}seetact has received events from this source for {{ days }} day only: older activity is not known.{% pluralize %}seetact has received events from this source for {{ days }} days only: older activity is not known.{% endtrans %}{% endif %}</p>{% endif %}
+  {% if show_url %}<p><a href="{{ show_url }}">{{ _("Show these events") }}</a></p>{% endif %}
+</section>

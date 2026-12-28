@@ -1,0 +1,25 @@
+name: ransomware_chain
+description: >
+  Malware detected on a workstation by the endpoint product, then the same
+  workstation reaches a known command-and-control server: level 4 from the C2
+  trigger, then 5 from the correlation's late tactic. Level 5 waits for a person.
+seed: 3
+duration: 48h
+sources: {edr: endpoint, fw: firewall}
+steps:
+  - {after: 3h, source: edr,
+     event: {category: malware, type: edr.detection, severity: 70, target: 192.0.2.33}}
+  - {after: 4h, source: fw,
+     event: {category: network, type: fw.c2, severity: 80, attributes.c2_connection: true,
+             actor: 192.0.2.33, actor_internal: true, target: 203.0.113.250, zone: internal}}
+triage:
+  # the infected workstation reaches a known command-and-control server
+  - {actor: 192.0.2.33, at: 4h1m, expect: [intrusion_likely],
+     expect_actions: [quarantine_host]}
+expect:
+  correlations: [corr.detection_then_c2]
+  levels:
+    - {after: 3h30m, max: 3}
+    - {after: 4h1m, min: 5}
+    - {after: 47h, min: 5}
+  final_level: 5

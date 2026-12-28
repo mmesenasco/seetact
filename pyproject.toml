@@ -1,0 +1,139 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "teufelsberg"
+version = "0.5.0"
+description = "Self-hosted security operations layer with an explainable alert level."
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "AGPL-3.0-only" }  # ADR 0024; a commercial licence is available from the copyright holder
+authors = [{ name = "Massimiliano Mesenasco" }]
+classifiers = [
+  "License :: OSI Approved :: GNU Affero General Public License v3",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Private :: Do Not Upload",  # published as a container image, not on PyPI
+]
+dependencies = [
+  "fastapi>=0.115",           # MIT
+  "uvicorn>=0.32",            # BSD-3-Clause
+  "pydantic>=2.9",            # MIT
+  "sqlalchemy[asyncio]>=2.0.36",  # MIT
+  "alembic>=1.14",            # MIT
+  "aiosqlite>=0.20",          # MIT
+  "asyncpg>=0.30",            # Apache-2.0 (not psycopg: LGPL-3.0)
+  "argon2-cffi>=23.1",        # MIT
+  "jinja2>=3.1",              # BSD-3-Clause
+  "python-multipart>=0.0.18", # Apache-2.0
+  "pyyaml>=6.0",              # MIT
+  "structlog>=24.4",          # MIT OR Apache-2.0
+  "httpx2>=2.16",             # BSD-3-Clause (outbound HTTP: liveness probes, feeds)
+  "cryptography>=49",         # Apache-2.0 OR BSD-3-Clause (Microsoft 365: signed token request; webauthn needs 49)
+  "maxminddb>=2.6",           # Apache-2.0 (IP geolocation for the live display, ADR 0041)
+  "packageurl-python>=0.17",  # MIT (product PURLs and CSAF identifiers, ADR 0051)
+  "stix2-patterns>=2.1.2",    # BSD-3-Clause, with antlr4-python3-runtime (BSD) (TAXII, ADR 0052)
+  "segno>=1.6",               # BSD-3-Clause, no dependencies (TOTP enrolment QR, ADR 0063)
+  # Security keys (ADR 0066), approved: brings cbor2 (MIT), pyasn1 and pyasn1-modules
+  # (BSD-2-Clause) and pyOpenSSL (Apache-2.0)
+  "webauthn>=3.0.1,<4",       # BSD-3-Clause
+]
+
+
+[project.urls]
+Homepage = "https://www.seetact.eu"
+Source = "https://github.com/mmesenasco/seetact"
+Issues = "https://github.com/mmesenasco/seetact/issues"
+[project.optional-dependencies]
+# The local helper model (ADR 0064): one runtime, MIT. It brings numpy (BSD-3),
+# protobuf (BSD-3), flatbuffers (Apache-2.0) and packaging (Apache-2.0/BSD); its binary
+# holds Eigen (MPL-2.0) and Mbed TLS (Apache-2.0). The published image installs it.
+ml = [
+  "onnxruntime>=1.20",        # MIT
+  "numpy>=2.0",               # BSD-3-Clause (with 0BSD, MIT, Zlib, CC0 parts)
+]
+dev = [
+  "pytest>=8.3",              # MIT
+  "pytest-asyncio>=0.24",     # Apache-2.0
+  "hypothesis>=6.115",        # MPL-2.0, dev-only
+  "pytest-xdist>=3.6",        # MIT (with execnet, MIT); parallel tests, ADR 0029
+  "mmdb-writer>=0.2.7",       # MIT (with netaddr, BSD-3); test geolocation files only, approved
+  # Lint and type tools are pinned: a new release adds rules, and CI must judge the
+  # code with the same version used locally. Dependabot proposes the bumps.
+  "ruff==0.17.8",             # MIT
+  "mypy==2.5.0",              # MIT
+  "types-PyYAML",             # Apache-2.0
+]
+
+[project.scripts]
+seetact = "teufelsberg.__main__:main"
+teufelsberg = "teufelsberg.__main__:main"  # the codename, kept for existing scripts
+
+[project.entry-points."teufelsberg.plugins"]
+crowdsec = "teufelsberg.collectors.crowdsec.plugin:CrowdSecCollector"
+opencanary = "teufelsberg.collectors.opencanary.plugin:OpenCanaryCollector"
+webhook = "teufelsberg.collectors.webhook.plugin:WebhookCollector"
+syslog-generic = "teufelsberg.collectors.syslog_generic.plugin:SyslogGenericCollector"
+fortigate = "teufelsberg.collectors.fortigate.plugin:FortiGateCollector"
+opnsense = "teufelsberg.collectors.opnsense.plugin:OPNsenseCollector"
+suricata = "teufelsberg.collectors.suricata.plugin:SuricataCollector"
+sonicwall = "teufelsberg.collectors.sonicwall.plugin:SonicWallCollector"
+sophos = "teufelsberg.collectors.sophos.plugin:SophosCollector"
+watchguard = "teufelsberg.collectors.watchguard.plugin:WatchGuardCollector"
+wazuh = "teufelsberg.collectors.wazuh.plugin:WazuhCollector"
+m365 = "teufelsberg.collectors.m365.plugin:M365Collector"
+veeam = "teufelsberg.collectors.veeam.plugin:VeeamCollector"
+esxi = "teufelsberg.collectors.esxi.plugin:EsxiCollector"
+nextcloud = "teufelsberg.collectors.nextcloud.plugin:NextcloudCollector"
+opencloud = "teufelsberg.collectors.opencloud.plugin:OpenCloudCollector"
+cloudflare = "teufelsberg.collectors.cloudflare.plugin:CloudflareCollector"
+
+[project.entry-points."teufelsberg.actuators"]
+crowdsec = "teufelsberg.collectors.crowdsec.actuator:CrowdSecActuator"
+
+# first-party modules (ADR 0016, 0073): separable; the core never imports them
+[project.entry-points."teufelsberg.modules"]
+compliance = "teufelsberg.compliance:ComplianceModule"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/teufelsberg"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PT"]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108"]
+"src/teufelsberg/db/migrations/**" = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src/teufelsberg"]
+plugins = []
+
+[[tool.mypy.overrides]]
+module = ["teufelsberg.db.migrations.*"]
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+# the ml extra (ADR 0064): imported only when the local model loads; onnxruntime has no
+# type information, and numpy may be absent where the extra is not installed
+module = ["onnxruntime", "onnxruntime.*", "numpy", "numpy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error::DeprecationWarning:teufelsberg.*"]
+markers = ["fresh_db: the test needs an empty, unmigrated database instead of the migrated template"]
+# A test stuck for 2 minutes dumps every thread's stack, so a rare hang in CI (the job
+# is cancelled at its time limit) shows where it waits. The slowest test takes ~10 s.
+faulthandler_timeout = 120

@@ -1,0 +1,29 @@
+name: quiet_network
+description: >
+  A week of ordinary background: internet scans blocked at the edge, a few
+  failed sign-ins, the vulnerability feed with nothing new. The calibration
+  target of ADR 0022: at or below level 2 for at least 90 % of the time.
+seed: 11
+duration: 7d
+tick: 5m
+sources: {edge: edge-detection, fw: firewall, idp: identity, canary: deception, kev: vulnerability-feed}
+background:
+  - {source: edge, every: 20m, jitter: 0.6,
+     event: {category: network, type: http.scan, severity: 30, actor: "random:external", target: web}}
+  - {source: fw, every: 2h, jitter: 0.5,
+     event: {category: network, type: ips.probe, severity: 40, actor: "random:external", target: fw}}
+  - {source: idp, every: 3h, jitter: 0.8,
+     event: {category: authentication, type: signin, attributes.outcome: failure, severity: 20,
+             actor: "random:external", target: m365}}
+steps:
+  # a research scanner on its daily pass over the web server, blocked every time
+  - {after: 5d, source: edge, repeat: 6, every: 30s,
+     event: {category: network, type: http.scan, severity: 30, attributes.outcome: blocked,
+             actor: 198.51.100.20, target: web}}
+triage:
+  - {actor: 198.51.100.20, at: 5d5m, expect: [benign_scan]}
+expect:
+  max_level: 2
+  share_at_or_below: {level: 2, min: 0.9}
+  no_correlations: [corr.access_after_probing, corr.deception_and_internal_evidence]
+  final_confidence: ok

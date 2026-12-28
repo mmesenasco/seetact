@@ -1,0 +1,7 @@
+<ol class="steps">
+  <li>{{ _("Open an authenticator app on your phone, for example Aegis, 2FAS, Google Authenticator or Microsoft Authenticator, and add an account.") }}</li>
+  <li>{{ _("Scan this image, or type the key below it.") }}</li>
+</ol>
+<div class="totp-qr">{{ qr }}</div>
+<p class="data totp-key">{{ secret }}</p>
+<p class="notes-small">{{ _("Keep this page private: whoever sees the image or the key can make your codes. seetact does not show them again once the second factor is on.") }}</p>

@@ -1,0 +1,5 @@
+<nav class="segmented" aria-label="{{ _('Audit') }}">
+  {% if is_admin %}<a href="/audit"{% if tab == "actions" %} aria-current="page"{% endif %}>{{ _("Actions") }}</a>{% endif %}
+  <a href="/audit/ai"{% if tab == "ai" %} aria-current="page"{% endif %}>{{ _("AI") }}</a>
+  {% if is_admin %}<a href="/audit/system"{% if tab == "system" %} aria-current="page"{% endif %}>{{ _("System log") }}</a>{% endif %}
+</nav>

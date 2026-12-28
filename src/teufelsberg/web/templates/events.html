@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Events") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1 class="page-title">{{ _("Events") }}</h1>
+  <form class="events-bar" method="get" action="/events">
+    <nav class="segmented" aria-label="{{ _('Show') }}">
+      <a href="{{ episodes_url }}"{% if by_episode %} aria-current="page"{% endif %}>{{ _("Grouped") }}</a><a href="{{ all_url }}"{% if not by_episode %} aria-current="page"{% endif %}>{{ _("Every event") }}</a>
+    </nav>
+    {% if sites | length > 1 %}
+    <label class="bar-field">{{ _("Site") }}
+      <select name="site"><option value="">{{ _("All") }}</option>{% for s in sites %}<option{% if s == f.site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label class="bar-field">{{ _("Events of") }}
+      <select name="about" class="bar-short"><option value="">{{ _("All") }}</option><option value="tools"{% if f.about == "tools" %} selected{% endif %}>{{ _("Your tools only") }}</option><option value="seetact"{% if f.about == "seetact" %} selected{% endif %}>{{ _("seetact itself only") }}</option></select></label>
+    <label class="bar-field">{{ _("Source") }}
+      <select name="source"><option value="">{{ _("All") }}</option>{% for s in sources %}<option{% if s == f.source %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    <label class="bar-field">{{ _("From") }}<input name="actor" value="{{ f.actor or '' }}" maxlength="255" size="14" placeholder="{{ _('an address or a name') }}"></label>
+    <details class="more-filters"{% if f.category or f.type or f.target or f.min_severity is not none %} open{% endif %}>
+      <summary>{{ _("More filters") }}</summary>
+      <label class="bar-field">{{ _("Category") }}<input name="category" value="{{ f.category or '' }}" maxlength="40" size="12"></label>
+      <label class="bar-field">{{ _("Type") }}<input name="type" value="{{ f.type or '' }}" maxlength="80" size="28"></label>
+      <label class="bar-field">{{ _("On (target)") }}<input name="target" value="{{ f.target or '' }}" maxlength="255" size="14"></label>
+      <label class="bar-field">{{ _("Minimum severity") }}<input name="min_severity" type="number" min="0" max="100" value="{{ f.min_severity if f.min_severity is not none else '' }}" class="narrow-input"></label>
+    </details>
+    {% if not by_episode %}<input type="hidden" name="view" value="all">{% endif %}
+    <span class="bar-actions"><button class="quiet" type="submit">{{ _("Filter") }}</button><a class="link-button" href="/events">{{ _("Clear") }}</a></span>
+  </form>
+</section>
+
+<section class="panel">
+  {% if by_episode %}
+  {% if episodes %}<div class="with-info read-as"><strong>{{ read_as }}</strong>{{ m.explain(_("this list"), _("An episode is what one address did: its events, each within 15 minutes of the previous one. A campaign is several episodes tied by a reason, such as the same address that comes back. Open a row to see what is inside.")) }}</div>{% endif %}
+  {% if window and window.truncated %}<p class="notice" role="status">{{ _("This window holds more than can be grouped at once: only the most recent part is shown. Narrow the filters or go to older events.") }}</p>{% endif %}
+  {% if episodes %}
+  {{ m.episode_rows(episodes) }}
+  {% else %}
+  {% if older_at %}
+  <p class="empty">{% trans when=older_at %}No events in these 24 hours match. The latest one before them: {{ when }}.{% endtrans %} <a href="{{ all_url }}">{{ _("Show every matching event") }} ›</a></p>
+  {% else %}
+  <p class="empty">{{ _("No events match these filters.") }}</p>
+  {% endif %}
+  {% endif %}
+  {% else %}
+  {% if events %}
+  {{ m.event_rows(events) }}
+  {% else %}
+  <p class="empty">{{ _("No events match these filters.") }}</p>
+  {% endif %}
+  {% endif %}
+  <div class="pager">
+    {% if paged %}<a href="{{ first_url }}">{{ _("Newest") }}</a>{% else %}<span></span>{% endif %}
+    {% if next_url %}<a href="{{ next_url }}">{{ _("Older") }}</a>{% endif %}
+  </div>
+  <p class="notes-small">{% if by_episode %}{% trans days=events_days, zone=zone_name() %}Events are kept for {{ days }} days. Times are when each event happened, as its tool says, or when seetact received it if the tool's clock cannot be believed. They are in the site's time zone ({{ zone }}); hover over a time to see it in UTC.{% endtrans %}{% else %}{% trans days=events_days, zone=zone_name() %}Events are kept for {{ days }} days. Times are when seetact received them, in the site's time zone ({{ zone }}); hover over a time to see it in UTC.{% endtrans %}{% endif %}</p>
+</section>
+{% endblock %}

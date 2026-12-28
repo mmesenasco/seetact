@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Set up a second factor") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <p class="muted"><a href="/profile">{{ _("Your profile") }}</a></p>
+  <h1 class="page-title">{{ _("Set up a second factor") }}</h1>
+  <p class="muted">{{ _("After this, each sign-in asks for a code from your authenticator app as well as the password.") }}</p>
+  {% if error %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+</section>
+<div class="options-form">
+<fieldset class="opt-group">
+  <legend>{{ _("Authenticator app") }}</legend>
+  {% include "_totp_setup.html" %}
+  <form method="post" action="/profile/second-factor" class="options-form" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">{{ _("Code the app shows now") }}<input name="code" class="input-name" required maxlength="64" inputmode="numeric" autocomplete="one-time-code"></label>
+    <div class="part-foot"><a href="/profile">{{ _("Cancel") }}</a> <button class="primary" type="submit">{{ _("Turn on the second factor") }}</button></div>
+  </form>
+</fieldset>
+</div>
+{% endblock %}

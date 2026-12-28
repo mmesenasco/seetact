@@ -1,0 +1,22 @@
+id: guide.category.authentication
+applies_to:
+  category: authentication
+title: Something unusual happened with a sign-in
+summary: A sign-in failed in an unusual way, succeeded from an unusual place, or an account changed. Most of these have a simple explanation, which the account's owner usually knows.
+first:
+- Open the event and note the account, the service and where it came from.
+- Ask the account's owner whether it was them.
+contain:
+- If it was not them, reset the password and end the account's sessions.
+- Turn on multi-factor sign-in for the account if it is not on.
+- if: actor_outside
+  text: If it was not them, block the address on the firewall or in the service's sign-in settings.
+- if: actor_inside
+  text: "If it was not them, find the device the sign-in came from: it may be infected or used by someone else."
+escalate:
+  when:
+  - The owner does not recognise the activity.
+  - The account has administrator rights.
+  call:
+  - internal_it
+  - msp

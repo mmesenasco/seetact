@@ -1,0 +1,59 @@
+name: Model bench
+
+# The yardstick of the local helper model (ADR 0064, point 6): on KEV's names and the
+# questions in tests/data/catalogue_name_queries.yaml, the model must find at least what
+# trigrams find; on the devices in tests/data/device_product_queries.yaml too, with
+# under 1 wrong proposal in 10. It downloads the pinned model (about 133 MB) and runs
+# only when the model, the name search, the bench or its questions change, or by hand.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "src/teufelsberg/embed/**"
+      - "src/teufelsberg/feeds/names.py"
+      - "src/teufelsberg/feeds/device_names.py"
+      - "scripts/names_bench.py"
+      - "tests/data/catalogue_name_queries.yaml"
+      - "tests/data/device_product_queries.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[ml]"
+      - name: KEV and the pinned model
+        run: |
+          mkdir -p /tmp/bench
+          curl -fsSL -o /tmp/bench/kev.json \
+            https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json
+          python - <<'EOF'
+          import asyncio
+          from pathlib import Path
+          from teufelsberg.embed.model import client, download, model_dir
+
+          async def go() -> None:
+              async with client() as http:
+                  await download(http, Path("/tmp/bench"))
+
+          asyncio.run(go())
+          print(model_dir(Path("/tmp/bench")))
+          EOF
+      - run: >
+          python scripts/names_bench.py --kev /tmp/bench/kev.json
+          --model /tmp/bench/models/bge-small-en-v1.5
+      - run: >
+          python scripts/names_bench.py --devices --kev /tmp/bench/kev.json
+          --model /tmp/bench/models/bge-small-en-v1.5

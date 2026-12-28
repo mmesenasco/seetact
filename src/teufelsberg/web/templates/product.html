@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}{{ item.vendor }} {{ item.product }}{% else %}{{ _("Add a product") }}{% endif %}, seetact{% endblock %}
+{% block main_class %}detail{% endblock %}
+{% block content %}
+<section class="panel event-head">
+  <a class="crumb" href="/settings/inventory#products">{{ _("Back to the inventory") }}</a>
+  {% if item %}
+  <h1>{{ item.vendor }} {{ item.product }}{% if item.version %} <span class="data">{{ item.version }}</span>{% endif %}</h1>
+  <p class="dev-tags">
+    {% if item.exposed %}<span class="tag tag-high">{{ _("reachable from the internet") }}</span>{% endif %}
+    <span class="tag">{% if item.origin == "config" %}{{ _("configuration file") }}{% elif item.origin == "import" %}{{ _("imported") }}{% elif item.origin == "source" %}{% trans name=source_names.get(item.source_id, "-") %}reported by {{ name }}{% endtrans %}{% else %}{{ _("added here") }}{% endif %}</span>
+  </p>
+  {% if saved %}<p class="notice saved" role="status">{% if rebaselined %}{{ _("Saved. The name or version changed, so matching starts again: the next evaluation gives one summary per catalogue.") }}{% else %}{{ _("Saved and recorded in the audit log. The feeds check it again now.") }}{% endif %}</p>{% endif %}
+  {% else %}
+  <h1>{{ _("Add a product") }}</h1>
+  <p class="muted">{{ _("Name it as the vulnerability catalogues do, so that what they publish reaches it: start typing and choose a suggested name.") }}</p>
+  {% endif %}
+</section>
+
+{% if item %}
+<section class="panel" id="matches">
+  <h2>{{ _("Vulnerabilities that concern it") }}</h2>
+  {% for cat, label in labels.items() %}
+  <h3>{{ label }}</h3>
+    {% if cat == "kev" and item.nvd %}
+    <ul class="plain-list notes-small">
+      {% for n in item.nvd %}
+      <li><span class="data">{{ n.cpe | replace(":*", "") }}</span>: {% if not n.checked_at %}{{ _("NVD has not answered yet; it is asked within a minute and then every day.") }}{% elif n.stale %}<span class="error-text">{% trans at=n.checked_at[:10] %}NVD has not answered since {{ at }}: KEV matches through this CPE may be missing.{% endtrans %}</span>{% else %}{% trans at=n.checked_at[:10] %}NVD answered on {{ at }}.{% endtrans %}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  {% set found = item.matches[cat] %}
+  {% if found %}
+  <ul class="rows">
+    {% for m in found %}
+    <li><span class="grow">
+      {% if cat == "kev" %}<a href="https://nvd.nist.gov/vuln/detail/{{ m.cve }}" rel="noopener noreferrer" target="_blank">{{ m.cve }}</a>
+      {% elif cat == "euvd" %}<a href="https://euvd.enisa.europa.eu/vulnerability/{{ m.euvd_id }}" rel="noopener noreferrer" target="_blank">{{ m.euvd_id }}</a> <span class="muted">{{ m.cve }}</span>{% if m.in_kev %} <span class="pill">{{ _("also in KEV") }}</span>{% endif %}
+      {% else %}{% if m.url %}<a href="{{ m.url }}" rel="noopener noreferrer" target="_blank">{{ m.tracking_id }}</a>{% else %}{{ m.tracking_id }}{% endif %}{% if m.title %} <span class="muted">{{ m.title }}</span>{% endif %}{% endif %}
+      <br><span class="muted">{% if cat == "kev" and m.basis == "cpe" %}{% if m.version_certain %}{{ _("Certain: NVD lists this version for its CPE.") }}{% else %}{{ _("Probable: NVD lists its CPE; the version could not be checked.") }}{% endif %}{% elif cat == "kev" %}{{ _("Name only: the catalogue names the product; the version is not checked.") }}{% elif cat == "csaf" and m.basis in ("cpe", "purl") %}{% if m.version_certain %}{% trans kind=m.basis | upper %}Certain: the advisory names its {{ kind }} and this version.{% endtrans %}{% else %}{% trans kind=m.basis | upper %}Probable: the advisory names its {{ kind }}; the version could not be checked.{% endtrans %}{% endif %}{% elif m.version_certain %}{{ _("version confirmed") }}{% else %}{{ _("version not confirmed: check your version against the entry") }}{% endif %}{% if m.baseline %} {{ _("Already known when the product was added.") }}{% endif %}</span>
+    </span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ why[cat] }}</p>
+  {% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="panel" id="product-form">
+  <h2>{% if item %}{{ _("The product") }}{% else %}{{ _("What to record") }}{% endif %}</h2>
+  {% if editable and is_admin %}
+  <form method="post" action="{% if item %}/settings/inventory/products/{{ item.id }}{% else %}/settings/inventory/products/new{% endif %}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if item %}<input type="hidden" name="revision" value="{{ item.revision }}">{% endif %}
+    {% if error %}<p class="error-text" role="alert">{{ error }}</p>{% endif %}
+    {% if not item %}
+    {% if sites | length > 1 %}
+    <label class="field">{{ _("Site") }}<select name="site" class="input-choice">{% for s in sites %}<option{% if s == form.site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    {% else %}<input type="hidden" name="site" value="{{ form.site }}">{% endif %}
+    {% endif %}
+    <label class="field">{{ _("Vendor") }}
+      <input name="vendor" id="vendor-input" class="input-text" required maxlength="200" autocomplete="off" list="vendor-names" value="{{ form.vendor }}"
+        hx-get="/settings/inventory/names" hx-trigger="input changed delay:300ms, focus once" hx-target="#vendor-names" hx-swap="outerHTML" hx-include="[name=vendor],[name=site]" hx-vals='{"field": "vendor"}'></label>
+    <datalist id="vendor-names"></datalist>
+    <label class="field">{{ _("Product") }}
+      <input name="product" id="product-input" class="input-text" required maxlength="200" autocomplete="off" list="product-names" value="{{ form.product }}"
+        hx-get="/settings/inventory/names" hx-trigger="input changed delay:300ms, focus" hx-target="#product-names" hx-swap="outerHTML" hx-include="[name=vendor],[name=product],[name=site]" hx-vals='{"field": "product"}'></label>
+    <datalist id="product-names"></datalist>
+    <div id="name-preview" hx-get="/settings/inventory/names/preview" hx-trigger="load, change from:#vendor-input, change from:#product-input" hx-include="[name=vendor],[name=product],[name=site]"></div>
+    <label class="field">{{ _("Version (optional)") }}
+      <input name="version" class="input-text" maxlength="100" autocomplete="off" value="{{ form.version }}"></label>
+    <span class="hint">{{ _("As the product shows it, for example 7.4.3. With a version, matches are checked against the versions an entry lists; without one, every entry for the product counts as possible.") }}</span>
+    <fieldset class="opt-group" id="identifiers">
+      <legend>{{ _("Identifiers (optional)") }}</legend>
+      <p class="hint">{{ _("A CPE names the product the way NVD does. With one, seetact asks NVD which known exploited vulnerabilities concern it and for which versions, even where the catalogue names the product differently. NVD sees the CPE, never the version or where the product runs.") }}</p>
+      <button type="button" class="quiet" hx-get="/settings/inventory/cpes" hx-target="#cpe-suggestions" hx-include="[name=vendor],[name=product],[name=site]">{{ _("Find CPEs in the NVD dictionary") }}</button>
+      <div id="cpe-suggestions"></div>
+      <label class="field">{{ _("CPEs, one per line") }}
+        <textarea name="cpes" rows="2" class="data" spellcheck="false">{{ form.cpes }}</textarea></label>
+      <span class="hint">{{ _("Without a version, for example cpe:2.3:o:fortinet:fortios: the version goes in its own field. Up to 8.") }}</span>
+      <label class="field">{{ _("Package URLs (PURL), one per line") }}
+        <textarea name="purls" rows="2" class="data" spellcheck="false">{{ form.purls }}</textarea></label>
+      <span class="hint">{{ _("For software installed as a package, such as pkg:rpm/redhat/openssh or pkg:docker/library/nginx, without a version. Vendor advisories that name the package match it, whatever they call the product. Up to 8.") }}</span>
+    </fieldset>
+    <label class="field">{{ _("Other names, one per line (optional)") }}
+      <textarea name="aliases" rows="2" class="data">{{ form.aliases }}</textarea></label>
+    <span class="hint">{{ _("Written as vendor: product, for names a catalogue uses for the same product, for example Synology: DSM for DiskStation Manager.") }}</span>
+    <label class="confirm"><input type="checkbox" name="exposed" value="1"{% if form.exposed %} checked{% endif %}> {{ _("Reachable from the internet") }}</label>
+    <span class="hint">{{ _("A known exploited vulnerability on a product reachable from the internet weighs more on the level.") }}</span>
+    <label class="field">{{ _("Addresses it runs on (optional)") }}
+      <textarea name="addresses" rows="2" class="data">{{ form.addresses }}</textarea></label>
+    <label class="field">{{ _("Host names it runs on (optional)") }}
+      <textarea name="hostnames" rows="2" class="data">{{ form.hostnames }}</textarea></label>
+    <span class="hint">{{ _("One per line. They bind the product to the devices in the inventory, so an attack on such a device shows the product.") }}</span>
+    <button class="primary" type="submit">{% if item %}{{ _("Save the product") }}{% else %}{{ _("Add the product") }}{% endif %}</button>
+  </form>
+  {% else %}
+  <dl class="facts">
+    <dt>{{ _("Vendor") }}</dt><dd>{{ item.vendor }}</dd>
+    <dt>{{ _("Product") }}</dt><dd>{{ item.product }}</dd>
+    <dt>{{ _("Version") }}</dt><dd>{{ item.version or _("not given") }}</dd>
+    {% if item.aliases %}<dt>{{ _("Other names") }}</dt><dd>{% for a in item.aliases %}{{ a.vendor }}: {{ a.product }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    {% if item.purls %}<dt>{{ _("Package URLs") }}</dt><dd><span class="data">{{ item.purls | join(", ") }}</span></dd>{% endif %}
+    {% if item.cpes %}<dt>{{ _("CPEs") }}</dt><dd><span class="data">{% for c in item.cpes %}{{ c | replace(":*", "") }}{% if not loop.last %}, {% endif %}{% endfor %}</span></dd>{% endif %}
+    {% if item.addresses or item.hostnames %}<dt>{{ _("Runs on") }}</dt><dd><span class="data">{{ (item.addresses + item.hostnames) | join(", ") }}</span></dd>{% endif %}
+  </dl>
+  {% if item.origin == "source" %}<p class="notes-small">{% trans name=source_names.get(item.source_id, "-") %}The source {{ name }} reports this product about the device that sends its logs; the version stays empty until a person sets it. Change it here to make it yours: seetact then no longer changes or removes it.{% endtrans %}</p>{% endif %}
+  {% if item.origin == "config" %}<p class="notes-small">{{ _("Declared in the configuration file: change it there, under sites[].inventory.") }}</p>{% endif %}
+  {% endif %}
+</section>
+{% endblock %}

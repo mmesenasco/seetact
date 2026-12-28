@@ -1,0 +1,28 @@
+{# The certificate seetact serves, for whoever must give it to a push source (ADR 0046/0049).
+   Context: tls (TlsInfo), browser_host; optional: push_sources (names), tls_change, not_sent_since. #}
+<section id="https" class="panel">
+  <h2>{{ _("HTTPS") }}</h2>
+  <p>{% if tls.mode == "self-signed" %}{{ _("seetact uses a certificate it made itself. Every tool that pushes to seetact must trust it: give it the certificate file, or turn off certificate checking for that connection only, if the tool allows it.") }}{% else %}{{ _("seetact uses your certificate. A tool that pushes to seetact must trust whoever issued it.") }}{% endif %}</p>
+  <dl class="facts">
+    <dt>{{ _("SHA-256 fingerprint") }}</dt><dd><span class="data fingerprint">{{ tls.fingerprint }}</span></dd>
+    <dt>{{ _("Valid until") }}</dt><dd>{{ (tls.not_after | stamp)[:10] }}</dd>
+    <dt>{{ _("Names it covers") }}</dt><dd>{% for n in tls.names %}<span class="data">{{ n }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+  </dl>
+  <p><a href="/api/v1/tls/certificate" download="seetact.crt">{{ _("Download the certificate (seetact.crt)") }}</a></p>
+  {% if not tls.covers(browser_host) %}
+  <p class="error-text">{% trans host=browser_host %}This certificate does not cover {{ host }}, the address you opened seetact with. A tool that sends to that address will refuse the connection even when it trusts the certificate. Add the address to server.tls.hostnames (TB_TLS_HOSTNAMES in the Swarm stack) and restart seetact: it makes a new certificate, which the tools must then be given again.{% endtrans %}</p>
+  {% endif %}
+  {% if not_sent_since %}
+  <p class="error-text">{% trans at=not_sent_since %}This source has not sent since the HTTPS connection to seetact changed ({{ at }}): it probably still uses the old address or does not trust the certificate yet.{% endtrans %}</p>
+  {% endif %}
+  {% if push_sources is defined %}
+  {% if push_sources %}
+  <p>{{ _("Push sources that must trust it:") }}
+    {% for name in push_sources %}<a href="/settings/sources/{{ name | urlencode }}">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% else %}
+  <p class="muted">{{ _("No push source on this site.") }}</p>
+  {% endif %}
+  {% endif %}
+  <p class="hint">{{ _("Before you give a tool a new certificate, check that it covers the address the tool sends to:") }}</p>
+  <pre class="data command">{{ "openssl x509 -noout -ext subjectAltName -in seetact.crt" }}</pre>{# a command: not translated #}
+</section>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Sign in") }}, seetact{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1 class="sign-in-brand">{{ m.mark() }}<span>seetact</span></h1>
+  <p class="error" role="alert">{{ error }}</p>
+  <p><a href="/login">{{ _("Back to sign-in") }}</a></p>
+</section>
+{% endblock %}

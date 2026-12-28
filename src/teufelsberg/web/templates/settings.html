@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Settings") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Settings") }}</h1>
+  <p class="muted">{{ _("What seetact listens to, what it knows about your networks, and how long it keeps data. The health of each source stays on the Overview.") }}</p>
+</section>
+<section class="src-group">
+  <ul>
+    <li class="set-row"><a class="set-name" href="/settings/sources">{{ _("Sources") }}</a>
+      <span class="muted">{{ _("Connect tools, issue and rotate their tokens, retire and restore them.") }}</span></li>
+    <li class="set-row"><a class="set-name" href="/settings/inventory">{{ _("Inventory") }}</a>
+      <span class="muted">{{ _("The devices on your networks, how much each matters, and the products you declared.") }}</span></li>
+    <li class="set-row"><a class="set-name" href="/settings/site">{{ _("Site") }}</a>
+      <span class="muted">{{ _("The site's name, address and map point, and your domains, so seetact can tell your sites from names that clients make up.") }}</span></li>
+    <li class="set-row"><a class="set-name" href="/settings/exceptions">{{ _("Exceptions") }}</a>
+      <span class="muted">{{ _("Known, harmless activity from one address that should not raise the level, until it expires.") }}</span></li>
+    <li class="set-row"><a class="set-name" href="/settings/rules">{{ _("Rules") }}</a>
+      <span class="muted">{{ _("The correlation rules, and which of them wait for a kind of source you have not connected.") }}</span></li>
+    {% if is_admin %}
+    <li class="set-row"><a class="set-name" href="/settings/displays">{{ _("Displays") }}</a>
+      <span class="muted">{{ _("Screens that show the live view without anyone signed in: pair them with a code, revoke them.") }}</span></li>
+    <li class="set-row"><a class="set-name" href="/settings/notifications">{{ _("Notifications") }}</a>
+      <span class="muted">{{ _("Where alert changes and the weekly digest are sent: Teams, Slack, email or a webhook, and when the digest goes out.") }}</span></li>
+    <li class="set-row"><a class="set-name" href="/settings/response">{{ _("Response") }}</a>
+      <span class="muted">{{ _("The responders that carry out the actions you approve on a case, and the kill switch that stops them all.") }}</span></li>
+    {% endif %}
+    {% if instance_admin %}
+    <li class="set-row"><a class="set-name" href="/settings/users">{{ _("Users") }}</a>
+      <span class="muted">{{ _("The people who sign in, their roles on every site or on some, and who may see account names.") }}</span></li>
+    <li class="set-row"><a class="set-name" href="/settings/access">{{ _("Access") }}</a>
+      <span class="muted">{{ _("Single sign-on with your organisation's accounts, and roles from its groups.") }}</span></li>
+    <li class="set-row"><a class="set-name" href="/settings/ai">{{ _("AI") }}</a>
+      <span class="muted">{{ _("The models seetact may ask to read an episode, where they run, and their monthly token budget.") }}</span></li>
+    <li class="set-row"><a class="set-name" href="/settings/retention">{{ _("Retention and privacy") }}</a>
+      <span class="muted">{{ _("How long events, raw data and evidence are kept, and when addresses and usernames are erased.") }}</span></li>
+    {% endif %}
+  </ul>
+</section>
+{% endblock %}

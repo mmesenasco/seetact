@@ -1,0 +1,35 @@
+schema_version: 1
+id: corr.mfa_fatigue_then_success
+title: A sign-in succeeds after repeated multi-factor denials
+description: >
+  Repeated multi-factor denials for an account (corr.mfa_denials_burst), then a
+  successful sign-in for the same account within an hour: the owner accepted a
+  prompt they did not start, or the attacker found another way in. Built on the
+  burst's hits, so a long attack counts once.
+severity: 85
+attack_tactic: credential-access
+detections:
+  success:
+    selection: {category: authentication, attributes.outcome: success}
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [corr.mfa_denials_burst, success]
+  group-by: [attributes.user]
+  timespan: 1h
+tests:
+  - name: denials, then success
+    expect: fire
+    events:
+      - {after: 0s, repeat: 4, every: 5m, category: authentication, attributes.outcome: failure, attributes.mfa: denied, attributes.user: acct-1, source_class: identity}
+      - {after: 25m, category: authentication, attributes.outcome: success, attributes.user: acct-1, source_class: identity}
+  - name: one denial, then success (a mistap)
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.mfa: denied, attributes.user: acct-2}
+      - {after: 1m, category: authentication, attributes.outcome: success, attributes.user: acct-2}
+  - name: another account signs in
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 4, every: 5m, category: authentication, attributes.mfa: denied, attributes.user: acct-3}
+      - {after: 25m, category: authentication, attributes.outcome: success, attributes.user: acct-4}

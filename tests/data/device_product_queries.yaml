@@ -1,0 +1,76 @@
+# Devices found by DHCP or ARP, and the product the inventory should propose for them
+# (ADR 0064, point 7; scripts/names_bench.py --devices).
+#
+# vendor: the network card's vendor as the IEEE MA-L registry writes it, or null when
+#   the registry is not loaded or the MAC address is randomised.
+# hostname: as a DHCP lease carries it. Written by the project from public product
+#   names; no device of a real network.
+# expected: the catalogue's vendor and product, a list of them when the catalogue has
+#   several names for the same product (any is right), or null when nothing should be
+#   proposed (a phone, a computer, a household device, a product no catalogue holds).
+devices:
+  # network storage
+  - {vendor: Synology Incorporated, hostname: DS920, expected: [synology, diskstation manager (dsm)]}
+  - {vendor: Synology Incorporated, hostname: nas-backup, expected: [synology, diskstation manager (dsm)]}
+  - {vendor: null, hostname: synology-ds220, expected: [synology, diskstation manager (dsm)]}
+  - vendor: QNAP Systems, Inc.
+    hostname: TS-453D
+    expected: [[qnap, network attached storage (nas)], [qnap, qnap network-attached storage (nas)], [qnap, qts]]
+  - {vendor: "D-Link International", hostname: DNS-320, expected: [[d-link, dns-320 device], [d-link, dns-320 storage device]]}
+  - {vendor: Zyxel Communications Corporation, hostname: NAS326, expected: [zyxel, multiple network-attached storage (nas) devices]}
+  # cameras and recorders
+  - vendor: "Hangzhou Hikvision Digital Technology Co.,Ltd."
+    hostname: cam-ingresso
+    expected: [[hikvision, multiple products], [hikvision, security cameras web server]]
+  - {vendor: "Zhejiang Dahua Technology Co., Ltd.", hostname: IPC-HDW2431T, expected: [dahua, ip camera firmware]}
+  - {vendor: null, hostname: Reolink-RLC-410W, expected: [[reolink, rlc-410w ip camera], [reolink, multiple ip cameras]]}
+  - {vendor: "QNAP Systems, Inc.", hostname: VioStor-NVR, expected: [qnap, viostor nvr]}
+  # firewalls and VPN gateways
+  - {vendor: "Fortinet, Inc.", hostname: FGT60F, expected: [fortinet, fortios]}
+  - {vendor: "Fortinet, Inc.", hostname: FortiGate-60F, expected: [fortinet, fortios]}
+  - {vendor: null, hostname: fortigate-hq, expected: [fortinet, fortios]}
+  - {vendor: SonicWall, hostname: NSA-2700, expected: [sonicwall, sonicos]}
+  - {vendor: Sophos Ltd, hostname: XGS2100, expected: [[sophos, firewall], [sophos, sfos], [sophos, xg firewall]]}
+  - {vendor: "WatchGuard Technologies, Inc.", hostname: Firebox-T40, expected: [[watchguard, firebox], [watchguard, firebox and xtm], [watchguard, firebox and xtm appliances]]}
+  - {vendor: Palo Alto Networks, hostname: PA-440, expected: [palo alto networks, pan-os]}
+  - {vendor: Zyxel Communications Corporation, hostname: USG-FLEX-100, expected: [zyxel, multiple firewalls]}
+  - {vendor: "Cisco Systems, Inc", hostname: ASA5506, expected: [[cisco, adaptive security appliance (asa)], [cisco, adaptive security appliance (asa) and firepower threat defense (ftd)]]}
+  # routers and access points
+  - vendor: "Cisco Systems, Inc"
+    hostname: RV340
+    expected: [[cisco, "small business rv160, rv260, rv340, and rv345 series routers"], [cisco, small business rv series routers], [cisco, rv series routers]]
+  - {vendor: "TP-LINK TECHNOLOGIES CO.,LTD.", hostname: Archer-AX21, expected: [tp-link, archer ax21]}
+  - {vendor: "TP-LINK TECHNOLOGIES CO.,LTD.", hostname: TL-WR841N, expected: [tp-link, tl-wr841n]}
+  - {vendor: "D-Link International", hostname: DIR-859, expected: [d-link, dir-859 router]}
+  - {vendor: Routerboard.com, hostname: MikroTik, expected: [mikrotik, routeros]}
+  - {vendor: DrayTek Corp., hostname: Vigor2927, expected: [[draytek, vigor routers], [draytek, multiple vigor routers]]}
+  - {vendor: ASUSTek COMPUTER INC., hostname: RT-AX55, expected: [[asus, rt-ax55 routers], [asus, routers]]}
+  - {vendor: "Shenzhen Tenda Technology Co.,Ltd.", hostname: AC15, expected: [tenda, ac1900 router ac15 model]}
+  - {vendor: Ubiquiti Inc, hostname: UniFi-Dream-Machine, expected: [ubiquiti, unifi os]}
+  - {vendor: Ubiquiti Inc, hostname: NanoStation-M5, expected: [ubiquiti, airos]}
+  # telephony and servers
+  - {vendor: "Grandstream Networks, Inc.", hostname: UCM6202, expected: [grandstream, ucm6200]}
+  - {vendor: "VMware, Inc.", hostname: esxi-01, expected: [vmware, esxi]}
+  - {vendor: Dell Inc., hostname: veeam-backup, expected: [veeam, backup & replication]}
+  - {vendor: null, hostname: vcenter, expected: [vmware, vcenter server]}
+  - {vendor: null, hostname: exchange01, expected: [[microsoft, exchange server], [microsoft, exchange]]}
+  # nothing to propose: phones, computers, household devices, products no catalogue holds
+  - {vendor: "Apple, Inc.", hostname: iPhone-di-Anna, expected: null}
+  - {vendor: "Samsung Electronics Co.,Ltd", hostname: Galaxy-S23, expected: null}
+  - {vendor: Espressif Inc., hostname: ESP_1A2B3C, expected: null}
+  - {vendor: Raspberry Pi Trading Ltd, hostname: raspberrypi, expected: null}
+  - {vendor: Intel Corporate, hostname: DESKTOP-4F7K2LQ, expected: null}
+  - {vendor: null, hostname: android-3f2a9c1e7b, expected: null}
+  - {vendor: AVM Audiovisuelles Marketing und Computersysteme GmbH, hostname: fritz.box, expected: null}
+  - {vendor: Amazon Technologies Inc., hostname: echo-dot, expected: null}
+  - {vendor: "Sonos, Inc.", hostname: Sonos-Kitchen, expected: null}
+  - {vendor: Hewlett Packard, hostname: HP-LaserJet-M404, expected: null}
+  - {vendor: "Brother Industries, LTD.", hostname: BRN3C2AF41B2C3D, expected: null}
+  - {vendor: "Google, Inc.", hostname: Chromecast, expected: null}
+  - {vendor: Xiaomi Communications Co Ltd, hostname: Redmi-Note-12, expected: null}
+  - {vendor: null, hostname: nas, expected: null}
+  - {vendor: Seiko Epson Corporation, hostname: EPSON3A2B1C, expected: null}
+  - {vendor: "Yealink(Xiamen) Network Technology Co.,Ltd.", hostname: SIP-T46S, expected: null}
+  - {vendor: null, hostname: pfsense, expected: null}
+  - {vendor: "LG Electronics", hostname: LGwebOSTV, expected: null}
+  - {vendor: Netgate, hostname: firewall, expected: null}

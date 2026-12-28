@@ -1,0 +1,22 @@
+id: guide.firewall_changed_from_outside
+applies_to:
+  rule: corr.firewall_changed_from_outside
+title: The firewall's configuration was changed from an outside address
+summary: Someone signed in to the firewall's management from the internet and changed its configuration. If it was not your provider at work, someone else controls the device that protects your network.
+first:
+- Open the event and note the address, the account used and what was changed.
+- Ask your provider or your IT staff whether they made this change, from which address and why.
+- If nobody did, compare the configuration with your last backup to see everything that changed.
+contain:
+- If the change was not yours, change the administrator passwords and turn on multi-factor sign-in for the firewall.
+- Allow the management interface only from known addresses, or only through the VPN.
+- Undo the changes that nobody asked for, after saving the current configuration as evidence.
+- If the change was your provider's, add an exception for its address so this does not repeat.
+escalate:
+  when:
+  - Nobody recognises the change.
+  - The change opened access from the internet or turned off a protection.
+  call:
+  - internal_it
+  - msp
+  - csirt

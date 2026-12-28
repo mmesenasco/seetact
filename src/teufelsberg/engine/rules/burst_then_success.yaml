@@ -1,0 +1,45 @@
+schema_version: 1
+id: corr.burst_then_success
+title: Successful sign-in after a burst of failures from the same actor
+description: >
+  A burst of failed sign-ins (corr.authentication_failure_burst) and then, within
+  an hour, a successful sign-in from the same address: a brute force that worked.
+  Built on the burst rule's hits, so it fires once per attack: repetitions of the
+  burst refresh it and never count again.
+severity: 85
+attack_tactic: credential-access
+detections:
+  success:
+    selection: {category: authentication, attributes.outcome: success}
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [corr.authentication_failure_burst, success]
+  group-by: [actor]
+  timespan: 1h
+tests:
+  - name: thirty failures, then success
+    expect: fire
+    events:
+      - {after: 0s, repeat: 30, every: 10s, category: authentication, attributes.outcome: failure, actor: 198.51.100.70, source_class: firewall}
+      - {after: 10m, category: authentication, attributes.outcome: success, actor: 198.51.100.70, source_class: firewall}
+  - name: a few failures, then success
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 3, every: 10s, category: authentication, attributes.outcome: failure, actor: 198.51.100.71}
+      - {after: 1m, category: authentication, attributes.outcome: success, actor: 198.51.100.71}
+  - name: success first, then the burst
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 198.51.100.72}
+      - {after: 1m, repeat: 25, every: 10s, category: authentication, attributes.outcome: failure, actor: 198.51.100.72}
+  - name: success from another address
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 25, every: 10s, category: authentication, attributes.outcome: failure, actor: 198.51.100.73}
+      - {after: 6m, category: authentication, attributes.outcome: success, actor: 198.51.100.74}
+  - name: success more than an hour after the burst
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 25, every: 10s, category: authentication, attributes.outcome: failure, actor: 198.51.100.75}
+      - {after: 70m, category: authentication, attributes.outcome: success, actor: 198.51.100.75}

@@ -1,0 +1,65 @@
+schema_version: 1
+id: corr.backup_tampered_after_intrusion
+title: Backups tampered with after an intrusion signal on the site
+description: >
+  A sensor (IDS, endpoint, identity, edge detection or deception) reports an
+  intrusion signal of severity 60 or more anywhere on the site, and within three days
+  backups are deleted or their protections switched off (restore points, jobs or
+  repositories removed by a person, four-eyes authorization disabled, malware
+  exclusions added). Ransomware operators remove the way back before they encrypt.
+  Administrators clean up backups too, which is why tampering alone is not a
+  finding. Grouped by site: the intrusion and the backup server are rarely the same
+  machine.
+severity: 90
+attack_tactic: impact
+detections:
+  intrusion:
+    selection:
+      source_class: [ids, endpoint, identity, edge-detection, deception]
+      severity|gte: 60
+    condition: selection
+  tampered:
+    selection: {attributes.change: [backup_tampered, backup_protection_disabled]}
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [intrusion, tampered]
+  group-by: [site]
+  timespan: 72h
+# One correlator per site and grouped by site: one group at most.
+max_groups: 10
+tests:
+  - name: an endpoint detection, then a repository deleted the next day
+    expect: fire
+    events:
+      - {after: 0s, category: malware, severity: 70, target: pc-07, source_class: endpoint}
+      - {after: 26h, category: system, severity: 70, attributes.change: backup_tampered, target: vbr01, source_class: backup}
+  - name: a decoy touched, then four-eyes authorization disabled
+    expect: fire
+    events:
+      - {after: 0s, category: honeypot, severity: 80, actor: 192.0.2.50, actor_internal: true, source_class: deception}
+      - {after: 2h, category: system, severity: 70, attributes.change: backup_protection_disabled, target: vbr01, source_class: backup}
+  - name: backups cleaned up with no intrusion signal
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.change: backup_tampered, target: vbr01, source_class: backup}
+  - name: a low-severity sensor event is not an intrusion signal
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, severity: 40, actor: 203.0.113.9, source_class: ids}
+      - {after: 1h, category: system, severity: 60, attributes.change: backup_tampered, target: vbr01, source_class: backup}
+  - name: a firewall block is not a sensor's intrusion signal
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, severity: 70, actor: 203.0.113.9, source_class: firewall}
+      - {after: 1h, category: system, severity: 60, attributes.change: backup_tampered, target: vbr01, source_class: backup}
+  - name: tampering first, the detection afterwards
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.change: backup_tampered, target: vbr01, source_class: backup}
+      - {after: 1h, category: malware, severity: 70, target: pc-07, source_class: endpoint}
+  - name: more than three days apart
+    expect: no_fire
+    events:
+      - {after: 0s, category: malware, severity: 70, target: pc-07, source_class: endpoint}
+      - {after: 73h, category: system, severity: 60, attributes.change: backup_tampered, target: vbr01, source_class: backup}

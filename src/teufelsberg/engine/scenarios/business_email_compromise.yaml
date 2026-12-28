@@ -1,0 +1,24 @@
+name: business_email_compromise
+description: >
+  A sign-in the identity provider rates high-risk, then a new mail forwarding
+  rule on the same account: the business email compromise pattern, from an
+  identity-class source.
+seed: 5
+duration: 24h
+sources: {idp: identity}
+steps:
+  - {after: 1h, source: idp,
+     event: {category: authentication, type: signin, attributes.outcome: success, attributes.risk: high,
+             attributes.user: "pd:user-1", severity: 70, actor: 198.51.100.80, target: m365}}
+  - {after: 1h20m, source: idp,
+     event: {category: system, type: mailbox.rule, attributes.change: mail_forwarding_created,
+             attributes.user: "pd:user-1", severity: 70, actor: 198.51.100.80, target: m365}}
+triage:
+  # a high-risk sign-in, then a new mail forwarding rule
+  - {actor: 198.51.100.80, at: 1h21m, expect: [intrusion_likely],
+     expect_actions: [revoke_sessions, disable_account]}
+expect:
+  correlations: [corr.privilege_change_after_risky_signin]
+  levels:
+    - {after: 50m, max: 1}
+    - {after: 1h21m, min: 3}

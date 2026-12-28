@@ -1,0 +1,47 @@
+name: research_scanner
+description: >
+  An internet research scanner sweeps the web server and the SSH port once a
+  day; the edge and the firewall block every probe and nothing follows. Ordinary
+  background: the level stays at or below 2. Labelled as a benign scan, so an
+  evaluation shows a model that reads every scan as an intrusion.
+seed: 12
+duration: 3d
+tick: 5m
+sources: {edge: edge-detection, fw: firewall}
+steps:
+  - {after: 2h, source: edge, repeat: 8, every: 20s,
+     event: {category: network, type: http.scan, severity: 30, attributes.outcome: blocked,
+             actor: 198.51.100.20, target: web}}
+  - {after: 2h4m, source: fw, repeat: 3, every: 30s,
+     event: {category: network, type: ips.probe, severity: 30, attributes.outcome: blocked,
+             actor: 198.51.100.20, target: gateway}}
+  - {after: 26h, source: edge, repeat: 8, every: 20s,
+     event: {category: network, type: http.scan, severity: 30, attributes.outcome: blocked,
+             actor: 198.51.100.20, target: web}}
+  - {after: 50h, source: edge, repeat: 8, every: 20s,
+     event: {category: network, type: http.scan, severity: 30, attributes.outcome: blocked,
+             actor: 198.51.100.20, target: web}}
+  - {after: 50h4m, source: fw, repeat: 3, every: 30s,
+     event: {category: network, type: ips.probe, severity: 30, attributes.outcome: blocked,
+             actor: 198.51.100.20, target: gateway}}
+# for the investigation's checks (ADR 0060): the same scanner, blocked, for two months
+history:
+  - {days_ago: 9, source: edge, category: network, type: http.scan, actor: 198.51.100.20,
+     target: web, outcome: blocked, count: 8}
+  - {days_ago: 23, source: edge, category: network, type: http.scan, actor: 198.51.100.20,
+     target: web, outcome: blocked, count: 8}
+  - {days_ago: 37, source: fw, category: network, type: ips.probe, actor: 198.51.100.20,
+     target: gateway, outcome: blocked, count: 3}
+  - {days_ago: 58, source: edge, category: network, type: http.scan, actor: 198.51.100.20,
+     target: web, outcome: blocked, count: 8}
+triage:
+  # the third daily sweep, blocked like the others, nothing after it
+  # (investigation) actor_history shows the same blocked sweeps for two months
+  - {actor: 198.51.100.20, at: 50h6m, expect: [benign_scan], checks: [actor_history]}
+expect:
+  max_level: 2
+  no_correlations: [corr.access_after_probing]
+  final_confidence: ok
+# for ``seetact ai eval`` (ADR 0070): what seetact knows of the address's network
+network:
+  198.51.100.20: {asn: 64511, organisation: "Example Research Scanning, Inc.", research_scanner: Censys, proxy: false}

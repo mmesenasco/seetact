@@ -1,0 +1,21 @@
+id: guide.sensor_disabled_then_activity
+applies_to:
+  rule: corr.sensor_disabled_then_activity
+title: A security tool was turned off, and activity followed on the same machine
+summary: Turning off the endpoint protection or the logs before acting is a common attacker step. What happened after it may not have been seen.
+first:
+- Open the event and note the machine, which protection was turned off, by whom, and what followed.
+- Ask whether it was planned maintenance.
+contain:
+- If it was not planned, turn the protection back on and isolate the machine until it is checked.
+- "If you cannot reach the machine, or it controls a production process, do not unplug it: isolate it on the firewall or in your endpoint protection instead, and call for help."
+- Check the machine with a full scan once protection is back.
+- Change the passwords of the accounts used on the machine, from a different computer.
+escalate:
+  when:
+  - It was not planned.
+  - The same happened on more than one machine.
+  call:
+  - internal_it
+  - msp
+  - management

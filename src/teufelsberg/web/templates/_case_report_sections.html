@@ -1,0 +1,7 @@
+{# The report's sections as fields (web/report_form.py). `_seen` tells what the person
+   changed from what changed meanwhile. #}
+{% for s in report.sections_view %}
+<label class="field report-field"><span>{{ s.title }}{% if s.ai %} <span class="tag ai-tag">{{ _("AI-generated, may be wrong") }}</span>{% endif %}</span>
+  <textarea name="{{ s.key }}" class="input-text" rows="4" maxlength="{{ report.max }}" placeholder="{{ s.hint }}">{{ s.text }}</textarea></label>
+<input type="hidden" name="{{ s.key }}_seen" value="{{ s.seen }}">
+{% endfor %}

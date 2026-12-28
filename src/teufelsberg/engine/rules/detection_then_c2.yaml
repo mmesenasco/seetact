@@ -1,0 +1,46 @@
+schema_version: 1
+id: corr.detection_then_c2
+title: An endpoint detection and a connection to a known C2 from the same asset
+description: >
+  Malware detected on an endpoint and the same asset reaching a known command
+  and control server within a day, in either order: the detection did not stop
+  it, or it came late. Sources deliver with different delays, so the order of
+  arrival proves nothing. Grouped by asset: the machine is the target of the
+  detection and the actor of the connection. Both sources must name it the same
+  way (its address); a host name in one and an address in the other do not meet
+  yet.
+severity: 90
+attack_tactic: command-and-control
+detections:
+  detection:
+    selection: {source_class: endpoint, category: malware}
+    condition: selection
+  c2:
+    selection: {attributes.c2_connection: true}
+    condition: selection
+correlation:
+  type: temporal
+  rules: [detection, c2]
+  group-by: [asset]
+  timespan: 24h
+tests:
+  - name: detection, then C2 from the same machine
+    expect: fire
+    events:
+      - {after: 0s, source_class: endpoint, category: malware, target: 192.0.2.33}
+      - {after: 4h, source_class: firewall, category: network, attributes.c2_connection: true, actor: 192.0.2.33, actor_internal: true, target: 203.0.113.250}
+  - name: C2 first, detection later
+    expect: fire
+    events:
+      - {after: 0s, source_class: firewall, category: network, attributes.c2_connection: true, actor: 192.0.2.35, actor_internal: true, target: 203.0.113.250}
+      - {after: 2h, source_class: endpoint, category: malware, target: 192.0.2.35}
+  - name: C2 from another machine
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: endpoint, category: malware, target: 192.0.2.33}
+      - {after: 1h, source_class: firewall, category: network, attributes.c2_connection: true, actor: 192.0.2.34, actor_internal: true, target: 203.0.113.250}
+  - name: the same C2 server, not the same machine
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: endpoint, category: malware, target: 192.0.2.36}
+      - {after: 1h, source_class: firewall, category: network, attributes.c2_connection: true, actor: 203.0.113.250, target: 192.0.2.37}

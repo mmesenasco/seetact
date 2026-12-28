@@ -1,0 +1,35 @@
+# Normalized-field catalogue, version 1 (ADR 0019, ADR 0026).
+# The only fields that correlation rules and level triggers may use. A rule names
+# the catalogue version it is written for (schema_version); the OCSF step of
+# ADR 0026 will be version 2, with a declared mapping from version 1.
+version: 1
+fields:
+  category:       {type: string, description: "core category: authentication, network, malware, vulnerability, honeypot, system"}
+  type:           {type: string, description: "source-specific event type, e.g. opencanary.ssh.login_attempt"}
+  severity:       {type: integer, description: "0-100"}
+  actor:          {type: string, personal: true, description: "who acted: usually an address"}
+  actor_internal: {type: boolean, description: "the actor is inside the site's internal networks"}
+  target:         {type: string, description: "what was acted on: an asset or service"}
+  asset:          {type: string, personal: true, description: "the site's own side of the event: the actor when it is internal, otherwise the target"}
+  zone:           {type: string, description: "where the asset is, from the site networks when the event was received: ot, internal or unknown"}
+  site:           {type: string, description: "the same value for every event of a site: group by it to correlate across the whole site"}
+  peer:           {type: string, personal: true, description: "the external address involved: the actor when it is outside the site, else the destination the actor reached (ADR 0040)"}
+  source:         {type: string, description: "name of the source that reported the event"}
+  source_class:   {type: string, description: "deception, ids, endpoint, identity, firewall, edge-detection, cdn, backup, hypervisor, vulnerability-feed, ioc-feed, exposure, metrics, generic"}
+  # Normalized attributes: plugins set them when their source carries the meaning.
+  attributes.outcome:          {type: string, description: "success or failure (authentication, connections)"}
+  attributes.risk:             {type: string, description: "risk the source assigns: low, medium, high"}
+  attributes.change:           {type: string, description: "security-relevant change: role_assigned, account_created, app_consent, mfa_disabled, mfa_method_changed, mail_forwarding_created, mail_rule_hiding, mail_forward_and_hide, remote_access_installed, backup_tampered, backup_protection_disabled, hypervisor_access_opened, vm_powered_off, vm_stopped_from_shell, policy_changed"}
+  attributes.sensor_state:     {type: string, description: "a security sensor reports its own state: disabled, tampered, enabled"}
+  attributes.mfa:              {type: string, description: "multi-factor step of a sign-in: required (a prompt) or denied (refused or not answered)"}
+  attributes.user:             {type: string, personal: true, description: "account concerned (vault token or pseudonym)"}
+  attributes.decoy_credential: {type: boolean, description: "a decoy credential was used"}
+  attributes.c2_connection:    {type: boolean, description: "a connection to a known command-and-control server"}
+  attributes.ioc_match:        {type: boolean, description: "the event's outside actor or its peer is listed by one of your indicator feeds (ADR 0040)"}
+  attributes.ioc_on:           {type: string, description: "which side is listed: actor (an outsider acting) or peer (an address an internal host reached)"}
+  attributes.exposed:          {type: boolean, description: "the asset is reachable from the internet"}
+  attributes.attack_tactic:    {type: string, description: "MITRE ATT&CK tactic, kebab-case"}
+  attributes.cve:              {type: string, description: "CVE identifier, normalized: CVE-2021-44228"}
+  attributes.transfer_tool:    {type: boolean, description: "a data-transfer tool seen in data theft (rclone, MEGA clients, WinSCP and similar) was started"}
+  attributes.blocked:          {type: boolean, description: "set by the core: true when the source stopped it, false when it says it let it through; absent when the source did not say"}
+  attributes.known_exploited:  {type: boolean, description: "set by the core: the event's CVE is a known-exploited vulnerability (a KEV or EUVD match) of the inventory item its target is bound to"}

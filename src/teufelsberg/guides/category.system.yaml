@@ -1,0 +1,18 @@
+id: guide.category.system
+applies_to:
+  category: system
+title: A system reported a security-relevant change
+summary: A setting, a service or a log changed on a server or a device. Planned maintenance explains most of these.
+first:
+- Open the event and note the system, what changed and who did it.
+- Ask whether it was planned maintenance.
+contain:
+- If it was not planned, undo the change and change the passwords of the account that made it.
+- Check whether the same account changed other systems.
+escalate:
+  when:
+  - Nobody can explain the change.
+  - It weakened a protection, such as logs, backups or access rules.
+  call:
+  - internal_it
+  - msp

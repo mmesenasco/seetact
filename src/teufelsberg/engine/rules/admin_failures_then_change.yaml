@@ -1,0 +1,50 @@
+schema_version: 1
+id: corr.admin_failures_then_change
+title: Failed sign-ins to the firewall, then a configuration change from the same address
+description: >
+  An outside address failed to sign in to a firewall and, within the hour,
+  changed its configuration: guessed or stolen credentials that worked. The
+  failures and the change are reported by the firewall itself.
+severity: 90
+attack_tactic: initial-access
+detections:
+  failed:
+    selection:
+      source_class: firewall
+      category: authentication
+      attributes.outcome: failure
+      actor_internal: false
+    condition: selection
+  changed:
+    selection:
+      source_class: firewall
+      attributes.change: policy_changed
+      actor_internal: false
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [failed, changed]
+  group-by: [actor]
+  timespan: 1h
+tests:
+  - name: failures, then a change from the same address
+    expect: fire
+    events:
+      - {after: 0s, source_class: firewall, category: authentication, attributes.outcome: failure, actor: 198.51.100.7, actor_internal: false, target: fw-hq}
+      - {after: 30s, source_class: firewall, category: authentication, attributes.outcome: failure, actor: 198.51.100.7, actor_internal: false, target: fw-hq}
+      - {after: 5m, source_class: firewall, category: system, attributes.change: policy_changed, actor: 198.51.100.7, actor_internal: false, target: fw-hq}
+  - name: a change, then failures
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: firewall, category: system, attributes.change: policy_changed, actor: 198.51.100.7, actor_internal: false, target: fw-hq}
+      - {after: 5m, source_class: firewall, category: authentication, attributes.outcome: failure, actor: 198.51.100.7, actor_internal: false, target: fw-hq}
+  - name: failures from one address, a change from another
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: firewall, category: authentication, attributes.outcome: failure, actor: 198.51.100.8, actor_internal: false, target: fw-hq}
+      - {after: 5m, source_class: firewall, category: system, attributes.change: policy_changed, actor: 198.51.100.7, actor_internal: false, target: fw-hq}
+  - name: the change comes more than an hour later
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: firewall, category: authentication, attributes.outcome: failure, actor: 198.51.100.7, actor_internal: false, target: fw-hq}
+      - {after: 2h, source_class: firewall, category: system, attributes.change: policy_changed, actor: 198.51.100.7, actor_internal: false, target: fw-hq}

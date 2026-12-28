@@ -1,0 +1,59 @@
+#!/var/ossec/framework/python/bin/python3
+# Part of seetact (licence: see the repository, ADR 0010 and 0024).
+# seetact integration for Wazuh: wazuh-integratord runs this once per alert,
+# as /var/ossec/integrations/custom-teufelsberg <alert file> <api_key> <hook_url> ...
+# It sends the alert as it is to seetact's ingest URL (hook_url), with the source
+# token (api_key) as a bearer token. Standard library only. It never prints the token.
+# Optional <options> JSON: {"ca_file": "/path/ca.pem"} to trust a private CA,
+# {"timeout": 10} in seconds.
+import json
+import ssl
+import sys
+import urllib.error
+import urllib.request
+
+MAX_BYTES = 1_000_000
+
+
+def main(argv):
+    if len(argv) < 4:
+        print("custom-teufelsberg: expected <alert file> <api_key> <hook_url>", file=sys.stderr)
+        return 2
+    alert_file, token, url = argv[1], argv[2], argv[3]
+    options = {}
+    for arg in argv[4:]:
+        if arg.endswith("options"):
+            try:
+                with open(arg, encoding="utf-8") as f:
+                    options = json.load(f)
+            except (OSError, ValueError):
+                options = {}
+    with open(alert_file, "rb") as f:
+        body = f.read(MAX_BYTES + 1)
+    if len(body) > MAX_BYTES:
+        print("custom-teufelsberg: alert larger than 1 MB, not sent", file=sys.stderr)
+        return 1
+    json.loads(body)  # only well-formed alerts leave the manager
+    context = ssl.create_default_context(cafile=options.get("ca_file") or None)
+    request = urllib.request.Request(
+        url,
+        data=body,
+        method="POST",
+        headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(
+            request, timeout=float(options.get("timeout", 10)), context=context
+        ) as response:
+            status = response.status
+    except urllib.error.HTTPError as exc:
+        print("custom-teufelsberg: seetact answered %d" % exc.code, file=sys.stderr)
+        return 1
+    except (urllib.error.URLError, OSError) as exc:
+        print("custom-teufelsberg: cannot reach seetact: %s" % type(exc).__name__, file=sys.stderr)
+        return 1
+    return 0 if status == 202 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

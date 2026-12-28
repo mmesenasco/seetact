@@ -1,0 +1,42 @@
+schema_version: 1
+id: corr.sensor_disabled_then_activity
+title: A security sensor was disabled, then activity followed on the same asset
+description: >
+  Endpoint protection or another sensor reports being disabled or tampered with,
+  and within an hour the same asset shows malware, network or authentication
+  activity: defence evasion before the actual attack.
+severity: 80
+attack_tactic: defense-evasion
+detections:
+  silenced:
+    selection: {attributes.sensor_state: [disabled, tampered]}
+    condition: selection
+  activity:
+    selection: {category: [malware, network, authentication]}
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [silenced, activity]
+  group-by: [asset]
+  timespan: 1h
+tests:
+  - name: EDR disabled, then a connection
+    expect: fire
+    events:
+      - {after: 0s, category: system, attributes.sensor_state: disabled, target: pc-07, source_class: endpoint}
+      - {after: 10m, category: network, target: pc-07, source_class: firewall}
+  - name: security log cleared, then a sign-in on the same machine
+    expect: fire
+    events:
+      - {after: 0s, category: system, attributes.sensor_state: tampered, target: 192.0.2.41, source_class: endpoint}
+      - {after: 20m, category: authentication, attributes.outcome: success, target: 192.0.2.41, actor: 203.0.113.44, source_class: endpoint}
+  - name: EDR disabled, then the machine itself connects out
+    expect: fire
+    events:
+      - {after: 0s, category: system, attributes.sensor_state: disabled, target: 192.0.2.40, source_class: endpoint}
+      - {after: 5m, category: network, actor: 192.0.2.40, actor_internal: true, target: 203.0.113.9, source_class: firewall}
+  - name: re-enabled, nothing else
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, attributes.sensor_state: enabled, target: pc-08}
+      - {after: 10m, category: network, target: pc-08}

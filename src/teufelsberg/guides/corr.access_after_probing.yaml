@@ -1,0 +1,20 @@
+id: guide.access_after_probing
+applies_to:
+  rule: corr.access_after_probing
+title: A sign-in succeeded from an address that was probing you
+summary: The same address first scanned or probed your services and then signed in successfully. Either a legitimate user shares that address, or someone found a way in.
+first:
+- Open the event and note the account, the service and the address of the sign-in.
+- Ask the account's owner whether they signed in at that time and from where.
+- "Check what the account did after the sign-in: files, settings, mail, other sign-ins."
+contain:
+- If the owner did not sign in, disable the account or reset its password and end its sessions.
+- Block the address on the firewall.
+- Turn on multi-factor sign-in for that service if it is not already on.
+escalate:
+  when:
+  - The owner did not sign in.
+  - The account has administrator rights or reaches important data.
+  call:
+  - internal_it
+  - msp

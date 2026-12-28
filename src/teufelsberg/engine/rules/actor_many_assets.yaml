@@ -1,0 +1,55 @@
+schema_version: 1
+id: corr.actor_many_assets
+title: One actor touched many assets within an hour
+description: >
+  The same actor reported against five or more distinct assets: lateral
+  discovery inside, or a targeted sweep from outside. Network events and failed
+  sign-ins count; successful sign-ins do not (one person using five
+  applications is normal). Deception hits are left to their own trigger.
+severity: 65
+attack_tactic: discovery
+detections:
+  touch:
+    network: {category: network}
+    failed: {category: authentication, attributes.outcome: failure}
+    decoy: {source_class: deception}
+    condition: (network or failed) and not decoy
+correlation:
+  type: value_count
+  rules: [touch]
+  group-by: [actor]
+  timespan: 1h
+  condition: {gte: 5, field: target}
+tests:
+  - name: five assets
+    expect: fire
+    events:
+      - {after: 0s, category: network, actor: 192.0.2.60, target: srv-1, source_class: ids}
+      - {after: 1m, category: network, actor: 192.0.2.60, target: srv-2, source_class: ids}
+      - {after: 2m, category: authentication, attributes.outcome: failure, actor: 192.0.2.60, target: srv-3, source_class: identity}
+      - {after: 3m, category: network, actor: 192.0.2.60, target: srv-4, source_class: firewall}
+      - {after: 4m, category: network, actor: 192.0.2.60, target: srv-5, source_class: ids}
+  - name: many events on one asset
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, actor: 192.0.2.61, target: srv-1}
+      - {after: 1m, category: network, actor: 192.0.2.61, target: srv-1}
+      - {after: 2m, category: network, actor: 192.0.2.61, target: srv-1}
+      - {after: 3m, category: network, actor: 192.0.2.61, target: srv-1}
+      - {after: 4m, category: network, actor: 192.0.2.61, target: srv-1}
+  - name: one person signing in to five applications
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 192.0.2.62, target: mail, source_class: identity}
+      - {after: 1m, category: authentication, attributes.outcome: success, actor: 192.0.2.62, target: files, source_class: identity}
+      - {after: 2m, category: authentication, attributes.outcome: success, actor: 192.0.2.62, target: crm, source_class: identity}
+      - {after: 3m, category: authentication, attributes.outcome: success, actor: 192.0.2.62, target: erp, source_class: identity}
+      - {after: 4m, category: authentication, attributes.outcome: success, actor: 192.0.2.62, target: wiki, source_class: identity}
+  - name: sweep across decoys only
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, actor: 192.0.2.63, target: decoy-1, source_class: deception}
+      - {after: 1m, category: network, actor: 192.0.2.63, target: decoy-2, source_class: deception}
+      - {after: 2m, category: network, actor: 192.0.2.63, target: decoy-3, source_class: deception}
+      - {after: 3m, category: network, actor: 192.0.2.63, target: decoy-4, source_class: deception}
+      - {after: 4m, category: network, actor: 192.0.2.63, target: decoy-5, source_class: deception}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Exceptions") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Exceptions") }}</h1>
+  <p class="muted">{{ _("Known, harmless activity that should not raise the level: one address, exact event types, one source and, if set, one target. Matching events are kept and shown as expected. Anything else from the same address still counts, and decoy credentials always do. Add an exception from an event page.") }}</p>
+  {% if total %}
+  <p class="dev-summary">
+    <span>{% trans count=total %}{{ count }} exception{% pluralize %}{{ count }} exceptions{% endtrans %}</span>
+    <span{% if soon %} class="count-warn"{% endif %}>{% trans n=soon %}{{ n }} expiring soon{% endtrans %}</span>
+  </p>
+  {% endif %}
+  {% if saved %}<p class="notice saved" role="status">{{ _("Saved. The team is notified of every change.") }}</p>{% endif %}
+</section>
+
+{% for site in sites %}
+<section class="src-group">
+  {% if multi_site %}<h2>{% trans site=site.name %}Site {{ site }}{% endtrans %}</h2>{% endif %}
+  {% if site.exceptions %}
+  <ul>
+    {% for x in site.exceptions %}
+    <li class="rule{% if x.expiring_soon %} rule-waiting{% endif %}">
+      <span class="rule-text">
+        <span><span class="exc-actor">{{ x.actor }}</span> <span class="muted">{{ x.types | join(", ") }}</span></span>
+        <span class="dev-tags">
+          {% if x.expiring_soon %}<span class="tag tag-open">{{ _("expires soon") }}</span>{% endif %}
+          <span class="tag">{% trans source=x.source %}source {{ source }}{% endtrans %}</span>
+          <span class="tag">{% if x.target %}{% trans target=x.target %}only on {{ target }}{% endtrans %}{% else %}{{ _("any target") }}{% endif %}</span>
+        </span>
+        <span class="muted">{% trans reason=x.reason %}Why: {{ reason }}{% endtrans %}</span>
+        <span class="muted">{% if x.last_text %}{% trans n=x.matches, last=x.last_text %}Matched {{ n }} times, last {{ last }}.{% endtrans %}{% else %}{{ _("Not matched yet.") }}{% endif %}</span>
+        {% if site.can_operate %}
+        <span class="exc-actions">
+          <form method="post" action="/settings/exceptions/{{ site.name }}/{{ x.id }}/renew" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label class="num-row"><span class="visually-hidden">{{ _("Days") }}</span><input class="input-num" name="days" type="number" inputmode="numeric" min="1" max="180" value="90" required><span class="unit">{{ _("days") }}</span></label>
+            <button class="quiet" type="submit">{{ _("Renew") }}</button>
+          </form>
+          <form method="post" action="/settings/exceptions/{{ site.name }}/{{ x.id }}/remove" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="quiet" type="submit">{{ _("Remove") }}</button>
+          </form>
+        </span>
+        {% endif %}
+      </span>
+      <span class="src-state">{% trans until=x.expires_text %}expires {{ until }}{% endtrans %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No exceptions. Every event counts for the level.") }}</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

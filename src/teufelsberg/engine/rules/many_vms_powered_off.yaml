@@ -1,0 +1,45 @@
+schema_version: 1
+id: corr.many_vms_powered_off
+title: Many virtual machines powered off on one host within minutes
+description: >
+  A virtualization host reports five or more virtual machines powered off within ten
+  minutes, however they were stopped: ransomware for hypervisors stops every machine
+  so that it can encrypt their disks. Maintenance and a host shut down for work
+  power machines off too, which is why the severity stays moderate on its own;
+  corr.vms_powered_off_after_access raises it when the host was opened up first.
+  Grouped by host (asset).
+severity: 70
+attack_tactic: impact
+detections:
+  powered_off:
+    selection: {attributes.change: vm_powered_off}
+    condition: selection
+correlation:
+  type: event_count
+  rules: [powered_off]
+  group-by: [asset]
+  timespan: 10m
+  condition: {gte: 5}
+# Grouped by virtualization host: a site has far fewer than a thousand.
+max_groups: 1000
+tests:
+  - name: five machines powered off in two minutes
+    expect: fire
+    events:
+      - {after: 0s, repeat: 5, every: 20s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+  - name: four machines are not many
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 4, every: 20s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+  - name: five machines on five hosts
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}
+      - {after: 10s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx02.example.org, asset: esx02.example.org, source_class: hypervisor}
+      - {after: 20s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx03.example.org, asset: esx03.example.org, source_class: hypervisor}
+      - {after: 30s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx04.example.org, asset: esx04.example.org, source_class: hypervisor}
+      - {after: 40s, category: system, severity: 10, attributes.change: vm_powered_off, target: esx05.example.org, asset: esx05.example.org, source_class: hypervisor}
+  - name: five machines over an hour
+    expect: no_fire
+    events:
+      - {after: 0s, repeat: 5, every: 15m, category: system, severity: 10, attributes.change: vm_powered_off, target: esx01.example.org, asset: esx01.example.org, source_class: hypervisor}

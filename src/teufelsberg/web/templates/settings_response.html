@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Response") }}, seetact{% endblock %}
+{% macro option_field(f, values) -%}
+<label class="{% if f.kind == 'boolean' %}check-field{% else %}field{% endif %}">
+  {% if f.kind == "boolean" %}<input type="checkbox" name="opt_{{ f.key }}"{% if values.get(f.key, values.get('opt_' ~ f.key)) in (true, 'on') %} checked{% endif %}> {{ _(f.label) }}
+  {% else %}{{ _(f.label) }}<input name="opt_{{ f.key }}" class="input-text" value="{{ values.get(f.key, values.get('opt_' ~ f.key, f.default if f.default is not none else '')) }}"{% if f.required %} required{% endif %} autocomplete="off">{% endif %}
+  {% if f.help %}<span class="hint">{{ _(f.help) }}</span>{% endif %}
+</label>
+{%- endmacro %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Response") }}</h1>
+  <p class="muted">{{ _("The responders that carry out the actions people approve on a case, and the kill switch. A responder does nothing until you enable it, and acts only on its own site, only for the actions it lists, for a limited time; seetact undoes each action when its time ends.") }}</p>
+  {% if request.query_params.get("deleted") %}<p class="notice saved" role="status">{% trans name=request.query_params.get("deleted") %}Responder {{ name }} deleted.{% endtrans %}</p>{% endif %}
+  {% if error %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+</section>
+
+<section id="switch" class="panel">
+  <h2>{{ _("Kill switch") }}</h2>
+  {% if saved == "switch" %}<p class="notice saved" role="status">{{ _("Kill switch saved.") }}</p>{% endif %}
+  {% if actions_on %}
+  <p class="switch-state">{{ _("Approved actions run.") }}</p>
+  {% else %}
+  <p class="switch-state off">{{ _("Stopped.") }}</p>
+  <p class="error-text">{{ _("Approved actions do not run: an approval waits until the switch is on again, and expires with its proposal. What is in place stays until its time ends, and can be undone.") }}</p>
+  {% endif %}
+  {% if instance_admin %}
+  <form method="post" action="/settings/response/switch" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if actions_on %}<button class="danger" type="submit" name="on" value="off">{{ _("Stop all actions") }}</button>
+    {% else %}<button class="primary" type="submit" name="on" value="on">{{ _("Let approved actions run") }}</button>{% endif %}
+  </form>
+  {% else %}
+  <p class="locked">{{ _("An administrator of all sites turns it.") }}</p>
+  {% endif %}
+</section>
+
+<section class="src-group">
+  <h2>{{ _("Responders") }}</h2>
+  {% if actuators %}
+  <ul class="responders">
+    {% for a in actuators %}
+    {% set missing = a.credential_rows | rejectattr("set") | map(attribute="title") | list %}
+    <li class="responder" id="responder-{{ a.name }}">
+      <div class="responder-head">
+        <span class="src-name">{{ a.name }}</span>
+        <span class="muted">{{ a.title }}, {% trans site=a.site %}site {{ site }}{% endtrans %}</span>
+      </div>
+      <dl class="responder-state">
+        <div><dt>{{ _("State") }}</dt><dd>{% if a.enabled %}<span class="tag">{{ _("On") }}</span>{% else %}<span class="tag">{{ _("Off") }}</span>{% endif %}</dd></div>
+        <div><dt>{{ _("Mode") }}</dt><dd>{% if a.dry_run %}<span class="tag">{{ _("Dry run") }}</span> <span class="muted">{{ _("records what it would do, changes nothing") }}</span>{% else %}<span class="tag">{{ _("For real") }}</span> <span class="muted">{{ _("approved actions change the system") }}</span>{% endif %}</dd></div>
+        {% for o in a.option_rows %}<div><dt>{{ o.label }}</dt><dd>{% if o.unit %}{% trans value=o.value, unit=o.unit %}{{ value }} {{ unit }}{% endtrans %}{% else %}<span class="data">{{ o.value }}</span>{% endif %}{% if o.help %}<span class="hint option-help">{{ o.help }}</span>{% endif %}</dd></div>{% endfor %}
+        {% for r in a.action_rows %}<div><dt>{{ r.label }}</dt><dd>{% trans d=r.default, mx=r.max %}{{ d }} unless the approver chooses otherwise, at most {{ mx }}{% endtrans %}</dd></div>{% endfor %}
+      </dl>
+      {% if saved == a.name %}<p class="notice saved" role="status">{% trans name=a.name %}Responder {{ name }} saved.{% endtrans %}</p>{% endif %}
+      {% if checked == a.name %}
+      {% if check_ok %}<p class="notice saved" role="status">{{ _("Checked just now: it reached its system and signed in. Nothing was changed.") }}</p>
+      {% else %}<p class="notice error-text" role="alert">{% trans %}Checked just now: it failed.{% endtrans %} {{ check_code }}</p>{% endif %}
+      {% endif %}
+      {% if a.origin == "config" %}<p class="locked">{{ _("Set in the configuration file; change it there.") }}</p>{% endif %}
+      {% if a.error %}<p class="error-text">{{ check_text(a.error) }}</p>{% endif %}
+      {% if missing %}<p class="error-text">{% trans names=missing | join(", ") %}Not set yet: {{ names }}. Set it below before you turn it on.{% endtrans %}</p>{% endif %}
+
+      <div class="responder-actions">
+        <form method="post" action="/settings/response/actuators/{{ a.name | urlencode }}/check">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="quiet" type="submit">{{ _("Check") }}</button>
+        </form>
+        {% if a.origin == "runtime" %}
+        <form method="post" action="/settings/response/actuators/{{ a.name | urlencode }}/state">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="revision" value="{{ a.revision }}">
+          {% if a.enabled %}<button class="quiet" type="submit" name="enabled" value="false">{{ _("Turn off") }}</button>
+          {% else %}<button class="quiet" type="submit" name="enabled" value="true">{{ _("Turn on") }}</button>{% endif %}
+        </form>
+        <form method="post" action="/settings/response/actuators/{{ a.name | urlencode }}/state">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="revision" value="{{ a.revision }}">
+          {% if a.dry_run %}<button class="quiet" type="submit" name="dry_run" value="false">{{ _("Leave dry run: act for real") }}</button>
+          {% else %}<button class="quiet" type="submit" name="dry_run" value="true">{{ _("Back to dry run") }}</button>{% endif %}
+        </form>
+        <a class="button secondary" href="/settings/response?edit={{ a.name | urlencode }}#responder-{{ a.name }}">{{ _("Change settings") }}</a>
+        <a class="button secondary" href="/settings/response?delete={{ a.name | urlencode }}#responder-{{ a.name }}">{{ _("Delete") }}</a>
+        {% endif %}
+      </div>
+
+      {% if a.origin == "runtime" and deleting == a.name %}
+      <div class="responder-confirm" role="alertdialog" aria-labelledby="delete-{{ a.name }}">
+        <h3 id="delete-{{ a.name }}">{% trans name=a.name %}Delete responder {{ name }}?{% endtrans %}</h3>
+        <p>{{ _("Approved actions no longer run through it, and its credential is deleted. A responder with actions still in place or waiting cannot be deleted: undo them first.") }}</p>
+        <form method="post" action="/settings/response/actuators/{{ a.name | urlencode }}/delete" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="revision" value="{{ a.revision }}">
+          <button class="primary" type="submit">{{ _("Delete the responder") }}</button>
+          <a href="/settings/response#responder-{{ a.name }}">{{ _("Cancel") }}</a>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if a.origin == "runtime" and editing == a.name %}
+      <form method="post" action="/settings/response/actuators/{{ a.name | urlencode }}/options" class="options-form responder-confirm">
+        <h3>{{ _("Change settings") }}</h3>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="revision" value="{{ a.revision }}">
+        {% for f in a.fields %}{{ option_field(f, a.options) }}{% endfor %}
+        <div class="part-foot"><a href="/settings/response#responder-{{ a.name }}">{{ _("Cancel") }}</a>
+          <button class="primary" type="submit">{{ _("Save the settings") }}</button></div>
+      </form>
+      {% endif %}
+
+      {% if a.origin == "runtime" %}
+      {% for c in a.credential_rows %}
+      <div class="responder-credential">
+        <form method="post" action="/settings/response/actuators/{{ a.name | urlencode }}/credential" id="cred-{{ a.name }}-{{ c.option }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="option" value="{{ c.option }}">
+          <label class="field-label" for="cred-{{ a.name }}-{{ c.option }}-value">{% if c.set %}{% trans title=c.title %}Replace the {{ title }}{% endtrans %}{% else %}{{ c.title }}{% endif %}</label>
+          <div class="credential-row">
+            <input id="cred-{{ a.name }}-{{ c.option }}-value" name="value" class="input-text" type="password" maxlength="16384" autocomplete="new-password" required>
+            <button class="quiet" type="submit">{{ _("Save") }}</button>
+            {% if c.set %}<button class="link-button" type="submit" form="clear-{{ a.name }}-{{ c.option }}">{% trans title=c.title %}Remove the {{ title }} (the responder turns off){% endtrans %}</button>{% endif %}
+          </div>
+          <span class="hint">{{ _("Type the value itself, not a file name. It is stored encrypted and never shown again.") }}</span>
+        </form>
+        {% if c.set %}
+        <form method="post" action="/settings/response/actuators/{{ a.name | urlencode }}/credential" id="clear-{{ a.name }}-{{ c.option }}" hidden>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="option" value="{{ c.option }}">
+          <input type="hidden" name="clear" value="yes">
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% endif %}
+      {% if a.setup %}<details class="responder-setup"><summary>{{ _("How to set it up") }}</summary>
+        <ol>{% for st in a.setup %}<li>{{ st.title }}<pre><code>{{ st.content }}</code></pre></li>{% endfor %}</ol>
+      </details>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No responder yet: approving a proposal records your decision, and you carry the action out yourself.") }}</p>
+  {% endif %}
+</section>
+
+<section id="autonomy" class="panel">
+  <h2>{{ _("Autonomy") }} <span class="tag tag-open">{{ _("experimental") }}</span></h2>
+  <p class="muted">{{ _("What seetact may do on its own when nobody answers, set in advance. Only low-risk actions that a responder carries out, for a limited time. seetact acts only when every key holds: the site's level from the engine, a correlation behind it, a second opinion that agrees, the limits below and the kill switch. Every action is notified at once, with its undo on the case. You own what runs inside what you set here.") }}</p>
+  {% for site in autonomy_sites %}
+  {% if autonomy_sites | length > 1 %}<h3>{% trans name=site.name %}Site {{ name }}{% endtrans %}</h3>{% endif %}
+  <ul class="autonomy-list">
+    {% for it in site["items"] %}
+    <li class="src">
+      <span class="src-text"><strong class="autonomy-action">{{ it.label_text }}</strong>
+        {% if not it.allowed %}<span class="muted">{{ _("Not yet: a medium-risk action always waits for a person.") }}</span>
+        {% elif not it.responder %}<span class="muted">{{ _("No enabled responder carries it out: it waits for a person.") }}</span>
+        {% else %}<span>{{ it.sentence }}</span>
+        {% if it.set_text %}<span class="muted">{% trans at=it.set_text %}Set at {{ at }}.{% endtrans %}</span>{% endif %}
+        {% endif %}
+      </span>
+    </li>
+    {% if it.allowed and it.responder %}
+    <li class="src" id="autonomy-{{ site.name }}-{{ it.action }}">
+      {% if saved == "autonomy" and request.query_params.get("site") == site.name and request.query_params.get("action") == it.action %}<p class="notice saved" role="status">{% trans label=it.label_text %}Autonomy saved: {{ label }}.{% endtrans %}</p>{% endif %}
+      <form method="post" action="/settings/response/autonomy/{{ site.name | urlencode }}/{{ it.action }}" class="options-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="revision" value="{{ it.revision }}">
+        <div class="opt-row">
+          <label class="field">{{ _("When nobody decides") }}
+            <select name="mode" class="input-choice">
+              <option value="off"{% if it.mode == "off" %} selected{% endif %}>{{ _("Wait for a person (off)") }}</option>
+              <option value="delay"{% if it.mode == "delay" %} selected{% endif %}>{{ _("Act after the delay") }}</option>
+              <option value="at_once"{% if it.mode == "at_once" %} selected{% endif %}>{{ _("Act at once") }}</option>
+            </select></label>
+          <label class="field">{{ _("Delay, in minutes (5 to 240)") }}
+            <input name="delay_minutes" class="input-text" inputmode="numeric" value="{{ it.delay_s // 60 }}"></label>
+          <label class="field">{{ _("From level") }}
+            <select name="min_level" class="input-choice">{% for lv in (4, 5) %}<option{% if it.min_level == lv %} selected{% endif %}>{{ lv }}</option>{% endfor %}</select></label>
+        </div>
+        <div class="opt-row">
+          <label class="field">{{ _("For how many hours (at most the responder's default)") }}
+            <input name="duration_hours" class="input-text" inputmode="numeric" value="{{ (it.duration_s or 0) // 3600 or '' }}"></label>
+          <label class="field">{{ _("At most an hour (1 to 20)") }}
+            <input name="max_per_hour" class="input-text" inputmode="numeric" value="{{ it.max_per_hour }}"></label>
+          <label class="field">{{ _("At most targets a day (1 to 100)") }}
+            <input name="max_targets_per_day" class="input-text" inputmode="numeric" value="{{ it.max_targets_per_day }}"></label>
+        </div>
+        <label class="check-field"><input type="checkbox" name="observe"{% if it.observe %} checked{% endif %}> {{ _("Observation only: record what seetact would have done, act on nothing") }}</label>
+        <div class="part-foot"><button class="primary" type="submit">{{ _("Save the autonomy") }}</button></div>
+      </form>
+    </li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+  {% endfor %}
+</section>
+
+<section id="new" class="panel">
+  <h2>{{ _("Add a responder") }}</h2>
+  {% if not plugins %}
+  <p class="hint">{{ _("No responder plugin is installed.") }}</p>
+  {% else %}
+  {% if plugins | length > 1 %}
+  <form method="get" action="/settings/response#new" class="inline-form">
+    <label class="field">{{ _("Plugin") }}
+      <select name="plugin" class="input-choice">
+        {% for p in plugins %}<option value="{{ p.name }}"{% if p.name == chosen %} selected{% endif %}>{{ p.title }}</option>{% endfor %}
+      </select></label>
+    <button class="quiet" type="submit">{{ _("Choose") }}</button>
+  </form>
+  {% endif %}
+  {% if chosen %}
+  <form method="post" action="/settings/response/actuators" class="options-form">
+    {% if form_error %}<p class="notice error-text" role="alert">{{ form_error }}</p>{% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="plugin" value="{{ chosen }}">
+    <div class="opt-row">
+      <label class="field">{{ _("Name") }}
+        <input name="name" class="input-text" maxlength="63" pattern="[a-z0-9][a-z0-9\-]*" required value="{{ form.get('name', '') }}" autocomplete="off">
+        <span class="hint">{{ _("Lower-case letters, digits and hyphens, unique among the responders.") }}</span></label>
+      <label class="field">{{ _("Site") }}
+        <select name="site" class="input-choice">{% for s in sites %}<option{% if s == form.get('site') %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    </div>
+    {% for f in fields if not f.advanced %}{{ option_field(f, form) }}{% endfor %}
+    {% set advanced = fields | selectattr("advanced") | list %}
+    {% if advanced %}<details class="advanced"><summary>{{ _("Advanced options") }}</summary>
+      {% for f in advanced %}{{ option_field(f, form) }}{% endfor %}
+    </details>{% endif %}
+    <label class="check-field"><input type="checkbox" name="dry_run"{% if not form or form.get('dry_run') == 'on' %} checked{% endif %}> {{ _("Start in dry run: record what it would do, change nothing on the system") }}</label>
+    <p class="hint">{{ _("It is created off. Set its credential, check it, turn it on, and leave dry run when you trust it.") }}</p>
+    <div class="part-foot"><button class="primary" type="submit">{{ _("Add the responder") }}</button></div>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+# Research and internet-wide scanners that name themselves in reverse DNS (ADR 0070,
+# point 2). An address gets the label only when its PTR name ends with ".<suffix>" AND
+# that name resolves back to the same address: the owner of an address controls its PTR
+# record, so a PTR alone proves nothing.
+#
+# This list is ours: domain suffixes and operator names, as facts. Each suffix enters
+# only after a real PTR record was forward-confirmed; "checked" records how. A scanner
+# missing from the list reads as an ordinary address, which is the safe side.
+scanners:
+  - suffix: censys-scanner.com
+    operator: Censys
+    url: https://docs.censys.com/docs/opt-out-of-data-collection
+    checked: "2026-12-13: 66.132.195.166 -> 166.195.132.66.censys-scanner.com, forward-confirmed"
+  - suffix: shodan.io
+    operator: Shodan
+    url: https://www.shodan.io
+    checked: "2026-12-13: 71.6.167.142 -> census9.shodan.io, forward-confirmed"

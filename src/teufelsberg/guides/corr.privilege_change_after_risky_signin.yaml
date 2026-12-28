@@ -1,0 +1,19 @@
+id: guide.privilege_change_after_risky_signin
+applies_to:
+  rule: corr.privilege_change_after_risky_signin
+title: An account changed security settings after a risky sign-in
+summary: The sign-in looked risky to your identity provider, and soon after the account changed something that matters for security (multi-factor methods, rights, recovery details).
+first:
+- Ask the account's owner whether they signed in and made the change.
+- Open the event and note what was changed and from where.
+contain:
+- If the owner did not make it, undo the change, reset the password and end all sessions.
+- Register the account's multi-factor devices again.
+- Check whether the account changed anything else since the sign-in.
+escalate:
+  when:
+  - The owner did not make the change.
+  - The account has administrator rights.
+  call:
+  - internal_it
+  - msp

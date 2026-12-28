@@ -1,0 +1,6 @@
+{# The model writing a draft of the report. This line alone asks again, so what a person is
+   typing below it stays (`asked`: the answer to one of those questions). #}
+<div id="report-status" role="status"{% if report.ai.running %} hx-get="/cases/{{ report.case_id }}/report/status" hx-trigger="load delay:10s" hx-swap="outerHTML"{% endif %}>
+{% if report.ai.running %}<p class="notice">{{ _("An AI model is drafting the sections nobody has written. You can go on writing: your words stay.") }}</p>
+{% elif asked %}<p class="notice">{% if report.ai_sections %}{{ _("The draft is ready. Save what you wrote to see it here.") }}{% else %}{{ _("The model gave no draft. Who is working, beside the steps, says why.") }}{% endif %}</p>{% endif %}
+</div>

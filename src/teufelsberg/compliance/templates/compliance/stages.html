@@ -1,0 +1,14 @@
+{# The three stages of a case: deadline and where each stands. Reads `stages`. #}
+<table class="contrib">
+  <thead><tr><th scope="col">{{ _("Draft") }}</th><th scope="col">{{ _("Rule") }}</th><th scope="col">{{ _("Due") }}</th><th scope="col">{{ _("State") }}</th></tr></thead>
+  <tbody>
+  {% for st in stages %}
+  <tr>
+    <td data-label="{{ _('Draft') }}"><a href="/cases/{{ case_id }}/regulatory/drafts/{{ st.kind }}">{{ st.title }}</a></td>
+    <td data-label="{{ _('Rule') }}">{{ st.rule }}</td>
+    <td data-label="{{ _('Due') }}">{{ st.due_text or "—" }}</td>
+    <td data-label="{{ _('State') }}">{% if st.state == "overdue" %}<span class="tag tag-open">{{ st.state_text }}</span>{% elif st.state == "due_soon" %}<span class="tag tag-open">{{ st.state_text }}</span>{% else %}{{ st.state_text }}{% endif %}{% if st.submitted_text %} ({{ st.submitted_text }}){% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>

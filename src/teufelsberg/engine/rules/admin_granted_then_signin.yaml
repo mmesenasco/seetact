@@ -1,0 +1,49 @@
+schema_version: 1
+id: corr.admin_granted_then_signin
+title: An account given admin rights, then used to sign in
+description: >
+  An account is added to an administrators group, then signs in within a day.
+  Attackers grant themselves rights on an account they control and use it
+  straight away; in a small company, admin rights change rarely and by known
+  people, so the pair is worth a look even when it is IT at work. Grouped by
+  account (a token or pseudonym, never the name).
+severity: 70
+attack_tactic: privilege-escalation
+detections:
+  granted:
+    selection: {attributes.change: role_assigned}
+    condition: selection
+  signin:
+    selection: {category: authentication, attributes.outcome: success}
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [granted, signin]
+  group-by: [attributes.user]
+  timespan: 24h
+tests:
+  - name: added to the administrators, then signs in
+    expect: fire
+    events:
+      - {after: 0s, attributes.change: role_assigned, attributes.user: acct-1, source_class: endpoint}
+      - {after: 3h, category: authentication, attributes.outcome: success, attributes.user: acct-1, source_class: endpoint}
+  - name: another account signs in
+    expect: no_fire
+    events:
+      - {after: 0s, attributes.change: role_assigned, attributes.user: acct-2}
+      - {after: 1h, category: authentication, attributes.outcome: success, attributes.user: acct-3}
+  - name: signed in before the change only
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, attributes.user: acct-4}
+      - {after: 1h, attributes.change: role_assigned, attributes.user: acct-4}
+  - name: a failed attempt is not a sign-in
+    expect: no_fire
+    events:
+      - {after: 0s, attributes.change: role_assigned, attributes.user: acct-5}
+      - {after: 1h, category: authentication, attributes.outcome: failure, attributes.user: acct-5}
+  - name: more than a day later
+    expect: no_fire
+    events:
+      - {after: 0s, attributes.change: role_assigned, attributes.user: acct-6}
+      - {after: 25h, category: authentication, attributes.outcome: success, attributes.user: acct-6}

@@ -1,0 +1,20 @@
+id: guide.authentication_failure_burst
+applies_to:
+  rule: corr.authentication_failure_burst
+title: Many failed sign-ins from one address in ten minutes
+summary: Someone is trying passwords against one of your services. On its own it is common on the internet; it matters when the service is exposed or the address is inside your network.
+first:
+- Open the event and note the address, the service and the accounts tried.
+- Check whether any sign-in from that address succeeded (seetact raises a separate event when it does).
+- If the address is internal, find which device it is.
+contain:
+- Block the address on the firewall, or in the service's own protection if it has one.
+- Make sure the accounts tried have strong passwords and multi-factor sign-in.
+- If the service does not need to be reachable from the internet, close it to the outside.
+escalate:
+  when:
+  - A sign-in from that address succeeded.
+  - The address is one of your internal devices.
+  call:
+  - internal_it
+  - msp

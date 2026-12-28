@@ -1,0 +1,58 @@
+schema_version: 1
+id: corr.outside_signin_then_execution
+title: Suspicious code started on a machine right after a sign-in to it from outside
+description: >
+  Someone signs in to a machine from an address outside the site's networks (remote
+  desktop, SSH), and within an hour an endpoint sensor detects suspicious execution on
+  that same machine (the execution tactic, severity 47 or more), such as PowerShell
+  started with an encoded command: an intruder with stolen credentials getting to
+  work. Administrators who connect from home and run scripts can match too, which is
+  why the severity stays below that of an exploit followed by execution. Grouped by
+  machine (asset).
+severity: 70
+attack_tactic: execution
+detections:
+  signin:
+    selection:
+      category: authentication
+      attributes.outcome: success
+      actor_internal: false
+      actor|cidr: [0.0.0.0/0, "::/0"]
+    condition: selection
+  execution:
+    selection:
+      source_class: endpoint
+      attributes.attack_tactic: execution
+      severity|gte: 47
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [signin, execution]
+  group-by: [asset]
+  timespan: 1h
+tests:
+  - name: remote desktop from outside, then encoded PowerShell
+    expect: fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 203.0.113.44, actor_internal: false, target: 192.0.2.10, asset: 192.0.2.10, source_class: endpoint}
+      - {after: 10m, category: system, severity: 67, attributes.attack_tactic: execution, target: 192.0.2.10, asset: 192.0.2.10, source_class: endpoint}
+  - name: a sign-in from inside the site
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 192.0.2.30, actor_internal: true, target: 192.0.2.10, asset: 192.0.2.30, source_class: endpoint}
+      - {after: 10m, category: system, severity: 67, attributes.attack_tactic: execution, target: 192.0.2.10, asset: 192.0.2.10, source_class: endpoint}
+  - name: a failed sign-in is not a sign-in
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 203.0.113.44, actor_internal: false, target: 192.0.2.10, asset: 192.0.2.10, source_class: endpoint}
+      - {after: 10m, category: system, severity: 67, attributes.attack_tactic: execution, target: 192.0.2.10, asset: 192.0.2.10, source_class: endpoint}
+  - name: execution on another machine
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 203.0.113.44, actor_internal: false, target: 192.0.2.10, asset: 192.0.2.10, source_class: endpoint}
+      - {after: 10m, category: system, severity: 67, attributes.attack_tactic: execution, target: 192.0.2.11, asset: 192.0.2.11, source_class: endpoint}
+  - name: more than an hour apart
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 203.0.113.44, actor_internal: false, target: 192.0.2.10, asset: 192.0.2.10, source_class: endpoint}
+      - {after: 61m, category: system, severity: 67, attributes.attack_tactic: execution, target: 192.0.2.10, asset: 192.0.2.10, source_class: endpoint}

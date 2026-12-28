@@ -1,0 +1,19 @@
+id: guide.stale
+applies_to:
+  data: missing
+title: Some sources have stopped reporting
+summary: seetact cannot see what a silent source would have reported. A quiet level with silent sources is a blind spot, not a sign that all is well.
+first:
+- Open Settings, Sources, and look at the sources marked as silent or in error, and since when.
+- Check whether the tool itself is running and can reach seetact (network, power, an expired token or certificate).
+- If several sources went silent at the same time, look for what they share (a switch, a firewall rule, a power outage).
+contain:
+- Restore the connection, then check on the source page that events arrive again.
+- If a source cannot be restored soon, tell the people who rely on the level that this part of the network is not watched.
+escalate:
+  when:
+  - The sources went silent without a known reason, especially at the same time as other events.
+  - A firewall, an endpoint protection or the decoys stopped reporting.
+  call:
+  - internal_it
+  - msp

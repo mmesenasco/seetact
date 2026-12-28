@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ g.title }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head guide-page">
+  <h1 class="page-title">{{ g.title }}</h1>
+  {% if sites | length > 1 %}<p class="muted">{% trans site=site %}Contacts for site {{ site }}.{% endtrans %}</p>{% endif %}
+  {% include "_guide.html" %}
+</section>
+{% endblock %}

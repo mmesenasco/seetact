@@ -1,0 +1,23 @@
+name: Feature or integration request
+description: A new integration, rule or capability.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: For an integration, name the product, its version and how it can send events (syslog, webhook, API).
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Who would use it (small office, SME, MSP, homelab), links to the vendor's log documentation, alternatives you considered.

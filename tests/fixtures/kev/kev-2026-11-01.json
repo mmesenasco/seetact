@@ -1,0 +1,68 @@
+{
+  "title": "Synthetic test catalogue in the CISA KEV format (not real data)",
+  "catalogVersion": "2026.11.01",
+  "dateReleased": "2026-11-01T15:00:00.000Z",
+  "count": 4,
+  "vulnerabilities": [
+    {
+      "cveID": "CVE-2099-0001",
+      "vendorProject": "Fortinet",
+      "product": "FortiOS",
+      "vulnerabilityName": "Fortinet FortiOS Out-of-Bounds Write",
+      "dateAdded": "2026-10-01",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Known",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    },
+    {
+      "cveID": "CVE-2099-0002",
+      "vendorProject": "Fortinet",
+      "product": "FortiOS",
+      "vulnerabilityName": "Fortinet FortiOS Heap Overflow",
+      "dateAdded": "2026-10-15",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    },
+    {
+      "cveID": "CVE-2099-0003",
+      "vendorProject": "Synology",
+      "product": "DSM",
+      "vulnerabilityName": "Synology DSM Command Injection",
+      "dateAdded": "2026-10-20",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    },
+    {
+      "cveID": "CVE-2099-0004",
+      "vendorProject": "Microsoft",
+      "product": "Windows",
+      "vulnerabilityName": "Microsoft Windows Privilege Escalation",
+      "dateAdded": "2026-10-25",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    }
+  ]
+}

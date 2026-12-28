@@ -1,0 +1,6 @@
+{% if ban.status == "banned" %}{{ _("CrowdSec has an active ban on this address") }}{% if left %}, {% trans left=left, until=until %}for {{ left }} more (until {{ until }}){% endtrans %}{% endif %}.
+{% if origin %}{% trans origin=origin %}It comes from {{ origin }}{% endtrans %}{% if ban.scenario %} (<span class="data">{{ ban.scenario }}</span>){% endif %}.{% elif ban.scenario %}<span class="data">{{ ban.scenario }}</span>.{% endif %}
+<span class="hint">{{ _("The programs that enforce CrowdSec's bans stop it where they run. This is how things are now: it does not say that the event was stopped, so what the source reported stays.") }}</span>
+{% elif ban.status == "none" %}{{ _("No active ban on this address now.") }}
+{% elif ban.status == "unknown" %}{{ _("CrowdSec did not answer: seetact does not know whether it has a ban on this address.") }}
+{% endif %}

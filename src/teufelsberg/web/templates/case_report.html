@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{% trans title=report.case.title %}Report: {{ title }}, seetact{% endtrans %}{% endblock %}
+{% block content %}
+<header class="case-head">
+  <h1 class="page-title">{{ _("Case report") }}</h1>
+  <p><a href="/cases/{{ report.case_id }}">{{ report.case.title }}</a></p>
+  <p class="dev-tags">
+    <span class="tag">{{ report.state_label }}</span>
+    {% if report.state == "final" %}<span class="tag">{% trans at=report.finalised_text, who=report.finalised_by %}final since {{ at }}, by {{ who }}{% endtrans %}</span>
+    {% else %}<span class="tag tag-open">{{ _("draft") }}</span>{% endif %}
+  </p>
+  <p class="muted">{{ _("seetact assembles the facts from the case; you write the sections. When the case is closed the report becomes final: the facts are kept as they are, even after the events leave with retention. It holds personal data: share it only with who needs it.") }}</p>
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  {% if saved == "1" %}<p class="notice saved" role="status">{{ _("Report saved.") }}</p>
+  {% elif saved == "final" %}<p class="notice saved" role="status">{{ _("Report finalised.") }}</p>
+  {% elif saved == "reopened" %}<p class="notice saved" role="status">{{ _("Report reopened as a draft.") }}</p>
+  {% elif saved == "drafting" %}<p class="notice saved" role="status">{{ _("An AI model is drafting the sections nobody has written.") }}</p>{% endif %}
+  {% if report.ai.running %}<meta http-equiv="refresh" content="10"><p class="notice" role="status">{{ _("An AI model is drafting the report: this page reloads until it is done.") }}</p>{% endif %}
+  <p class="inline-form">
+    <a class="button secondary" href="/cases/{{ report.case_id }}/report/print">{{ _("Print or save as PDF") }}</a>
+    <a class="button secondary" href="/cases/{{ report.case_id }}/report.md">{{ _("Download as Markdown") }}</a>
+  </p>
+</header>
+
+<section class="panel">
+  <h2>{{ _("Sections") }}</h2>
+  {% if report.can_operate and report.state == "draft" %}
+  <form method="post" action="/cases/{{ report.case_id }}/report" class="case-decide">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% include "_case_report_sections.html" %}
+    {% if report.ai.configured and not report.ai.running %}<div class="case-links">
+      <button class="quiet" type="submit" formaction="/cases/{{ report.case_id }}/report/draft">{{ _("Draft the empty sections with AI") }}</button>
+      <span class="hint">{{ _("From the facts below, with addresses and names replaced. It never reads the notes, the title or the question.") }}</span></div>{% endif %}
+    <div class="part-foot"><button class="primary" type="submit">{{ _("Save the report") }}</button></div>
+  </form>
+  {% if report.case.state in ("closed", "discarded") %}
+  <form method="post" action="/cases/{{ report.case_id }}/report/finalise" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ report.revision }}">
+    <button class="quiet" type="submit">{{ _("Finalise") }}</button>
+    <span class="hint">{{ _("Save first: finalising keeps the sections as last saved and the facts as they are now.") }}</span>
+  </form>
+  {% else %}<p class="muted">{{ _("The report becomes final when the case is closed.") }} <a href="/cases/{{ report.case_id }}?step=close#close">{{ _("Go to the step Close") }}</a></p>{% endif %}
+  {% else %}
+  {% for s in report.sections_view %}
+  <h3>{{ s.title }}{% if s.ai %} <span class="tag ai-tag">{{ _("AI-generated, may be wrong") }}</span>{% endif %}</h3>
+  {% if s.text %}<p class="prewrap">{{ s.text }}</p>{% else %}<p class="muted">{{ _("Not written.") }}</p>{% endif %}
+  {% endfor %}
+  {% if report.can_operate and report.state == "final" %}
+  <form method="post" action="/cases/{{ report.case_id }}/report/reopen" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ report.revision }}">
+    <button class="quiet" type="submit">{{ _("Reopen as a draft") }}</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+
+{% include "case_report_facts.html" %}
+{% endblock %}

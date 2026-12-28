@@ -1,0 +1,29 @@
+{# In Settings → Site (ADR 0073). Reads `panel`. #}
+<section id="regulatory" class="sec">
+  <div class="sec-head"><div><h2>{{ _("Regulatory workflow") }}</h2>
+    <p>{{ _("Deadlines and drafts for reporting significant incidents under NIS2: reminders before the 24 hour, 72 hour and one month deadlines once a person marks a case potentially significant, and drafts prefilled from the case report. Off by default.") }}</p></div></div>
+  {% if panel.is_admin %}
+  <form method="post" action="/settings/site/regulatory">
+    <input type="hidden" name="csrf_token" value="{{ panel.csrf_token }}">
+    <input type="hidden" name="site" value="{{ panel.site }}">
+    <input type="hidden" name="revision" value="{{ panel.view.revision }}">
+    <div class="sec-body">
+      {% if panel.saved %}<p class="notice saved" role="status">{{ _("Saved.") }}</p>{% endif %}
+      <div class="form-rows">
+        <span class="label">{{ _("This site") }}</span>
+        <span class="control"><label class="check-field"><input type="checkbox" name="enabled"{% if panel.view.enabled %} checked{% endif %}> {{ _("Use the regulatory workflow on this site's cases") }}</label></span>
+        <span class="label">{{ _("References") }}</span>
+        <span class="control">{% include "compliance/references.html" %}</span>
+      </div>
+      <p class="hint">{{ panel.disclaimer }}</p>
+    </div>
+    <div class="sec-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>
+  </form>
+  {% else %}
+  <div class="sec-body">
+    <p>{{ _("On for this site.") if panel.view.enabled else _("Off for this site.") }}</p>
+    {% include "compliance/references.html" %}
+    <p class="hint">{{ panel.disclaimer }}</p>
+  </div>
+  {% endif %}
+</section>

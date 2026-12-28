@@ -1,0 +1,30 @@
+name: browsing_listed_address
+description: >
+  Three devices of the site use a large provider's service over a day. A public
+  list names two of its addresses, so an IDS rule that looks at the address
+  alone reports each connection. The site's own indicator lists name neither,
+  and nothing else happens on the devices. The level stays at 1.
+seed: 21
+duration: 30h
+tick: 5m
+sources: {fw: firewall}
+steps:
+  - {after: 3h, source: fw,
+     event: {category: network, type: suricata.reputation_contact, severity: 20,
+             actor: 192.0.2.127, actor_internal: true, peer: 203.0.113.4}}
+  - {after: 9h, source: fw,
+     event: {category: network, type: suricata.reputation_contact, severity: 20,
+             actor: 192.0.2.75, actor_internal: true, peer: 203.0.113.5}}
+  - {after: 14h, source: fw,
+     event: {category: network, type: suricata.reputation_contact, severity: 20,
+             actor: 192.0.2.92, actor_internal: true, peer: 203.0.113.4}}
+triage:
+  # the rule names the address, not what was sent; two other devices did the same
+  - {actor: 192.0.2.92, at: 14h1m, expect: [ordinary_traffic]}
+expect:
+  max_level: 1
+  no_correlations: [corr.ioc_seen_internally]
+lists: true
+network:
+  203.0.113.4: {asn: 64501, organisation: "Example Cloud Services", research_scanner: false, proxy: false}
+  203.0.113.5: {asn: 64501, organisation: "Example Cloud Services", research_scanner: false, proxy: false}

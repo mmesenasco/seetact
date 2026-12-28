@@ -1,0 +1,11 @@
+### Changed — words and layout from a review of 0.5.0 in use
+- Settings > Sources no longer says that no tool reports ATT&CK tactics while CrowdSec's scenario catalogue fills the live display's kill chain.
+- The indicator feed is called *Indicator feed*: the public lists it reads are not "your own".
+- Audit: the hourly count of received events has words, and is hidden unless *Also hourly counts* is ticked; the API lists it as before.
+- Events: neighbouring addresses shown together "each still count on their own" instead of "counted as before".
+- One spelling: *organisation*, *normalised*, *pseudonymisation* on the retention and event pages.
+- Rules: "waiting for a tool" everywhere.
+- Live feed: every line starts with the address, with or without a target.
+- Settings > Site, HTTPS: the certificate check is a command on its own line.
+- Connect a tool: the search hint fits its field.
+- The sidebar's menu scrolls and the line about what seetact does stays whole; pages no longer shift sideways between short and long ones; on the live display the DB-IP credit keeps its room.

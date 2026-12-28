@@ -1,0 +1,380 @@
+# seetact configuration example.
+# Precedence: defaults < this file < SEETACT_* environment variables < *_FILE secret files.
+# Secrets never go in this file: use SEETACT_SECRETS__VAULT_KEY_FILE,
+# SEETACT_ADMIN_PASSWORD_FILE, SEETACT_DATABASE__URL_FILE. A vault key split with
+# `seetact vault split` (ADR 0069) takes SEETACT_SECRETS__VAULT_SHARE_FILE instead of the
+# key, and SEETACT_SECRETS__VAULT_RECOVERY_SHARE_FILE for a start with a second share.
+
+data_dir: /var/lib/teufelsberg
+
+database:
+  # Default: SQLite in data_dir. PostgreSQL example (put it in a secret file if it holds a password):
+  # url: postgresql+asyncpg://teufelsberg@db:5432/teufelsberg
+  auto_migrate: true
+
+server:
+  host: 0.0.0.0
+  port: 8080
+  # Reverse proxies whose X-Forwarded-For is trusted (comma-separated, "*" only behind a private proxy).
+  forwarded_allow_ips: 127.0.0.1
+  # How your tools reach seetact; filled into the snippets of `seetact source connect`.
+  # public_url: https://192.0.2.50:8080
+  # HTTPS served by seetact itself (ADR 0046, docs/deploy/https.md):
+  #   off          plain HTTP, behind a reverse proxy that does HTTPS (the default here)
+  #   self-signed  a certificate made at first start, in the data directory
+  #   files        your own certificate and key
+  tls:
+    mode: "off"
+    # hostnames: [seetact.lan, 192.0.2.50]   # self-signed: names it covers, besides
+    #                                        # localhost and the host of public_url
+    # cert_file: /run/secrets/seetact.crt    # files
+    # key_file: /run/secrets/seetact.key     # files
+    # hsts: false                            # files only: browsers then insist on HTTPS
+
+auth:
+  # Keep true in production (serve over HTTPS, e.g. behind a reverse proxy).
+  cookie_secure: true
+  session_idle_minutes: 30
+  session_absolute_hours: 12
+  login_window_minutes: 15
+  login_max_failures_per_account: 5
+  login_max_failures_per_ip: 20
+  # Who must sign in with a code from an authenticator app as well as the password:
+  # nobody, admins (an administrator role on any site) or everyone. A person who must and
+  # has none sets it up right after the password. Anyone can turn it on from their profile.
+  second_factor_required: nobody
+  # Who must sign in with a security key (ADR 0066), the same choices: for them an app
+  # code is not enough; a recovery code still opens the account when the key is lost.
+  # Security keys need server.public_url.
+  security_key_required: nobody
+  # Sign-in with a password: true by default. false lets only emergency (break-glass)
+  # accounts use one; set here, the switch on Settings, Access is read-only.
+  # local_sign_in: true
+  # Single sign-on with OpenID Connect; also settable from Settings, Access instead.
+  # The client secret only from SEETACT_AUTH__OIDC__CLIENT_SECRET_FILE or the environment.
+  # oidc:
+  #   issuer: https://login.example.org/realms/acme
+  #   client_id: seetact
+  #   label: Acme ID                     # the sign-in button: "Sign in with Acme ID"
+  #   create_people: false               # true: add people whose groups give a role
+  #   group_roles:                       # read again at every sign-in for people added so
+  #     - {group: seetact-admins, role: admin}
+  #     - {group: branch-north, role: viewer, site: north}
+
+sites:
+  - name: default
+    # CIDRs that count as "inside" for this site (used by rules such as "honeypot hit from the LAN").
+    internal_networks: [192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12]
+    # Addresses no future action may ever target (admin workstations, gateways).
+    protected_ranges: []
+    # Your own domains; subdomains are included. Some sources (CrowdSec) report which web
+    # address each request was for, and scanners often send made-up ones. Listing your
+    # domains lets seetact tell them apart from your real sites, so made-up names do not
+    # show up as your targets. No addresses, no wildcards, no top-level domain alone;
+    # Unicode names are accepted. You can also set them in Settings -> Site, which applies
+    # at once; set here, they win over the page (restart after changing them).
+    # domains: [example.com]
+    # Your own public addresses, if your internet provider gave you fixed ones (ADR 0057):
+    # addresses or blocks up to /24 (IPv6 /48), routed on the internet, at most 16. An
+    # event from one of them is the site's own (hairpin traffic, a check made from
+    # outside), never matched against indicator lists as an attacker nor counted as an
+    # attack. Also in Settings -> Site, or PUT /api/v1/sites/{site}/settings/public_addresses
+    # for an address that changes; set here, they win over the page.
+    # public_addresses: [203.0.113.7]
+    # Where AI inference may run for this site (ADR 0047, docs/ai.md): any of local,
+    # europe, us, global. Empty or left out: anywhere. Each AI role uses the first of its
+    # models that runs in an allowed place; with none, nothing is sent. Also in
+    # Settings -> Site; set here, it wins over the page.
+    # ai_allowed_locations: [local, europe]
+    # Where the site is on the live display's map (ADR 0041, docs/display.md): a point,
+    # or else the centre of its country (ISO 3166-1 alpha-2). Easier: leave location out
+    # and set it, with a name and an address, in Settings -> Site; set here, it wins.
+    # location: {lat: 45.07, lon: 7.69}
+    # country: IT
+    # Industrial networks: their devices are in the OT zone, critical by default (ADR 0027).
+    # ot_networks: [10.50.0.0/24]
+    # Products to check against the CISA KEV catalogue. Names are matched
+    # case-insensitively with the catalogue's vendorProject / product; add aliases
+    # where the catalogue names a product differently. addresses and hostnames tie a
+    # product to the devices it runs on (Settings > Inventory, ADR 0035). More products
+    # can be imported from CSV in the UI; the ones listed here always win. cpes (without
+    # version, up to 8) let KEV match through NVD: names it misses, and versions; purls
+    # (pkg:type/namespace/name) match vendor advisories that name the package (ADR 0051).
+    # inventory:
+    #   - {vendor: Fortinet, product: FortiOS, version: "7.4.3", exposed: true, addresses: [192.168.10.1], cpes: ["cpe:2.3:o:fortinet:fortios"]}
+    #   - vendor: Synology
+    #     product: DiskStation Manager
+    #     aliases: [{vendor: Synology, product: DSM}]
+    #     hostnames: [nas]
+    # Devices you declare (ADR 0053): kept until they leave this file, read-only in the UI.
+    # A name and at least one of ip (inside internal_networks), hostname, mac.
+    # devices:
+    #   - {name: Backup NAS, ip: 192.168.1.50, mac: "00:11:22:33:44:55", criticality: high}
+    #   - {name: Web server, hostname: www, exposed: true}
+
+# Event sources (ADR 0006). Secrets are referenced by file, never written here.
+# Integration guides: docs/integrations/
+sources:
+  - name: crowdsec
+    plugin: crowdsec
+    site: default
+    secret_file: /run/secrets/crowdsec_ingest   # push endpoint: POST /ingest/crowdsec
+    # enabled: false                            # pause it; removing a source retires it (ADR 0020)
+    # scoring: {source_class: edge-detection, reliability: B, critical: false}  # docs/engine.md
+    # allowed_ips: [192.0.2.18/32]              # only accept pushes from these addresses
+    # expected_freshness_s: 15m                 # default: 5m with liveness probe, 24h without
+    # store_raw: true                           # keep raw payloads for retention.raw_days
+    # dedup_window_s: 300
+    # soft_limit_per_min: 600                   # events/min; above it events are aggregated
+    # hard_limit_per_min: 120                   # requests/min; above it requests are refused
+    # options:
+    #   lapi_url: https://lapi.example.internal:8080
+    #   bouncer_key_file: /run/secrets/crowdsec_bouncer_key
+  - name: canary
+    plugin: opencanary
+    site: default
+    secret_file: /run/secrets/canary_ingest     # push endpoint: POST /ingest/canary
+    # allowed_ips: [192.0.2.9/32]               # the canary's address
+    # expected_freshness_s: 7d                  # default: a honeypot is silent when all is well
+    # heartbeat_interval_s: 5m                  # POST /ingest/canary/heartbeat from the canary's
+    #                                           # host this often; 3 missed = stale (ADR 0050)
+    # liveness_warning: false                   # no "liveness unknown" warning when the tool
+    #                                           # cannot send heartbeats; stale still applies
+    # store_raw: false                          # default false: raw bodies hold attempted passwords
+  # A device that sends syslog (ADR 0032, docs/integrations/syslog.md). No token: its
+  # address (local networks) or TLS client certificate is bound to this source.
+  # - name: firewall
+  #   plugin: syslog-generic
+  #   site: default
+  #   senders:
+  #     addresses: [192.168.1.1/32]
+  #     # cert_sha256: ["<sha256 of the device certificate>"]   # with syslog.tls_port
+  #   options:
+  #     format: cef                             # cef | leef | json | kv
+  #     match: {name: [intrusion blocked]}      # only security events; the rest is counted as filtered
+  #     category: network
+  #     type: {path: signature_id, prefix: "fw."}
+  #     actor: {path: src}
+  # Microsoft 365 / Entra ID audit log, read-only (ADR 0039, docs/integrations/m365.md).
+  # One application permission: ActivityFeed.Read (Office 365 Management APIs).
+  # - name: m365
+  #   plugin: m365
+  #   site: default
+  #   options:
+  #     tenant_id: 00000000-0000-0000-0000-000000000000
+  #     client_id: 00000000-0000-0000-0000-000000000000
+  #     certificate_file: /run/secrets/m365.pem        # private key + certificate, recommended
+  #     # client_secret_file: /run/secrets/m365_secret  # instead of a certificate
+  #     # poll_interval_s: 300
+  #     # first_lookback_s: 3600                       # read on the very first start only
+  # CISA KEV, matched against sites[].inventory (docs/integrations/kev.md). One per site.
+  # - name: kev
+  #   plugin: kev
+  #   site: default
+  #   # options:
+  #   #   interval_h: 24                      # fetch interval (jittered); stale after 2 intervals
+  #   #   url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+  #   #   file: /data/kev.json                # offline sites: read a copy instead
+  # Vendor advisories in CSAF (ICS and IT), matched against sites[].inventory
+  # (docs/integrations/csaf.md). One per site.
+  # - name: advisories
+  #   plugin: csaf
+  #   site: default
+  #   options:
+  #     providers:
+  #       - {name: siemens, url: "https://cert-portal.siemens.com/productcert/csaf/provider-metadata.json", ot: true}
+  #       - {name: festo, url: "https://festo.csaf-tp.certvde.com/.well-known/csaf/provider-metadata.json", ot: true}
+  #     # verify_signatures: optional  # required | optional | off (OpenPGP, ADR 0036)
+  #     # pin a provider's key: {name: ..., url: ..., fingerprints: ["AC35 9291 ..."]}
+  #     # since_days: 365        # first run looks back this far
+  #     # interval_h: 12
+  #     # directory: /data/csaf  # offline sites: a folder of CSAF documents
+  # EPSS (FIRST): exploit likelihood of the CVEs matched by kev/csaf (docs/integrations/epss.md).
+  # - name: epss
+  #   plugin: epss
+  #   site: default
+  #   # options: {threshold: 0.1, interval_h: 24}
+  # ENISA EUVD (experimental): exploited vulnerabilities that KEV does not list, matched
+  # against sites[].inventory; shown, not weighed on the level (docs/integrations/euvd.md).
+  # - name: euvd
+  #   plugin: euvd
+  #   site: default
+  #   # options: {interval_h: 24}
+  # CERT advisories over RSS/Atom (CSIRT Italia and CERT-AgID by default), when they
+  # name a product of sites[].inventory (docs/integrations/advisories.md).
+  # - name: advisories
+  #   plugin: advisories
+  #   site: default
+  #   # options: {since_days: 14, interval_h: 3}
+  # Exposure check: what Shodan or Censys see on sites[].public_addresses, with your own
+  # key (docs/integrations/exposure-check.md, ADR 0058). Reads their data; scans nothing.
+  # - name: exposure
+  #   plugin: exposure-check
+  #   site: default
+  #   options:
+  #     provider: shodan                      # or censys
+  #     key_file: /run/secrets/shodan_key     # Shodan API key, or Censys personal access token
+  #     # organization_id: ...                # Censys only, when the token belongs to one
+  #     # interval_h: 24                      # 12 to 168; at most 32 addresses a read
+  # Any tool that can POST JSON: a mapping turns its body into events (docs/integrations/webhook.md).
+  # - name: ids
+  #   plugin: webhook
+  #   secret_file: /run/secrets/ids_ingest      # or tokens: seetact source connect ids ...
+  #   # expected_freshness_s: 24h               # default; set it to the tool's real cadence
+  #   options:
+  #     items: "alerts[*]"                      # optional: one event per element of a batch
+  #     category: network                       # authentication|network|malware|vulnerability|honeypot|system
+  #     type: {path: rule.name, prefix: "myids."}
+  #     actor: {path: src_ip}                   # the only field meant for an address
+  #     target: {path: host}
+  #     observed_at: {path: ts, format: iso8601}   # or epoch_s / epoch_ms; default: arrival time
+  #     severity: {path: prio, map: {high: 70, low: 20}, default: 30}
+  #     attributes: {rule_id: rule.id}          # at most 16, plain values only
+
+# Retention and pseudonymization (ADR 0012). These defaults are a starting point, not legal
+# advice: align them with your own obligations (NIS2 supervision, contracts, GDPR).
+# Each window can also be changed in Settings > Retention and privacy (ADR 0031). A key set
+# here wins and is locked in the UI, so leave it commented to manage it from the UI.
+# retention:
+#   events_days: 30
+#   raw_days: 3
+#   signals_days: 7
+#   pseudonymize_after_days: 90   # vault values erased this long after last seen
+#   evidence_days: 730            # audit and level/confidence history
+#   system_log_days: 30           # seetact's own warnings and errors (Audit, System log; ADR 0067)
+
+# Inventory (ADR 0035). Devices are listed from events and firewall DHCP leases on
+# internal_networks; they are removed after retention.events_days without being seen.
+# MAC vendor names need a copy of the IEEE MA-L registry you download yourself
+# (https://standards-oui.ieee.org/oui/oui.csv); nothing is shipped.
+# inventory:
+#   oui_file: /config/oui.csv
+
+# The alert-level engine (ADR 0022, docs/engine.md).
+engine:
+  enabled: true
+  # rules_file: /config/engine.yaml   # replaces the shipped defaults as a whole
+  # correlation_rules: /config/rules  # replaces the shipped correlation rules (docs/correlation.md)
+  # correlation_memory_budget_mib: 1024  # worst case of one site's correlation state; checked at startup
+  tick_s: 60                          # how often levels are recomputed
+  # lookback_s: 120                   # late commits still reach the engine
+  # snapshot_every_s: 900             # restart point; inputs after it are re-applied
+
+# Response guides (ADR 0043, docs/response-guides.md): your own *.yaml guides add to the
+# shipped ones, or replace a shipped guide with the same id.
+# guides:
+#   directory: /config/guides
+
+# IP geolocation for the live display (ADR 0041, docs/geoip.md): DB-IP Lite (CC BY 4.0),
+# downloaded once a month into data_dir/geoip. It never changes the level or the confidence.
+geoip:
+  enabled: true
+  edition: city                       # city (about 125 MB on disk) or country (a few MB)
+  # file: /data/GeoLite2-City.mmdb    # your own file (offline copy, or MaxMind under your
+  #                                   # licence): read as is, never downloaded or replaced
+  # check_interval_h: 24
+  # The organisation of an address (ADR 0070): DB-IP IP to ASN Lite, a few MB, same rules.
+  # organisation: true
+  # asn_file: /data/dbip-asn-lite.mmdb  # your own file, never downloaded or replaced
+
+# Research scanners (ADR 0070, docs/geoip.md): an outside address whose reverse DNS name
+# is a listed scanner's and resolves back to it is labelled as one. Bounded DNS queries
+# when a page shows the address; off without outbound DNS ("unknown", never "not one").
+# network_context:
+#   reverse_dns: true
+#   proxy_ranges: true   # Cloudflare's published ranges, read once a day (ADR 0070)
+
+# Notifications on level and confidence changes and on scoped exceptions (ADR 0028, 0038,
+# docs/notifications.md).
+# Credentials come from files: the HMAC key, the SMTP password, and the Teams and
+# Slack URLs, which work as passwords. Try a channel with `seetact notify test NAME`.
+# AI connections (ADR 0047, docs/ai.md). Off until one exists; most people add them from
+# Settings -> AI. Here they are read-only in the UI, and the key comes from a file only.
+# A preset fixes the provider's address and where it can run inference; it has no prices.
+# ai:
+#   connections:
+#     - name: mistral-eu
+#       preset: mistral                  # mistral | anthropic | ollama, or custom (docs/ai.md)
+#       location: europe                 # mistral: europe (EU/EFTA, default), us, global
+#       monthly_tokens: 5000000          # input + output tokens per month (UTC)
+#       # optional, for an estimated cost: what you pay per million tokens
+#       # input_price: 0.5
+#       # output_price: 1.5
+#       # currency: EUR
+#       key_file: /run/secrets/mistral_key
+# Which models serve each role is set in Settings -> AI or PUT /api/v1/ai/roles/triage.
+
+# Responders that carry out the actions people approve on a case (docs/response.md,
+# ADR 0072). Off until enabled; each acts only on its own site. They can also be added
+# in Settings -> Response, with the credential stored encrypted.
+# response:
+#   max_per_site_hour: 20                # actions started per site in an hour
+#   max_per_action_hour: 10              # of one action per site in an hour
+#   actuators:
+#     - name: lapi
+#       plugin: crowdsec                 # the first responder (v0.5)
+#       site: default
+#       enabled: false
+#       dry_run: true                    # record what would run, change nothing
+#       options:
+#         lapi_url: http://crowdsec:8080
+#         machine_id: seetact
+#         password_file: /run/secrets/crowdsec_machine_password
+
+notifications: []
+#  - name: soc-webhook
+#    kind: webhook                      # signed: X-Teufelsberg-Signature
+#    url: https://soc.example.com/hooks/teufelsberg
+#    secret_file: /run/secrets/notify_hmac
+#    changes: [level, confidence, exception]   # default: all three; exception: ADR 0038
+#    min_level: 3                       # only level changes that reach or leave 3 or above
+#  - name: it-team
+#    kind: teams                        # a Teams Workflows webhook ("When a Teams webhook request is received")
+#    url_file: /run/secrets/teams_url
+#  - name: ops-slack
+#    kind: slack                        # a Slack incoming webhook
+#    url_file: /run/secrets/slack_url
+#  - name: it-mail
+#    kind: email
+#    to: [it@example.com]
+#    smtp:
+#      host: smtp.example.com
+#      port: 587
+#      security: starttls               # starttls | tls (port 465) | none
+#      username: teufelsberg@example.com
+#      password_file: /run/secrets/smtp_password
+#      sender: teufelsberg@example.com
+#    # include_personal_data: false     # addresses and usernames are left out by default
+#    digest: true                       # the weekly digest (ADR 0044); not for syslog channels
+#  - name: siem
+#    kind: syslog                       # RFC 5424 to a SIEM; see docs/notifications.md
+#    syslog:
+#      host: siem.example.com
+#      transport: tls                   # tls (6514) | tcp (514) | udp (514, no delivery confirmation)
+#      format: cef                      # cef | json
+#      # ca_file: /run/secrets/siem_ca.pem   # a private CA for tls
+
+# When channels with digest: true receive the weekly digest: a weekday and an hour of
+# each site's own time zone (the site profile; UTC when none is set). docs/notifications.md
+# digest:
+#   weekday: monday     # monday ... sunday
+#   hour: 8             # 0-23
+
+# The syslog listener runs only while a syslog source exists (docs/integrations/syslog.md).
+# syslog:
+#   tcp_port: 5514
+#   # udp_port: 5514          # off by default: UDP senders can be forged
+#   # tls_port: 6514          # mutual TLS, recommended
+#   # tls_cert_file: /run/secrets/syslog_server.pem
+#   # tls_key_file: /run/secrets/syslog_server.key
+#   # tls_client_ca_file: /run/secrets/syslog_clients_ca.pem
+
+# The sentinel (docs/sentinel.md, ADR 0065): a second service that raises an alarm on its
+# own channels when seetact goes quiet or is tampered with. seetact sends it a signed
+# heartbeat; the secret only from SEETACT_SENTINEL__SECRET_FILE.
+# sentinel:
+#   url: http://sentinel:8090/heartbeat   # plain HTTP only to a private address or a service name
+#   interval_s: 60
+
+logging:
+  level: INFO

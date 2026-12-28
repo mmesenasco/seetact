@@ -1,0 +1,46 @@
+schema_version: 1
+id: corr.origin_maybe_reached_around_cdn
+title: The origin may be reachable around the CDN
+description: >
+  An address the site's CDN acted on (Cloudflare) also reached the site's own firewall
+  or IDS directly within an hour, and the firewall or IDS did not say whether it
+  blocked it (most firewalls report only what they act on). The origin may answer
+  addresses other than the CDN's. Weaker than corr.origin_reached_around_cdn, which
+  fires when the firewall or IDS says it let the address through; no minimum level.
+severity: 55
+attack_tactic: reconnaissance
+detections:
+  edge:
+    selection: {category: network, source_class: cdn}
+    condition: selection
+  direct:
+    selection: {category: network, source_class: [firewall, ids]}
+    blocked: {attributes.blocked: true}
+    through: {attributes.blocked: false}
+    condition: selection and not blocked and not through
+correlation:
+  type: temporal
+  rules: [edge, direct]
+  group-by: [actor]
+  timespan: 1h
+tests:
+  - name: Cloudflare acts on an address, an IPS alert on the origin says nothing of a block
+    expect: fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, attributes.blocked: true, actor: 198.51.100.40}
+      - {after: 20m, category: network, source_class: firewall, actor: 198.51.100.40}
+  - name: the firewall blocked it
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, actor: 198.51.100.41}
+      - {after: 1m, category: network, source_class: firewall, attributes.blocked: true, actor: 198.51.100.41}
+  - name: the firewall let it through (the stronger rule fires)
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, actor: 198.51.100.42}
+      - {after: 1m, category: network, source_class: ids, attributes.blocked: false, actor: 198.51.100.42}
+  - name: a reverse proxy, not a firewall
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, actor: 198.51.100.43}
+      - {after: 1m, category: network, source_class: edge-detection, actor: 198.51.100.43}

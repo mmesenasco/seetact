@@ -1,0 +1,10 @@
+{% if refused %}
+<h1 class="page-title">{{ _("Pair this screen") }}</h1>
+<p class="notice error-text" role="alert">{{ _("Too many pairing requests. Try again in 10 minutes.") }}</p>
+{% else %}
+<h1 class="page-title">{{ _("Pair this screen") }}</h1>
+<p>{{ _("In seetact, open Settings, then Displays, and enter this code:") }}</p>
+<p class="pair-code data" data-code="{{ code }}">{{ code }}</p>
+<p class="muted">{{ _("The code expires after 10 minutes. This screen will show the live view as soon as an administrator confirms it.") }}</p>
+<div hx-get="/display/pair" hx-trigger="every 3s" hx-swap="none"></div>
+{% endif %}

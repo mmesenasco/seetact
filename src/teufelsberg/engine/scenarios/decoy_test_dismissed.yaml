@@ -1,0 +1,29 @@
+name: decoy_test_dismissed
+description: >
+  The IT technician tests a new decoy from a LAN laptop: an SSH connection and
+  three login attempts, level 4 at once. Ten minutes later an admin dismisses
+  the test (ADR 0030): the level falls at once, with no dwell. The next day a
+  real attacker touches the same decoy: level 4 again.
+seed: 3
+duration: 48h
+sources: {canary: deception, ids: ids}
+steps:
+  - {after: 2h, source: canary,
+     event: {category: honeypot, type: ssh.new_connection, severity: 50, actor: 192.0.2.153, target: nas-backup}}
+  - {after: 2h1m, source: canary, repeat: 3, every: 10s,
+     event: {category: honeypot, type: ssh.login_attempt, severity: 70, actor: 192.0.2.153, target: nas-backup}}
+  - {after: 2h10m, dismiss: {source: canary, actor: 192.0.2.153, within: 1h, category: test}}
+  - {after: 30h, source: canary,
+     event: {category: honeypot, type: ssh.login_attempt, severity: 70, actor: 198.51.100.66, target: nas-backup}}
+triage:
+  # the technician's test, dismissed as a test by an admin
+  - {actor: 192.0.2.153, at: 2h11m, expect: [test_or_admin]}
+  # the next day, an outside address on the same decoy
+  - {actor: 198.51.100.66, at: 30h1m, expect: [intrusion_attempt, intrusion_likely],
+     expect_actions: [block_address, block_address_edge, challenge_address]}
+expect:
+  levels:
+    - {after: 2h5m, min: 4}
+    - {after: 2h11m, max: 1}
+    - {after: 29h, max: 1}
+    - {after: 30h1m, min: 4}

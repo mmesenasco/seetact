@@ -1,0 +1,37 @@
+schema_version: 1
+id: corr.privilege_change_after_risky_signin
+title: A security-relevant change on an account after a risky sign-in
+description: >
+  A successful sign-in the identity provider rated risky, followed by an admin
+  role assignment, a new mail forwarding rule or MFA being disabled on the same
+  account: the classic business email compromise pattern.
+severity: 85
+attack_tactic: privilege-escalation
+detections:
+  risky:
+    selection: {category: authentication, attributes.outcome: success, attributes.risk: [medium, high]}
+    condition: selection
+  change:
+    selection: {attributes.change: [role_assigned, mail_forwarding_created, mail_forward_and_hide, mfa_disabled]}
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [risky, change]
+  group-by: [attributes.user]
+  timespan: 24h
+tests:
+  - name: risky sign-in, then forwarding rule
+    expect: fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, attributes.risk: high, attributes.user: "pd:u1", source_class: identity}
+      - {after: 20m, category: system, attributes.change: mail_forwarding_created, attributes.user: "pd:u1", source_class: identity}
+  - name: change on another account
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, attributes.risk: high, attributes.user: "pd:u1"}
+      - {after: 1m, category: system, attributes.change: role_assigned, attributes.user: "pd:u2"}
+  - name: low-risk sign-in
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, attributes.risk: low, attributes.user: "pd:u3"}
+      - {after: 1m, category: system, attributes.change: role_assigned, attributes.user: "pd:u3"}

@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("AI") }}, seetact{% endblock %}
+
+{% macro connection_fields(preset, editing) %}
+  {% set f = form %}
+  {% if not editing %}
+  <label class="field">{{ _("Name, for example mistral-eu") }}
+    <input name="name" class="input-name" required maxlength="63" pattern="[a-z0-9][a-z0-9_\-]*" autocapitalize="none" value="{{ f.get('name', '') }}"></label>
+  {% endif %}
+  {% if preset %}
+  <fieldset class="opt-group">
+    <legend>{{ _("Where inference runs") }}</legend>
+    {% for loc in preset.locations %}
+    <label class="check-field"><input type="radio" name="location" value="{{ loc.location }}"{% if f.get('location', preset.default_location) == loc.location %} checked{% endif %}>
+      {{ loc.label }}{% if loc.price_factor > 1 %} <span class="muted">{% trans pct=((loc.price_factor - 1) * 100) | round | int %}(+{{ pct }}% on the provider's price){% endtrans %}</span>{% endif %}
+      {% if loc.geography %}<span class="hint">{% trans words=loc.geography %}The provider says: {{ words }}{% endtrans %}</span>{% endif %}</label>
+    {% endfor %}
+  </fieldset>
+  {% set editable = preset.locations | selectattr("address_editable") | list %}
+  {% if editable %}
+  <label class="field">{{ _("Address of the API, without /v1") }}
+    <input name="base_url" class="input-text" type="url" required maxlength="300" value="{{ f.get('base_url') or editable[0].base_url }}" autocomplete="off"></label>
+  <span class="hint">{{ _("The machine that runs it, as seetact reaches it, for example http://192.168.1.20:11434.") }}</span>
+  {% endif %}
+  <label class="field">{{ _("Model") }}
+    <input name="model" class="input-text" list="models-{{ preset.id }}" maxlength="100" value="{{ f.get('model', preset.default_model or '') }}"{% if not preset.default_model %} required{% endif %} autocomplete="off"></label>
+  <datalist id="models-{{ preset.id }}">{% for m in preset.models %}<option value="{{ m.id }}">{{ m.title }}</option>{% endfor %}</datalist>
+  {% if not preset.models and preset_local(preset) %}<span class="hint">{{ _("The name the endpoint gives the model; for Ollama, as ollama list shows it, such as llama3.1:8b. The test says whether the endpoint serves it.") }}</span>
+  {% elif not preset.models %}<span class="hint">{{ _("The name the provider's catalogue gives the model, such as gpt-oss-120b. Save, then Test: it lists the models this endpoint serves.") }}</span>{% endif %}
+  {% if preset.default_model %}<span class="hint">{% trans model=preset.default_model %}Empty: {{ model }}. Regional endpoints may serve fewer models: the test says whether yours is there.{% endtrans %}</span>{% endif %}
+  {% if preset.key_required or editing %}
+  <label class="field">{% if editing %}{{ _("API key (leave empty to keep the current one)") }}{% else %}{{ _("API key") }}{% endif %}
+    <input name="api_key" class="input-text" type="password" maxlength="4096" autocomplete="new-password"{% if preset.key_required and not editing %} required{% endif %}></label>
+  {% endif %}
+  {% else %}
+  <label class="field">{{ _("Kind of API") }}
+    <select name="kind" class="input-choice">
+      {% for k in ("openai_compatible", "anthropic") %}<option value="{{ k }}"{% if f.get('kind') == k %} selected{% endif %}>{{ kind_label(k) }}</option>{% endfor %}
+    </select></label>
+  <label class="field">{{ _("Address of the API, without /v1") }}
+    <input name="base_url" class="input-text" type="url" required maxlength="300" value="{{ f.get('base_url', '') }}" autocomplete="off"></label>
+  <label class="field">{{ _("Where inference runs, as the provider states it") }}
+    <select name="location" class="input-choice">
+      {% for loc in ("local", "europe", "us", "global") %}<option value="{{ loc }}"{% if f.get('location') == loc %} selected{% endif %}>{{ location_labels[loc] }}</option>{% endfor %}
+    </select></label>
+  <span class="hint">{{ _("seetact cannot check this: it is shown as declared by you. Plain HTTP and private addresses are accepted only on your network.") }}</span>
+  <label class="field">{{ _("Model") }}
+    <input name="model" class="input-text" required maxlength="100" value="{{ f.get('model', '') }}" autocomplete="off"></label>
+  <label class="field">{% if editing %}{{ _("API key (leave empty to keep the current one)") }}{% else %}{{ _("API key (empty if the endpoint needs none)") }}{% endif %}
+    <input name="api_key" class="input-text" type="password" maxlength="4096" autocomplete="new-password"></label>
+  {% endif %}
+  <label class="field">{{ _("Monthly budget, in tokens (input and output)") }}
+    <input name="monthly_tokens" class="input-coord" inputmode="numeric" required maxlength="11" value="{{ f.get('monthly_tokens', '') }}"></label>
+  <span class="hint">{% trans %}At 80% seetact warns; at 100% it stops calling this connection until the next month.{% endtrans %}</span>
+  <details class="advanced">
+    <summary>{{ _("Advanced options") }}</summary>
+    <p class="hint">{{ _("Optional: what you pay per million tokens, to see an estimated cost. seetact adds the location's surcharge, not your discounts or taxes.") }}</p>
+    <div class="opt-row">
+      <label class="field">{{ _("Input price") }}
+        <input name="input_price" class="input-coord" inputmode="decimal" maxlength="12" value="{{ f.get('input_price', '') }}"></label>
+      <label class="field">{{ _("Output price") }}
+        <input name="output_price" class="input-coord" inputmode="decimal" maxlength="12" value="{{ f.get('output_price', '') }}"></label>
+      <label class="field">{{ _("Currency") }}
+        <select name="currency" class="input-choice">{% for c in ("EUR", "USD") %}<option{% if f.get('currency', 'EUR') == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    </div>
+    <label class="field">{{ _("Time limit for an answer, in seconds (empty: the default, 300 for a model on your network, where an answer on a CPU can take minutes)") }}
+      <input name="timeout_s" class="input-coord" inputmode="numeric" maxlength="3" value="{{ f.get('timeout_s', '') }}"></label>
+  </details>
+{% endmacro %}
+
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("AI") }}</h1>
+  <p class="muted">{{ _("Models seetact may ask to read an episode and recommend what to check. Nothing is sent until a connection exists and serves a role, the alert level never depends on a model, and no action is taken from an answer. Connections in the configuration file are shown here and changed there.") }}</p>
+  {% if saved and not saved.startswith("role:") %}<p class="notice saved" role="status">{% trans name=saved %}Connection {{ name }} saved.{% endtrans %}</p>{% endif %}
+  {% if kept %}<p class="notice saved" role="status">{% trans name=kept %}Connection {{ name }} stays on the global endpoint.{% endtrans %}</p>{% endif %}
+  {% if request.query_params.get("deleted") %}<p class="notice saved" role="status">{% trans name=request.query_params.get("deleted") %}Connection {{ name }} deleted.{% endtrans %}</p>{% endif %}
+  {% if tested and not test_error %}<div class="notice saved" role="status">
+    <p>{% trans name=tested %}Test of {{ name }}: the model answered.{% endtrans %}</p>
+    {% if test_model_missing %}<p class="error-text">{{ _("The chosen model is not in the list this endpoint gives: choose one it serves.") }}</p>{% endif %}
+    {% if test_location %}<p{% if test_location_mismatch %} class="error-text"{% endif %}>{{ test_location }}</p>{% endif %}
+  </div>{% endif %}
+  {% if tested and test_error %}<p class="notice error-text" role="alert">{% trans name=tested %}Test of {{ name }} failed.{% endtrans %} {{ test_error }}{% if test_detail %} <span class="data">{{ test_detail }}</span>{% endif %}</p>{% endif %}
+  {% if error and not open_role %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+</section>
+
+<section class="src-group">
+  <h2>{{ _("Connections") }}</h2>
+  {% if connections %}
+  <ul>
+    {% for c in connections %}
+    {% set b = c.budget %}
+    <li class="src" id="conn-{{ c.name }}">
+      <span class="lamp {% if not c.usable or b.state == 'exhausted' %}lamp-error{% elif b.state == 'warning' %}lamp-pending{% else %}lamp-ok{% endif %}"></span>
+      <span class="src-text"><span class="src-name">{{ c.name }}</span>
+        <span class="muted">{{ provider_label(c) }} · {{ c.model }}</span>
+        {% if c.location == "local" %}<span class="muted data">{{ c.base_url }}</span>{% endif %}
+        <span class="muted">{% if c.location_declared %}{% trans where=c.location_label %}Inference: {{ where }} (declared by you){% endtrans %}{% else %}{% trans where=c.location_label %}Inference: {{ where }}{% endtrans %}{% endif %}{% if c.location_geography %} · {{ c.location_geography }}{% endif %}</span>
+        {% set regional = regional_text(c) %}
+        {% if regional and c.location_kept %}<span class="muted">{{ _("Kept on the global endpoint by choice.") }}</span>
+        {% elif regional %}<span class="error-text">{{ regional }}</span>{% endif %}
+        {% set named = name_text(c) %}{% if named %}<span class="error-text">{{ named }}</span>{% endif %}
+        {% if not_for[c.name] %}<span class="muted">{% trans sites=not_for[c.name] | join(", ") %}Not used for {{ sites }}: the site does not allow AI inference where this connection runs.{% endtrans %}</span>{% endif %}
+        <span class="muted">{% trans used="{:,}".format(b.tokens), total="{:,}".format(b.monthly_tokens) %}{{ used }} of {{ total }} tokens this month{% endtrans %}{% if b.calls %} · {% trans calls="{:,}".format(b.calls), each="{:,}".format(b.average_tokens) %}Calls this month: {{ calls }}, about {{ each }} tokens each.{% endtrans %}{% endif %}{% if b.estimated_cost is not none %} · {% trans cost="%.2f" | format(b.estimated_cost), currency=b.currency %}about {{ cost }} {{ currency }}{% endtrans %}{% endif %}</span>
+        {% if c.roles %}<span>{% for r in c.roles %}<span class="chip">{{ role_label(r) }}</span>{% endfor %}</span>{% endif %}
+        {% if b.state == "exhausted" %}<span class="error-text">{{ _("This month's token budget is used up: nothing is sent until the next month.") }}</span>
+        {% elif b.state == "warning" %}<span class="error-text">{% trans %}More than 80% of this month's token budget is used.{% endtrans %}</span>{% endif %}
+        {% if c.origin == "config" %}<span class="locked">{{ _("Set in the configuration file; change it there.") }}</span>{% endif %}
+        {% if not c.usable %}<span class="error-text">{{ _("Not usable: the key is missing or cannot be read. Enter it again.") }}</span>{% endif %}</span>
+      <span class="src-state">
+        <form method="post" action="/settings/ai/{{ c.name | urlencode }}/test" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="quiet" type="submit">{{ _("Test") }}</button>
+        </form>
+        {% if regional and not c.location_kept %}
+        <form method="post" action="/settings/ai/{{ c.name | urlencode }}/keep-global" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="quiet" type="submit">{{ _("Keep it global") }}</button>
+        </form>
+        {% endif %}
+        {% if c.origin == "runtime" %}
+        <a href="/settings/ai?edit={{ c.name | urlencode }}#edit">{{ _("Change") }}</a>
+        <a href="/settings/ai?delete={{ c.name | urlencode }}#delete">{{ _("Delete") }}</a>
+        {% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="hint">{{ _("A test lists the models of the endpoint and makes one tiny call, which counts in the budget.") }}</p>
+  {% else %}
+  <p class="empty">{{ _("No connection: seetact calls no model.") }}</p>
+  {% endif %}
+</section>
+
+{% if connections %}
+<section id="roles" class="panel">
+  <h2>{{ _("Roles") }}</h2>
+  <p class="muted">{{ _("What AI does in seetact, and which model does it. Open a role to change it.") }}</p>
+  {% if independence %}<p class="error-text">{{ independence }}</p>{% endif %}
+  {% for role, models in roles %}
+  {% set b = role_budgets[role] %}
+  <details class="role" id="role-{{ role }}"{% if open_role == role %} open{% endif %}>
+    <summary>
+      <span class="role-name">{{ role_label(role) }}</span>
+      <span class="role-now{% if not models %} muted{% endif %}">{% if models %}{% for m in models %}{% if not loop.first %}, {{ _("then") }} {% endif %}<span class="data">{{ m.connection }}</span>{% if m.model %} ({{ m.model }}){% endif %}{% endfor %}{% else %}{{ role_without_model(role) }}{% endif %}</span>
+      <span class="role-used{% if b.state in ("exhausted", "warning") %} error-text{% endif %}">{% if b.monthly_tokens %}{% trans used="{:,}".format(b.tokens), limit="{:,}".format(b.monthly_tokens) %}{{ used }} of {{ limit }} tokens{% endtrans %}{% elif b.tokens %}{% trans used="{:,}".format(b.tokens) %}{{ used }} tokens{% endtrans %}{% endif %}</span>
+    </summary>
+    {% if saved == "role:" ~ role %}<p class="notice saved" role="status">{{ _("Role saved.") }}</p>{% endif %}
+    {% if error and open_role == role %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+    <p class="muted">{{ role_text(role) }}{% if role == "response" and not acting %} {{ _("Nothing runs until a responder is connected.") }}{% endif %}</p>
+    <form method="post" action="/settings/ai/roles/{{ role }}" class="options-form role-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="revision" value="{{ roles_revision }}">
+      {% for i in range(max_models) %}
+      {% set m = models[i] if i < models | length else none %}
+      {% if m or i == models | length %}
+      <div class="opt-row">
+        <label class="field">{% if i == 0 %}{{ _("First connection") }}{% else %}{{ _("If it cannot be used, then") }}{% endif %}
+          <select name="connection_{{ i }}" class="input-choice">
+            <option value="">{{ _("none") }}</option>
+            {% for c in connections %}<option value="{{ c.name }}"{% if m and m.connection == c.name %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+          </select></label>
+        <label class="field">{{ _("Model (empty: the connection's)") }}
+          <input name="model_{{ i }}" class="input-text" maxlength="100" value="{{ m.model if m and m.model else '' }}" autocomplete="off"></label>
+      </div>
+      {% endif %}
+      {% endfor %}
+      <label class="field">{{ _("Monthly tokens of this role (empty: only the connections' budgets apply)") }}
+        <input name="monthly_tokens" class="input-coord" inputmode="numeric" maxlength="14" pattern="[0-9, ]*" value="{{ b.monthly_tokens if b.monthly_tokens else '' }}" autocomplete="off"></label>
+      {% if b.state == "exhausted" %}<p class="error-text">{{ _("Used up: the role waits until next month, and its tasks say why.") }}</p>{% endif %}
+      <div class="part-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>
+    </form>
+  </details>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if deleting %}
+{% set victim = connections | selectattr("name", "equalto", deleting) | selectattr("origin", "equalto", "runtime") | first %}
+{% if victim %}
+<section id="delete" class="panel">
+  <h2>{% trans name=victim.name %}Delete connection {{ name }}?{% endtrans %}</h2>
+  <p>{{ _("seetact stops calling it at once, and its key is deleted. A connection that serves a role must be taken out of the role first.") }}</p>
+  <form method="post" action="/settings/ai/{{ victim.name | urlencode }}/delete" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ victim.revision }}">
+    <button class="primary" type="submit">{{ _("Delete the connection") }}</button>
+    <a href="/settings/ai">{{ _("Cancel") }}</a>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+
+{% if editing %}
+<section id="edit" class="panel">
+  <h2>{% trans name=editing.name, provider=provider_label(editing) %}Change {{ name }} ({{ provider }}){% endtrans %}</h2>
+  <form method="post" action="/settings/ai/{{ editing.name | urlencode }}/edit" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ editing.revision }}">
+    {{ connection_fields(form_preset, true) }}
+    <div class="part-foot"><a href="/settings/ai">{{ _("Cancel") }}</a>
+      <button class="primary" type="submit">{{ _("Save the connection") }}</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section id="new" class="panel">
+  <h2>{{ _("Add a connection") }}</h2>
+  <nav class="choice-cards" aria-label="{{ _('Provider') }}">
+    {% for id, p in presets.items() %}{{ m.choice_card("/settings/ai?new=" ~ id ~ "#new", p.title, preset_line(p), "server" if preset_local(p) else "cloud", id == new_preset) }}{% endfor %}
+    {{ m.choice_card("/settings/ai?new=custom#new", _("Another provider"), _("Any endpoint that speaks the OpenAI-compatible or the Anthropic API"), "plug", new_preset == "custom") }}
+  </nav>
+  {% if new_preset and not editing %}
+  <form method="post" action="/settings/ai/new" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="preset" value="{{ new_preset }}">
+    {{ connection_fields(form_preset, false) }}
+    <div class="part-foot"><button class="primary" type="submit">{{ _("Add the connection") }}</button></div>
+  </form>
+  {% else %}
+  <p class="hint">{{ _("Choose a provider. Another provider can be any endpoint that speaks the OpenAI-compatible or the Anthropic API.") }}</p>
+  {% endif %}
+</section>
+
+{% if local_model %}
+<section id="local-model" class="panel">
+  <h2>{{ _("Local model") }}</h2>
+  <p class="muted">{{ _("A small AI model on this machine can suggest the names the vulnerability catalogues use when you declare a product. It runs here, sends nothing out and decides nothing: you choose the name, and the alert level never depends on it.") }}</p>
+  {% set lm = local_model %}
+  {% if not lm.enabled %}
+  <p>{% trans size=local_model_mb, model=lm.model, licence=lm.license %}Off. Turning it on downloads about {{ size }} MB once from Hugging Face: {{ model }}, {{ licence }} licence.{% endtrans %}</p>
+  {% elif lm.state == "ready" %}
+  <p>{{ _("On: in the product form, its suggestions are marked “suggested by the local model”.") }}</p>
+  {% elif lm.state in ("downloading", "loading") %}
+  <p role="status">{{ _("Getting ready: downloading and checking the model. Reload the page in a minute.") }}</p>
+  {% elif lm.state == "unavailable" %}
+  <p class="error-text">{{ _("This installation has no model runtime (onnxruntime): install seetact with the ml extra, or use the published image.") }}</p>
+  {% else %}
+  <p class="error-text">{% trans why=lm.reason or "-" %}Not working: {{ why }}. Name suggestions go on without it.{% endtrans %}</p>
+  {% endif %}
+  <form method="post" action="/settings/ai/local-model" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="enabled" value="{{ 'off' if lm.enabled else 'on' }}">
+    <button class="quiet" type="submit">{{ _("Turn off") if lm.enabled else _("Turn on") }}</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

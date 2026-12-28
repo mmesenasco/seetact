@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{% if u %}{{ u.login }}{% else %}{{ _("Add a person") }}{% endif %}, seetact{% endblock %}
+{% macro role_select(name, current, label, none_label) %}
+<label class="field">{{ label }}
+  <select name="{{ name }}" class="input-choice">
+    <option value=""{% if not current %} selected{% endif %}>{{ none_label }}</option>
+    {% for key, text in roles.items() %}<option value="{{ key }}"{% if current == key %} selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select></label>
+{% endmacro %}
+{% block content %}
+<section class="panel sources-head">
+  <p class="muted"><a href="/settings/users">{{ _("Users") }}</a></p>
+  <h1 class="page-title">{% if u %}{{ u.login }}{% else %}{{ _("Add a person") }}{% endif %}</h1>
+  {% if u %}<p class="muted">{% if u.disabled %}{{ _("Disabled: this person cannot sign in, and their API tokens do not work.") }}{% elif u.last_login_at %}{% trans when=u.last_login_at | stamp %}Last signed in {{ when }}.{% endtrans %}{% else %}{{ _("Has not signed in yet.") }}{% endif %}</p>{% endif %}
+  {% if notice == "saved" %}<p class="notice saved" role="status">{{ _("Saved.") }}</p>
+  {% elif notice == "reviewed" %}<p class="notice saved" role="status">{{ _("Marked reviewed.") }}</p>
+  {% elif notice == "second-factor" %}<p class="notice saved" role="status">{{ _("Their second factor is off.") }}</p>
+  {% elif notice == "password" %}<p class="notice saved" role="status">{{ _("The new password is set. The person was signed out everywhere.") }}</p>{% endif %}
+  {% if error %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+</section>
+
+<form method="post" action="{% if u %}/settings/users/{{ u.id }}{% else %}/settings/users/new{% endif %}" class="options-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if not u %}
+  <fieldset class="opt-group">
+    <legend>{{ _("Sign-in") }}</legend>
+    <label class="field">{{ _("Login") }}
+      <input name="login" class="input-name" required maxlength="100" autocapitalize="none" autocomplete="off" value="{{ form.login or '' }}"></label>
+    <label class="field">{{ _("Password") }}
+      <input name="password" type="password" required autocomplete="new-password"></label>
+    <label class="field">{{ _("Password again") }}
+      <input name="password_again" type="password" required autocomplete="new-password"></label>
+    <span class="hint">{{ _("At least 12 characters. Tell the person the password in person or by another channel than their email.") }}</span>
+  </fieldset>
+  {% endif %}
+  <fieldset class="opt-group">
+    <legend>{{ _("Roles") }}</legend>
+    <p class="hint">{{ _("Viewer: sees. Analyst: also dismisses events, acknowledges the level, adds exceptions and asks the AI. Administrator: also changes the settings of the site; an administrator of every site also manages people, AI and retention.") }}</p>
+    {{ role_select("role", form.role, _("On every site"), _("No role on every site")) }}
+    {% if sites | length > 1 or not form.role %}
+    <p class="hint">{{ _("On a site, the higher of its own role and the role on every site counts.") }}</p>
+    {% for site in sites %}
+    {{ role_select("site:" ~ site, (form.sites or {}).get(site), site, _("No role of its own")) }}
+    {% endfor %}
+    {% endif %}
+    <label class="check-field"><input type="checkbox" name="identity"{% if form.identity %} checked{% endif %}> {{ _("May see the account names behind events, on their sites") }}</label>
+    <span class="hint">{{ _("Account names are personal data: seetact shows them only to the people you allow, and records each time someone looks.") }}</span>
+  </fieldset>
+  <div class="part-foot"><a href="/settings/users">{{ _("Cancel") }}</a>
+    <button class="primary" type="submit">{% if u %}{{ _("Save") }}{% else %}{{ _("Add the person") }}{% endif %}</button></div>
+</form>
+
+{% if u %}
+<div class="options-form">
+{% if u.break_glass_used_at and (not u.break_glass_reviewed_at or u.break_glass_reviewed_at < u.break_glass_used_at) %}
+<fieldset class="opt-group">
+  <legend>{{ _("Emergency sign-in") }}</legend>
+  <p class="notice error-text">{% trans when=u.break_glass_used_at | stamp %}This emergency account signed in on {{ when }}, while sign-in with a password was off.{% endtrans %}</p>
+  <form method="post" action="/settings/users/{{ u.id }}/break-glass/reviewed"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="quiet" type="submit">{{ _("Mark as reviewed") }}</button></form>
+</fieldset>
+{% endif %}
+{% if u.role == "admin" and u.local_password %}
+<fieldset class="opt-group">
+  <legend>{{ _("Emergency account") }}</legend>
+  <form method="post" action="/settings/users/{{ u.id }}/break-glass"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if u.break_glass %}
+    <p class="hint">{{ _("This person can sign in with their password even when sign-in with a password is off, always with a second factor. Each such sign-in is reported in Needs attention.") }}</p>
+    <input type="hidden" name="on" value="0"><button class="quiet" type="submit">{{ _("No longer an emergency account") }}</button>
+  {% else %}
+    <p class="hint">{{ _("An emergency account keeps working with its password and a second factor when single sign-on fails and sign-in with a password is off.") }}</p>
+    <input type="hidden" name="on" value="1"><button class="quiet" type="submit">{{ _("Make an emergency account") }}</button>
+  {% endif %}
+  </form>
+</fieldset>
+{% endif %}
+<fieldset class="opt-group">
+  <legend>{{ _("New password") }}</legend>
+  <form method="post" action="/settings/users/{{ u.id }}/password" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">{{ _("Password") }}<input name="password" type="password" required autocomplete="new-password"></label>
+    <label class="field">{{ _("Password again") }}<input name="password_again" type="password" required autocomplete="new-password"></label>
+    <span class="hint">{{ _("The person is signed out everywhere and signs in again with the new password.") }}</span>
+    <div><button class="quiet" type="submit">{{ _("Set the new password") }}</button></div>
+  </form>
+</fieldset>
+{% if not yourself %}
+<fieldset class="opt-group">
+  <legend>{{ _("Second factor") }}</legend>
+  {% if u.second_factor %}
+  <form method="post" action="/settings/users/{{ u.id }}/second-factor/reset"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p class="hint">{{ _("On. If the person lost their phone and their recovery codes, turn it off here; they set it up again from their profile, or at their next sign-in when this seetact requires it.") }}</p>
+    <button class="quiet" type="submit">{{ _("Turn off their second factor") }}</button></form>
+  {% else %}<p class="hint">{{ _("Off. The person sets it up from their profile.") }}</p>{% endif %}
+</fieldset>
+<fieldset class="opt-group">
+  <legend>{% if u.disabled %}{{ _("Enable") }}{% else %}{{ _("Disable") }}{% endif %}</legend>
+  {% if u.disabled %}
+  <form method="post" action="/settings/users/{{ u.id }}/enable"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p class="hint">{{ _("The person can sign in again, and their API tokens work again.") }}</p>
+    <button class="quiet" type="submit">{{ _("Enable the person") }}</button></form>
+  {% else %}
+  <form method="post" action="/settings/users/{{ u.id }}/disable"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p class="hint">{{ _("The person is signed out at once and cannot sign in; their API tokens stop working until you enable them again.") }}</p>
+    <button class="quiet" type="submit">{{ _("Disable the person") }}</button></form>
+  {% endif %}
+</fieldset>
+<fieldset class="opt-group">
+  <legend>{{ _("Erase") }}</legend>
+  <form method="post" action="/settings/users/{{ u.id }}/erase"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p class="hint">{{ _("For someone who left: the login, password, tokens and sessions go. What the person did stays in the evidence, shown as \"a person\". This cannot be undone.") }}</p>
+    <label class="field">{% trans login=u.login %}Type {{ login }} to confirm{% endtrans %}<input name="confirm" class="input-name" required autocomplete="off" autocapitalize="none"></label>
+    <button class="quiet" type="submit">{{ _("Erase the person") }}</button></form>
+</fieldset>
+{% endif %}
+</div>
+{% endif %}
+{% endblock %}

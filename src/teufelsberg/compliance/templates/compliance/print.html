@@ -1,0 +1,39 @@
+{% import "macros.html" as m with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="{{ static('favicon.svg') }}">
+  <title>{% trans title=title %}{{ title }}, seetact{% endtrans %}</title>
+  <link rel="stylesheet" href="{{ static('report.css') }}">
+  <script src="{{ static('report.js') }}" defer></script>
+</head>
+<body class="report has-personal no-level">
+{% set mark_text = _("Draft, not submitted. It may hold personal data: keep it as you keep the case.") %}
+<div class="personal-mark screen-only" role="note">{{ mark_text }}</div>
+<nav class="controls" aria-label="{{ _('Draft') }}">
+  <a class="back" href="/cases/{{ case_id }}/regulatory/drafts/{{ kind }}">{{ _("Back to seetact") }}</a>
+  <button type="button" class="print" data-print>{{ _("Print or save as PDF") }}</button>
+</nav>
+<table class="frame"><thead class="print-only"><tr><td><div class="personal-mark">{{ mark_text }}</div></td></tr></thead><tbody><tr><td>
+<article class="sheet">
+<header class="masthead">
+  <div class="who">
+    {% include "report_brand.html" %}
+    <h1>{{ title }}</h1>
+    <p class="period-line">{{ stage.rule }}.{% if stage.due_text %} {% trans due=stage.due_text %}Due {{ due }}.{% endtrans %}{% endif %}</p>
+    {% if brand %}<p class="prepared">{{ m.mark() }}{{ _("Prepared with seetact") }}</p>{% endif %}
+  </div>
+</header>
+{% for f in fields %}
+<section class="block">
+  <h2>{{ f.label }}</h2>
+  {% if f.kind == "choice" %}<p>{{ f.choice_text }}</p>{% elif f.value %}<p class="prewrap">{{ f.value }}</p>{% else %}<p class="muted">{{ _("Not written.") }}</p>{% endif %}
+</section>
+{% endfor %}
+<p class="muted">{{ disclaimer }}</p>
+</article>
+</td></tr></tbody></table>
+</body>
+</html>

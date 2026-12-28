@@ -1,0 +1,19 @@
+id: guide.category.self
+applies_to:
+  category: self
+title: Someone acted on seetact itself
+summary: Someone tried to get into seetact, or seetact was changed so that it, or someone, can do more (administrators, sign-in, keys, channels, responders, autonomy). Planned administration explains most of these.
+first:
+- Open the event and note what changed, when, and from which address.
+- Ask the administrators of seetact whether one of them did it.
+contain:
+- If nobody did, end the sessions of the accounts involved and change their passwords.
+- Check that every administrator has a second factor, and revoke API tokens nobody needs.
+- Check the notification channels with a test, and keep the management page off the internet.
+escalate:
+  when:
+  - Nobody can explain the change.
+  - The vault key was changed or a backup was restored without a plan.
+  call:
+  - internal_it
+  - msp

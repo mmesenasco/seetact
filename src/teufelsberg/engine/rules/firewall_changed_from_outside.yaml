@@ -1,0 +1,42 @@
+schema_version: 1
+id: corr.firewall_changed_from_outside
+title: The firewall's configuration was changed from an outside address
+description: >
+  An administrator session from an address outside the site's networks
+  changed the firewall's configuration. The management interface is
+  reachable from the internet and someone used it: stolen credentials, or a
+  provider managing it remotely. Add a scoped exception for a provider's
+  known address so that its work stays visible without raising this pattern.
+severity: 60
+attack_tactic: defense-evasion
+detections:
+  changed:
+    selection:
+      source_class: firewall
+      attributes.change: policy_changed
+      actor_internal: false
+      actor|cidr: ['0.0.0.0/0', '::/0']
+    condition: selection
+correlation:
+  type: event_count
+  rules: [changed]
+  group-by: [actor]
+  timespan: 1h
+  condition: {gte: 1}
+tests:
+  - name: a change from an outside address
+    expect: fire
+    events:
+      - {after: 0s, source_class: firewall, category: system, attributes.change: policy_changed, actor: 198.51.100.7, actor_internal: false, target: fw-hq}
+  - name: a change from the office
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: firewall, category: system, attributes.change: policy_changed, actor: 192.0.2.10, actor_internal: true, target: fw-hq}
+  - name: a change with no address (the console)
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: firewall, category: system, attributes.change: policy_changed, actor_internal: false, target: fw-hq}
+  - name: a policy change reported by another kind of source
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: identity, category: system, attributes.change: policy_changed, actor: 198.51.100.7, actor_internal: false, target: microsoft-365}

@@ -1,0 +1,53 @@
+schema_version: 1
+id: corr.remote_access_after_outside_signin
+title: A remote-access tool installed after a sign-in from outside on the same machine
+description: >
+  Someone signs in to a machine from an address outside the site's networks, and
+  within a day a remote-access tool (AnyDesk, ScreenConnect, TeamViewer and others,
+  from the LOLRMM catalogue) is installed there as a service: an intruder making
+  their way back in independent of the account they used. IT installs these tools
+  too, which is why the install alone is not a finding. Grouped by machine (asset).
+severity: 80
+attack_tactic: command-and-control
+detections:
+  signin:
+    selection:
+      category: authentication
+      attributes.outcome: success
+      actor_internal: false
+      actor|cidr: [0.0.0.0/0, "::/0"]
+    condition: selection
+  installed:
+    selection: {attributes.change: remote_access_installed}
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [signin, installed]
+  group-by: [asset]
+  timespan: 24h
+tests:
+  - name: RDP from outside, then AnyDesk installed on the same server
+    expect: fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 203.0.113.44, actor_internal: false, target: 192.0.2.10, source_class: endpoint}
+      - {after: 40m, category: system, attributes.change: remote_access_installed, target: 192.0.2.10, source_class: endpoint}
+  - name: installed by IT after an internal sign-in
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 192.0.2.30, actor_internal: true, target: 192.0.2.10}
+      - {after: 10m, category: system, attributes.change: remote_access_installed, target: 192.0.2.10}
+  - name: installed on another machine
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 203.0.113.44, actor_internal: false, target: 192.0.2.10}
+      - {after: 10m, category: system, attributes.change: remote_access_installed, target: 192.0.2.11}
+  - name: installed first, signed in afterwards
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, attributes.change: remote_access_installed, target: 192.0.2.12}
+      - {after: 10m, category: authentication, attributes.outcome: success, actor: 203.0.113.44, actor_internal: false, target: 192.0.2.12}
+  - name: a failed attempt from outside is not a sign-in
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 203.0.113.44, actor_internal: false, target: 192.0.2.13}
+      - {after: 10m, category: system, attributes.change: remote_access_installed, target: 192.0.2.13}

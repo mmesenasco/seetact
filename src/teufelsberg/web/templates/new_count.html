@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ _("The new level count") }}, seetact{% endblock %}
+{% block crumb_tail %}{{ _("The new level count") }}{% endblock %}
+{% block content %}
+<a class="crumb" href="/history?site={{ site | urlencode }}">{{ _("Back to history") }}</a>
+<h1 class="page-title">{{ _("The new level count, side by side") }}</h1>
+<p class="lead">{{ _("The new count says how far someone got, not how much your tools see: attempts from outside are shown and not scored, and what several tools saw is counted once. It decides nothing yet: the level, the notifications and the cases follow the present count.") }}</p>
+{% if not c %}
+<section class="panel"><p class="empty">{% if starts %}{% trans at=starts %}The comparison starts at {{ at }}: the oldest records are no longer kept, so the new count first needs some days of its own.{% endtrans %}{% else %}{{ _("The new count has not run yet: it starts about a minute after seetact, and reads what the engine already recorded.") }}{% endif %}</p></section>
+{% else %}
+<section class="panel" aria-labelledby="both">
+  <h2 id="both">{{ _("The two levels over time") }}</h2>
+  <dl class="count-facts">
+    <div><dt>{{ _("Now") }}</dt><dd>{% if c.current == c.proposed %}{% trans level=c.current %}Level {{ level }} in both{% endtrans %}{% else %}{% trans current=c.current, new=c.proposed %}Level {{ current }}, and {{ new }} in the new count{% endtrans %}{% endif %}</dd></div>
+    <div><dt>{{ _("Same level") }}</dt><dd>{% trans share=share.same %}{{ share }} of the time{% endtrans %}</dd></div>
+    <div><dt>{{ _("New count lower") }}</dt><dd>{% trans share=share.lower %}{{ share }} of the time{% endtrans %}</dd></div>
+    <div><dt>{{ _("New count higher") }}</dt><dd>{% trans share=share.higher %}{{ share }} of the time{% endtrans %}</dd></div>
+  </dl>
+  <div class="count-chart">
+    <ol class="count-levels" aria-hidden="true">{% for g in grid %}<li>{{ g.level }}</li>{% endfor %}</ol>
+    <svg viewBox="0 0 {{ width }} {{ height }}" preserveAspectRatio="none" role="img" aria-label="{% trans since=since, until=until, share=share.same %}Both levels from {{ since }} to {{ until }}: the same {{ share }} of the time{% endtrans %}">{% for g in grid %}<path class="count-grid" d="M0 {{ g.y }}H{{ width }}"/>{% endfor %}<path class="count-present" d="{{ present_path }}"/><path class="count-new" d="{{ new_path }}"/></svg>
+  </div>
+  <div class="axis count-axis"><span title="{{ utc_since }}">{{ since }}</span><span title="{{ utc_until }}">{{ until }}</span></div>
+  <p class="count-legend"><span class="key-present">{{ _("Present count") }}</span><span class="key-new">{{ _("New count") }}</span></p>
+</section>
+<section class="panel" aria-labelledby="differ">
+  <h2 id="differ">{{ _("Where they differ, and why") }}</h2>
+  {% if differences %}
+  <ul class="rows visits">{% for d in differences %}
+    <li><span class="when" title="{{ d.utc }}">{{ d["from"] }}</span><span class="grow">
+      <span class="row-what">{% trans current=d.current, new=d.proposed %}Level {{ current }}, and {{ new }} in the new count{% endtrans %}</span>
+      <span class="row-meta">{% if d.going_on %}{% trans time=d.lasted %}For {{ time }}, still so{% endtrans %}{% else %}{% trans time=d.lasted %}For {{ time }}{% endtrans %}{% endif %}</span>
+      <span class="count-why"><b>{{ _("Present count") }}</b> {{ d.present_says }}</span>
+      <span class="count-why"><b>{{ _("New count") }}</b> {{ d.new_says | join(" ") }}</span></span></li>
+  {% endfor %}</ul>
+  {% if more %}<p class="notes-small">{% trans n=more %}{{ n }} earlier periods are not shown.{% endtrans %}</p>{% endif %}
+  {% else %}<p class="empty">{{ _("The two counts gave the same level all the time.") }}</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

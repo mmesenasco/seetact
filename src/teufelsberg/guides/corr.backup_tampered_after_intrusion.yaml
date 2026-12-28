@@ -1,0 +1,23 @@
+id: guide.backup_tampered_after_intrusion
+applies_to:
+  rule: corr.backup_tampered_after_intrusion
+title: Backups were changed after a sign of intrusion
+summary: Attackers who plan to encrypt data often delete or damage the backups first. Treat this as a likely ransomware preparation.
+first:
+- Open the event and note which backups were deleted, changed or stopped, and when.
+- Check whether a copy of the backups exists that the attacker cannot reach (offline, or on immutable storage).
+- "Write down what you see and what you do, with the time: you will need it later."
+contain:
+- "Protect the copies that are still intact: disconnect offline media, lock the backup console, change its passwords from a clean computer."
+- Isolate the machines named by the intrusion signal.
+- "Do not restore anything yet: first find out how the attacker got in."
+escalate:
+  when:
+  - "Always: this is serious until shown otherwise."
+  - If your organisation has notification duties, the time to notify may start now.
+  call:
+  - internal_it
+  - msp
+  - management
+  - insurer
+  - csirt

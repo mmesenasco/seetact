@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Audit") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1 class="page-title">{{ _("Audit") }}</h1>
+  <p class="muted">{% if sees_instance %}{{ _("What was done on seetact and by whom: sign-ins, changes to settings, sources and people, decisions on alerts. Every record is kept in a hash chain and cannot be changed.") }}{% else %}{{ _("What was done on your sites and by whom. Every record is kept in a hash chain and cannot be changed. Sign-ins and instance settings are seen by admins of all sites.") }}{% endif %}</p>
+  {% include "_audit_tabs.html" %}
+  <form class="events-bar" method="get" action="/audit">
+    {% if sites | length > 1 %}
+    <label class="bar-field">{{ _("Site") }}
+      <select name="site"><option value="">{{ _("All") }}</option>{% for s in sites %}<option{% if s == f.site %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label class="bar-field">{{ _("Kind") }}
+      <select name="group"><option value="">{{ _("All") }}</option>{% for key, label in groups %}<option value="{{ key }}"{% if key == f.group %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="bar-field">{{ _("Person") }}<input name="actor" value="{{ f.actor }}" maxlength="100" size="14" placeholder="{{ _('a login') }}"></label>
+    <label class="bar-field">{{ _("From") }}<input type="date" name="since" value="{{ f.since }}"></label>
+    <label class="bar-field">{{ _("To") }}<input type="date" name="until" value="{{ f.until }}"></label>
+    <div class="bar-line">
+    <label class="check-field"><input type="checkbox" name="notable" value="true"{% if f.notable %} checked{% endif %}> {{ _("Only what is worth a look") }}</label>
+    <label class="check-field"><input type="checkbox" name="routine" value="true"{% if f.routine %} checked{% endif %}> {{ _("Also hourly counts") }}</label>
+    <span class="bar-actions"><button class="quiet" type="submit">{{ _("Filter") }}</button><a class="link-button" href="/audit">{{ _("Clear") }}</a></span>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  {% if rows %}
+  <ul class="rows audit-rows">
+    {% for a in rows %}
+    <li><span class="when" title="{{ a.utc }}">{{ a.time }}</span><span class="grow">
+      <details><summary>{{ a.action_text }}{% if a.notable %} <span class="pill outcome-open">{{ _("worth a look") }}</span>{% endif %}<br>
+        <span class="muted">{% if a.site %}{% trans who=a.actor, site=a.site %}{{ who }}, on {{ site }}{% endtrans %}{% else %}{% trans who=a.actor %}{{ who }}, on seetact{% endtrans %}{% endif %}{% if a.subject_text %}: <span class="data">{{ a.subject_text }}</span>{% endif %}</span></summary>
+        <dl class="facts">
+          <dt>{{ _("Recorded as") }}</dt><dd class="data">{{ a.action }}</dd>
+          {% if a.details_text %}<dt>{{ _("Details") }}</dt><dd><pre class="data">{{ a.details_text }}</pre></dd>{% endif %}
+        </dl>
+      </details></span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No records match these filters.") }}</p>
+  {% endif %}
+  <div class="pager">
+    {% if first_url %}<a href="{{ first_url }}">{{ _("Newest") }}</a>{% else %}<span></span>{% endif %}
+    {% if next_url %}<a href="{{ next_url }}">{{ _("Older") }}</a>{% endif %}
+  </div>
+  <p class="notes-small">{% trans zone=zone_name() %}Times are in the site's time zone ({{ zone }}); hover over a time to see it in UTC. Addresses and names in the details are pseudonyms: the records never hold them in clear.{% endtrans %}</p>
+</section>
+
+{% if sees_instance %}
+<section class="panel">
+  <h2>{{ _("Check the records") }}</h2>
+  <p class="muted">{{ _("Recomputes every hash chain (audit, level and confidence changes) and reports the first record that does not match. The same check as seetact verify.") }}</p>
+  {% if checks is not none %}
+  {% if checks_ok %}
+  <p role="status">{% trans n=checks | length %}All {{ n }} chains match.{% endtrans %}</p>
+  {% else %}
+  <ul class="rows">{% for c in checks if not c.ok %}<li><span class="grow error-text">{% trans chain=c.chain_id, seq=c.first_error_seq or "-", why=c.error or "-" %}Chain {{ chain }} does not match from record {{ seq }}: {{ why }}.{% endtrans %}</span></li>{% endfor %}</ul>
+  {% endif %}
+  {% endif %}
+  <p><a class="button secondary" href="{{ verify_url }}">{{ _("Check now") }}</a></p>
+</section>
+{% endif %}
+{% endblock %}

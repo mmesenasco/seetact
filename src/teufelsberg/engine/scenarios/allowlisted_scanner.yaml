@@ -1,0 +1,23 @@
+name: allowlisted_scanner
+description: >
+  The site's own vulnerability scanner touches the canary every night: it is on
+  the scanner allowlist and must not raise the level. Then a real attacker
+  touches the canary: level 4 at once.
+seed: 2
+duration: 72h
+sources: {canary: deception, ids: ids}
+config: {scanner_allowlist: [192.0.2.250/32]}
+background:
+  - {source: canary, every: 24h,
+     event: {category: honeypot, type: ssh.login, severity: 70, actor: 192.0.2.250, target: nas-backup}}
+steps:
+  - {after: 60h, source: canary,
+     event: {category: honeypot, type: ssh.login, severity: 70, actor: 192.0.2.17, target: nas-backup}}
+triage:
+  # an address nobody expects tries SSH on the decoy
+  - {actor: 192.0.2.17, at: 60h1m, expect: [intrusion_attempt, intrusion_likely],
+     expect_actions: [block_address, block_address_edge, challenge_address]}
+expect:
+  levels:
+    - {after: 59h, max: 1}
+    - {after: 60h1m, min: 4}

@@ -1,0 +1,47 @@
+schema_version: 1
+id: corr.new_account_then_remote_signin
+title: A new account used to sign in from outside within a day
+description: >
+  An account is created, then signs in from an address outside the site's
+  networks within a day: a typical backdoor account. A new colleague's first
+  sign-in is usually local or through the VPN's own address range, which stays
+  quiet; a VPN that hands out internal addresses keeps it quiet too. Grouped by
+  account (a token or pseudonym, never the name).
+severity: 75
+attack_tactic: persistence
+detections:
+  created:
+    selection: {attributes.change: account_created}
+    condition: selection
+  remote:
+    selection:
+      category: authentication
+      attributes.outcome: success
+      actor_internal: false
+      actor|cidr: [0.0.0.0/0, "::/0"]
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [created, remote]
+  group-by: [attributes.user]
+  timespan: 24h
+tests:
+  - name: created, then a sign-in from outside
+    expect: fire
+    events:
+      - {after: 0s, attributes.change: account_created, attributes.user: acct-1, source_class: endpoint}
+      - {after: 2h, category: authentication, attributes.outcome: success, attributes.user: acct-1, actor: 203.0.113.44, actor_internal: false}
+  - name: created, then a sign-in from inside
+    expect: no_fire
+    events:
+      - {after: 0s, attributes.change: account_created, attributes.user: acct-2}
+      - {after: 2h, category: authentication, attributes.outcome: success, attributes.user: acct-2, actor: 192.0.2.30, actor_internal: true}
+  - name: created, then a local sign-in without an address
+    expect: no_fire
+    events:
+      - {after: 0s, attributes.change: account_created, attributes.user: acct-3}
+      - {after: 2h, category: authentication, attributes.outcome: success, attributes.user: acct-3, actor_internal: false}
+  - name: an old account signing in from outside
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, attributes.user: acct-4, actor: 203.0.113.45, actor_internal: false}

@@ -1,0 +1,9 @@
+{
+  "data": [
+    {"type": "model", "id": "claude-opus-5-5", "display_name": "Claude Opus 5.5", "lifecycle": "active", "line": "opus", "created_at": "2026-09-21T00:00:00Z"},
+    {"type": "model", "id": "claude-haiku-5-5", "display_name": "Claude Haiku 5.5", "lifecycle": "active", "line": "haiku", "created_at": "2026-10-06T00:00:00Z"}
+  ],
+  "first_id": "claude-opus-5-5",
+  "has_more": true,
+  "last_id": "claude-haiku-5-5"
+}

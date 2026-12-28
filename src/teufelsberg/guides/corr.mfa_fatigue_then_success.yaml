@@ -1,0 +1,19 @@
+id: guide.mfa_fatigue_then_success
+applies_to:
+  rule: corr.mfa_fatigue_then_success
+title: A sign-in succeeded after many denied multi-factor requests
+summary: "After many refused requests, one was approved: often the owner approves just to stop the notifications. Someone else is probably signed in to this account."
+first:
+- Ask the owner right away whether they approved a request without signing in themselves.
+- Open the event and note where the successful sign-in came from.
+contain:
+- Reset the password, end all sessions and register the account's multi-factor devices again.
+- "Check what was done with the account since the sign-in: mail rules, files, settings."
+- Prefer a sign-in method that shows a number to type, if your service offers it.
+escalate:
+  when:
+  - Always, unless the owner confirms they signed in themselves.
+  call:
+  - internal_it
+  - msp
+  - management

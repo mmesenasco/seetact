@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Overview") }}, seetact{% endblock %}
+{% block main_class %}overview{% endblock %}
+{% block content %}
+{% if sites | length > 1 %}
+<nav class="sites sites-span" aria-label="{{ _('Sites') }}">
+  {% for s in sites %}<a href="/?site={{ s }}"{% if s == site %} aria-current="page"{% endif %}>{{ s }}</a>{% endfor %}
+</nav>
+{% endif %}
+
+<section class="panel level{% if confidence != 'ok' %} hatched{% endif %}" id="level" aria-labelledby="level-title">
+  {{ m.digit(level) }}
+  <div class="level-copy">
+    <div class="with-info"><h1 id="level-title">{{ headline }}</h1>{{ m.info("level") }}</div>
+    {% if level is none %}
+    <p>{{ _("seetact shows no number rather than a reassuring one. Check that your tools can reach it, then look at the sources below.") }}</p>
+    {% elif latest %}
+    <p>{% trans at=latest_clock, zone=zone_abbr(), sentence=latest.sentence %}Since {{ at }} {{ zone }}. {{ sentence }}{% endtrans %}</p>
+    {% else %}
+    <p>{{ _("No level changes yet.") }}</p>
+    {% endif %}
+    {% if calibrating %}<p class="muted">{{ _("Calibrating: for the first days, scores alone cannot raise the level above 3 while seetact learns what is normal here; direct triggers still can.") }}</p>{% endif %}
+    {% if level %}<a class="why" href="/history?site={{ site }}#now">{% trans level=level %}Why level {{ level }}: triggers, scores and events{% endtrans %}</a>{% endif %}
+    {% if level_guide %}<a class="why guide-link" href="/guides/{{ level_guide.id }}?site={{ site|urlencode }}">{% trans title=level_guide.title %}What to do now: {{ title }}{% endtrans %}</a>{% endif %}
+  </div>
+  {{ m.board(level) }}
+  <p class="confidence"><b>{% trans state=confidence %}Confidence {{ state }}.{% endtrans %}</b>{{ m.info("confidence") }} <span>{{ confidence_sentence }}</span></p>
+</section>
+
+<div class="col">
+  <section class="panel">
+    <h2 id="attention">{{ _("Needs attention") }}</h2>
+    {% if attention %}
+    {% set self_items = attention | selectattr("kind", "equalto", "self") | list %}
+    <ul class="rows attention">
+      {% for a in attention if a.kind != "self" %}
+      <li><span class="grow att">{% if a.title %}<strong>{{ a.title }}</strong>{% endif %}{% if a.kind == "domains" %}
+        {%- set sources %}{% for s in a.sources %}<a href="/settings/sources/{{ s|urlencode }}">{{ s }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endset -%}
+        <span class="att-text">{% trans count=a.sources|length, sources=sources %}{{ sources }} tells seetact which web address each request was for: until you list your domains, the made-up names scanners send count as your targets.{% pluralize %}{{ sources }} tell seetact which web address each request was for: until you list your domains, the made-up names scanners send count as your targets.{% endtrans %}</span>
+        <a class="att-go" href="/settings/site#domains">{{ _("Add your domains") }} ›</a>
+        {%- elif a.kind == "tls_change" %}{{ a.text }}
+        {% for s in a.sources %}<a href="/settings/sources/{{ s|urlencode }}">{{ s }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
+        <a href="/settings/site#https">{{ _("The certificate and how to give it") }}</a>
+        {%- elif a.title %}<span class="att-text">{{ a.text }}</span>{% else %}{{ a.text }}{% endif %}{% if a.kind == "ai_allowed" %} <a class="att-go" href="/settings/site?site={{ site|urlencode }}#ai-locations">{{ _("Where AI may run") }} ›</a>{% endif %}{% if a.kind == "ai_location" %} <a class="att-go" href="/settings/ai#conn-{{ a.name|urlencode }}">{{ _("Choose where it runs") }} ›</a>{% endif %}{% if a.kind == "exception" %} <a href="/settings/exceptions">{{ _("Exceptions") }}</a>{% endif %}{% if a.kind == "break_glass" %} <a href="/settings/users/{{ a.user_id }}">{{ _("The person's page") }}</a>{% endif %}
+        {% if a.kind == "acknowledge" and can_operate %}
+        <form class="ack" method="post" action="/sites/{{ site }}/acknowledge">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label class="field">{{ _("Why it is safe to lower the level (kept in the audit log)") }}
+            <textarea name="reason" required minlength="3" maxlength="500" rows="2"></textarea></label>
+          <button class="primary" type="submit">{{ _("Acknowledge level 5") }}</button>
+        </form>
+        {% endif %}
+      </span></li>
+      {% endfor %}
+      {% if self_items | length == 1 %}
+      <li><span class="grow att">{{ self_line(self_items[0]) }}</span></li>
+      {% elif self_items %}
+      {% set times = self_items | sum(attribute="events") %}
+      <li><span class="grow att"><details class="self-changes"><summary><strong>{{ _("Changes to seetact itself") }}</strong>
+        <span class="att-text">{% trans kinds=self_items | length, n=times %}{{ kinds }} kinds of change, {{ n }} times in the last 7 days. Each stays here until a person explains it.{% endtrans %}</span></summary>
+        <ul class="rows">{% for a in self_items %}<li><span class="grow att">{{ self_line(a) }}</span></li>{% endfor %}</ul>
+      </details></span></li>
+      {% endif %}
+    </ul>
+    {% else %}
+    <p class="empty">{{ _("Nothing needs attention. Sources are reporting and notifications are being delivered.") }}</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <h2>{{ _("Last 24 hours") }}</h2>
+  <div class="strip" role="img" aria-label="{{ strip_label }}">{% for c in cells %}<i class="{% if c.unknown %}u{% elif c.level and c.level > 1 %}l{{ c.level }}{% endif %}"></i>{% endfor %}</div>
+  <div class="axis"><span>{{ _("24 h ago") }}</span><span>{{ _("12 h") }}</span><span>{{ _("now") }}</span></div>
+  {% if recent %}
+  <ul class="rows">
+    {% for c in recent %}
+    <li><span class="when">{{ c.clock }}</span><span class="grow">{% if c.kind == "level" %}<span class="step lvl-{{ c.new }}"></span>{% endif %}{{ c.sentence }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ _("No level or confidence changes.") }}</p>
+  {% endif %}
+  <a class="more-link" href="/history?site={{ site }}">{{ _("Full history") }} ›</a>
+</section>
+
+  <section class="panel recent">
+    <h2>{{ _("Recent events") }}</h2>
+    {% if episodes %}
+    {{ m.episode_rows(episodes) }}
+    {% else %}
+    <p class="empty">{{ _("No events yet. Silence here does not mean safety: check that your sources are reporting.") }}</p>
+    {% endif %}
+    <a class="more-link" href="/events?site={{ site }}">{{ _("All events") }} ›</a>
+  </section>
+{% endblock %}
+
+{% macro self_line(a) -%}
+<strong>{{ a.title }}</strong><span class="att-text">{{ a.text }}</span>
+<a class="att-go" href="/events?view=all&amp;site={{ site|urlencode }}&amp;type={{ a.type|urlencode }}">{{ _("Show the events") }} ›</a>
+{% if is_admin %}<details class="explain"><summary>{{ _("Mark as explained") }}</summary>
+  <form method="post" action="/sites/{{ site|urlencode }}/self-changes/explain">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="type" value="{{ a.type }}">
+    <label class="field">{{ _("Who made these changes and why (kept in the audit log, one entry per event)") }}
+      <textarea name="reason" required minlength="3" maxlength="500" rows="2"></textarea></label>
+    <button class="quiet" type="submit">{% trans n=a.events %}Mark {{ n }} event as explained{% pluralize %}Mark {{ n }} events as explained{% endtrans %}</button>
+  </form>
+</details>{% endif %}
+{%- endmacro %}

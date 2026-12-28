@@ -1,0 +1,113 @@
+{
+  "title": "Synthetic test catalogue in the CISA KEV format (not real data)",
+  "catalogVersion": "2026.11.20",
+  "dateReleased": "2026-11-20T15:00:00.000Z",
+  "count": 7,
+  "vulnerabilities": [
+    {
+      "cveID": "CVE-2099-0001",
+      "vendorProject": "Fortinet",
+      "product": "FortiOS",
+      "vulnerabilityName": "Fortinet FortiOS Out-of-Bounds Write",
+      "dateAdded": "2026-10-01",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Known",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    },
+    {
+      "cveID": "CVE-2099-0002",
+      "vendorProject": "Fortinet",
+      "product": "FortiOS",
+      "vulnerabilityName": "Fortinet FortiOS Heap Overflow",
+      "dateAdded": "2026-10-15",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    },
+    {
+      "cveID": "CVE-2099-0003",
+      "vendorProject": "Synology",
+      "product": "DSM",
+      "vulnerabilityName": "Synology DSM Command Injection",
+      "dateAdded": "2026-10-20",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    },
+    {
+      "cveID": "CVE-2099-0004",
+      "vendorProject": "Microsoft",
+      "product": "Windows",
+      "vulnerabilityName": "Microsoft Windows Privilege Escalation",
+      "dateAdded": "2026-10-25",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    },
+    {
+      "cveID": "CVE-2099-0101",
+      "vendorProject": "Fortinet",
+      "product": "FortiOS",
+      "vulnerabilityName": "Fortinet FortiOS Path Traversal",
+      "dateAdded": "2026-11-18",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    },
+    {
+      "cveID": "CVE-2099-0102",
+      "vendorProject": "synology",
+      "product": "diskstation  manager",
+      "vulnerabilityName": "Synology DiskStation Manager Auth Bypass",
+      "dateAdded": "2026-11-19",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    },
+    {
+      "cveID": "CVE-2099-0103",
+      "vendorProject": "Ivanti",
+      "product": "Connect Secure",
+      "vulnerabilityName": "Ivanti Connect Secure Injection",
+      "dateAdded": "2026-11-19",
+      "shortDescription": "Synthetic test entry.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2026-12-15",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "",
+      "cwes": [
+        "CWE-787"
+      ]
+    }
+  ]
+}

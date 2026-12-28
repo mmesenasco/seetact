@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="{{ static('favicon.svg') }}">
+  <title>{% block title %}seetact{% endblock %}</title>
+  {% if csrf_token %}<meta name="csrf-token" content="{{ csrf_token }}">{% endif %}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
+  <link rel="stylesheet" href="{{ static('app.css') }}">
+  {% if nav is not defined or nav %}<script src="{{ static('sidebar.js') }}"></script>{% endif %}
+  {% block head %}{% endblock %}
+  <script src="{{ static('htmx.min.js') }}" defer></script>
+  <script src="{{ static('info.js') }}" defer></script>
+</head>
+{% import "macros.html" as m with context %}
+<body class="{% if badge and badge.level %}lvl-{{ badge.level }}{% elif badge %}no-level{% endif %}{% if badge %} conf-{{ badge.confidence }}{% endif %}"{% if csrf_token %} hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'{% endif %}>
+{% set mode_line %}{% if acting %}{% if commit %}{% trans version=version, commit=commit %}seetact v{{ version }} (build {{ commit }}) reads your tools, and changes them only through actions a person approved or allowed in advance.{% endtrans %}{% else %}{% trans version=version %}seetact v{{ version }} reads your tools, and changes them only through actions a person approved or allowed in advance.{% endtrans %}{% endif %}{% elif commit %}{% trans version=version, commit=commit %}Observe-only: seetact v{{ version }} (build {{ commit }}) reads your tools and changes nothing on them.{% endtrans %}{% else %}{% trans version=version %}Observe-only: seetact v{{ version }} reads your tools and changes nothing on them.{% endtrans %}{% endif %}{% endset %}
+{% if nav is not defined or nav %}
+{% set path = request.url.path %}
+{% set main_items = [
+  ("/", "overview", _("Overview")),
+  ("/events", "events", _("Events")),
+  ("/cases", "cases", _("Cases")),
+  ("/history", "history", _("History")),
+  ("/display", "live", _("Live")),
+] %}
+{% if is_admin is defined and is_admin %}{% set main_items = main_items[:4] + [("/audit", "audit", _("Audit"))] + main_items[4:] %}
+{% elif can_operate is defined and can_operate %}{% set main_items = main_items[:4] + [("/audit/ai", "audit", _("Audit"))] + main_items[4:] %}{% endif %}
+{% set settings_items = [
+  ("/settings/sources", _("Sources"), true),
+  ("/settings/inventory", _("Inventory"), true),
+  ("/settings/site", _("Site"), true),
+  ("/settings/exceptions", _("Exceptions"), true),
+  ("/settings/rules", _("Rules"), true),
+  ("/settings/displays", _("Displays"), is_admin is defined and is_admin),
+  ("/settings/notifications", _("Notifications"), is_admin is defined and is_admin),
+  ("/settings/response", _("Response"), is_admin is defined and is_admin),
+  ("/settings/users", _("Users"), instance_admin is defined and instance_admin),
+  ("/settings/access", _("Access"), instance_admin is defined and instance_admin),
+  ("/settings/ai", _("AI"), instance_admin is defined and instance_admin),
+  ("/settings/retention", _("Retention and privacy"), instance_admin is defined and instance_admin),
+] %}
+{% set ns = namespace(sub=none) %}
+{% for href, label, shown in settings_items %}{% if shown and (path == href or path.startswith(href ~ "/")) %}{% set ns.sub = (href, label) %}{% endif %}{% endfor %}
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <input type="checkbox" id="menu-toggle" class="menu-toggle">
+  <div class="sidebar-head">
+    <a class="brand" href="/" aria-label="{{ _('seetact, overview') }}">{{ m.mark() }}<span class="brand-name">seetact</span></a>
+    <label for="menu-toggle" class="menu">{{ _("Menu") }}</label>
+  </div>
+  <nav class="sidebar-nav" aria-label="{{ _('Main') }}">
+    <ul>
+    {% for href, key, label in main_items %}
+      <li><a href="{{ href }}"{% if section == key %} aria-current="page"{% endif %} title="{{ label }}">{{ m.icon(key) }}<span>{{ label }}</span></a></li>
+    {% endfor %}
+    </ul>
+    <details class="nav-group"{% if section == "settings" %} open{% endif %}>
+      <summary>{{ m.gear() }}<span>{{ _("Settings") }}</span></summary>
+      <ul>
+      {% for href, label, shown in settings_items if shown %}
+        <li><a href="{{ href }}"{% if ns.sub and ns.sub[0] == href %} aria-current="page"{% endif %}>{{ label }}</a></li>
+      {% endfor %}
+      </ul>
+    </details>
+    {# with the menu folded, the gear leads to Settings instead of opening a list of names #}
+    <a class="nav-settings-link{% if section == "settings" %} is-current{% endif %}" href="/settings/sources" title="{{ _('Settings') }}">{{ m.gear() }}<span>{{ _("Settings") }}</span></a>
+  </nav>
+  <p class="mode">{{ mode_line }}</p>
+  <button type="button" id="sidebar-fold" class="sidebar-fold" aria-controls="sidebar" aria-expanded="true" data-fold="{{ _('Collapse the menu') }}" data-open="{{ _('Expand the menu') }}" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gear-line" d="M15 6l-6 6 6 6"/></svg><span class="fold-label">{{ _("Collapse") }}</span></button>
+</aside>
+<div class="page">
+<header class="header">
+  <nav class="crumbs" aria-label="{{ _('You are here') }}">
+    {% if section == "settings" %}<a href="/settings">{{ _("Settings") }}</a>{% if ns.sub %} <span aria-hidden="true">/</span> <a href="{{ ns.sub[0] }}">{{ ns.sub[1] }}</a>{% endif %}
+    {% else %}{% for href, key, label in main_items if key == section %}<a href="{{ href }}">{{ label }}</a>{% endfor %}{% endif %}{% if self.crumb_tail() | trim %} <span aria-hidden="true">/</span> <span class="here" aria-current="page">{% block crumb_tail %}{% endblock %}</span>{% endif %}
+  </nav>
+  {% if badge %}
+  <a class="badge" href="/history?site={{ badge.site }}#now">{{ m.mark() }}
+    {% if badge.level %}{% trans level=badge.level, confidence=badge.confidence %}Level {{ level }}, confidence {{ confidence }}{% endtrans %}
+    {% else %}{% trans confidence=badge.confidence %}No level, confidence {{ confidence }}{% endtrans %}{% endif %}
+  </a>
+  {% endif %}
+  {% if csrf_token %}
+  <a class="user-link" href="/profile"{% if section == "profile" %} aria-current="page"{% endif %}>{{ _("Profile") }}</a>
+  <form class="user" method="post" action="/logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit">{{ _("Sign out") }}</button>
+  </form>
+  {% endif %}
+</header>
+{% endif %}
+<main class="{% block main_class %}{% endblock %}">
+{% if legacy_env %}
+<section class="notice legacy-env" role="status">
+  <h2>{{ _("Rename the environment variables before 1.0") }}</h2>
+  <p>{% trans n=legacy_env | length %}This instance reads {{ n }} variables with the old TEUFELSBERG_ prefix. They keep working until version 1.0, which will refuse to start with them. Rename them in your compose file, stack or manifest; the values stay the same.{% endtrans %}</p>
+  <ul class="data">{% for old, new in legacy_env %}<li>{{ old }} → {{ new }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% block content %}{% endblock %}</main>
+{% if nav is defined and not nav and not mode_in_page is defined %}<div class="mode">{{ mode_line }}</div>{% endif %}
+{% if nav is not defined or nav %}</div>
+</div>{% endif %}
+</body>
+</html>

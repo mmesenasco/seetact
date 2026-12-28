@@ -1,0 +1,19 @@
+id: guide.mfa_denials_burst
+applies_to:
+  rule: corr.mfa_denials_burst
+title: Repeated multi-factor requests were denied for one account
+summary: Someone who knows the password is trying to sign in, and the owner keeps refusing the request. The password is very likely known to someone else.
+first:
+- Ask the account's owner whether they received the requests and whether they were signing in.
+- Open the event and note where the attempts came from.
+contain:
+- Reset the account's password and end its sessions.
+- Tell the owner never to approve a request they did not start.
+- Prefer a sign-in method that shows a number to type, if your service offers it.
+escalate:
+  when:
+  - The owner approved one of the requests.
+  - Several accounts see the same pattern.
+  call:
+  - internal_it
+  - msp

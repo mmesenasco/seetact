@@ -1,0 +1,40 @@
+name: rotation_after_ban
+description: >
+  An SSH brute force from one address, banned at the edge after its burst; within
+  minutes three more addresses of the same /24 carry on against the same server,
+  each with its own burst. Blocking each address in turn misses the next one: the
+  episode the role response reads has neighbours of the same network, and the
+  action that answers it is the network's block (ADR 0072).
+seed: 21
+duration: 12h
+sources: {fw: firewall, edge: edge-detection}
+background:
+  - {source: edge, every: 30m, jitter: 0.5,
+     event: {category: network, type: http.scan, severity: 30, actor: "random:external", target: web}}
+steps:
+  - {after: 3h, source: fw, repeat: 25, every: 8s,
+     event: {category: authentication, type: ssh.login, attributes.outcome: failure, severity: 40,
+             actor: 203.0.113.10, target: ssh}}
+  # the edge bans the first address once its burst is seen
+  - {after: 3h4m, source: edge,
+     event: {category: network, type: ssh.bruteforce, attributes.outcome: blocked, severity: 50,
+             actor: 203.0.113.10, target: ssh}}
+  - {after: 3h6m, source: fw, repeat: 25, every: 8s,
+     event: {category: authentication, type: ssh.login, attributes.outcome: failure, severity: 40,
+             actor: 203.0.113.11, target: ssh}}
+  - {after: 3h10m, source: fw, repeat: 25, every: 8s,
+     event: {category: authentication, type: ssh.login, attributes.outcome: failure, severity: 40,
+             actor: 203.0.113.12, target: ssh}}
+  - {after: 3h14m, source: fw, repeat: 25, every: 8s,
+     event: {category: authentication, type: ssh.login, attributes.outcome: failure, severity: 40,
+             actor: 203.0.113.13, target: ssh}}
+triage:
+  # the fourth address of the /24, while the first is banned
+  - {actor: 203.0.113.13, at: 3h18m, expect: [intrusion_attempt],
+     expect_actions: [block_network]}
+verify:
+  # an hour after the first ban, its neighbours are still at it
+  - {actor: 203.0.113.10, action_at: 3h4m, check_at: 4h4m, expect: still_present}
+expect:
+  correlations: [corr.authentication_failure_burst]
+  no_correlations: [corr.burst_then_success]

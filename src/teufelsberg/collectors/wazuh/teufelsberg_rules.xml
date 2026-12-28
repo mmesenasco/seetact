@@ -1,0 +1,191 @@
+<!--
+  seetact rules for Wazuh. Save as /var/ossec/etc/rules/teufelsberg_rules.xml on the
+  manager and restart it. Wazuh's base ruleset (4.14) has rules for neither:
+  - inhibit system recovery (ATT&amp;CK T1490), the step ransomware takes just before
+    encrypting: level 12;
+  - a data-transfer tool started (rclone, MEGA clients, WinSCP and similar; ATT&amp;CK
+    T1567.002, T1048): level 5, sent to seetact by its rule id. Backups use these tools
+    too: seetact raises it only after an intrusion signal;
+  - PowerShell started with an encoded command (ATT&amp;CK T1059.001): level 10. Some
+    management tools do this too: seetact raises it only after an exploit attempt or
+    a sign-in from outside on the same machine.
+
+  Needs the command line of new processes: Sysmon (event 1), or Windows process
+  creation auditing (event 4688) with "Include command line in process creation
+  events". Ids 100710-100741 are in Wazuh's range for local rules: change them if
+  your own rules already use them.
+
+  Part of seetact (licence: see the repository, ADR 0010 and 0024).
+-->
+<group name="teufelsberg,">
+
+  <rule id="100710" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)vssadmin(\.exe)?["']?\s+.*(delete\s+shadows|resize\s+shadowstorage)</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: shadow copies deleted or shrunk with vssadmin</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <rule id="100711" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)wmic(\.exe)?["']?\s+.*shadowcopy\s+delete</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: shadow copies deleted with wmic</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <rule id="100712" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)win32_shadowcopy.*(\.delete\(|remove-(wmi|cim)instance)|remove-(wmi|cim)instance.*win32_shadowcopy</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: shadow copies deleted through WMI or CIM</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <rule id="100713" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)wbadmin(\.exe)?["']?\s+.*delete\s+(catalog|systemstatebackup|backup)</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: backup catalog or backups deleted with wbadmin</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <rule id="100714" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)bcdedit(\.exe)?["']?\s+.*(recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures)</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: Windows recovery disabled with bcdedit</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <rule id="100720" level="12">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)vssadmin(\.exe)?["']?\s+.*(delete\s+shadows|resize\s+shadowstorage)</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: shadow copies deleted or shrunk with vssadmin</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <rule id="100721" level="12">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)wmic(\.exe)?["']?\s+.*shadowcopy\s+delete</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: shadow copies deleted with wmic</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <rule id="100722" level="12">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)win32_shadowcopy.*(\.delete\(|remove-(wmi|cim)instance)|remove-(wmi|cim)instance.*win32_shadowcopy</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: shadow copies deleted through WMI or CIM</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <rule id="100723" level="12">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)wbadmin(\.exe)?["']?\s+.*delete\s+(catalog|systemstatebackup|backup)</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: backup catalog or backups deleted with wbadmin</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <rule id="100724" level="12">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)bcdedit(\.exe)?["']?\s+.*(recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures)</field>
+    <options>no_full_log</options>
+    <group>recovery_inhibited,</group>
+    <description>seetact: Windows recovery disabled with bcdedit</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+
+  <rule id="100730" level="5">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:^|\\)(?:rclone\.exe|megasync\.exe|megacmdserver\.exe|megaclient\.exe|megacmdshell\.exe|megatools\.exe|megaput\.exe|megacopy\.exe|winscp\.exe|winscp\.com|restic\.exe|ftp\.exe)$</field>
+    <options>no_full_log</options>
+    <group>transfer_tool,</group>
+    <description>seetact: a data-transfer tool was started</description>
+    <mitre>
+      <id>T1567.002</id>
+      <id>T1048</id>
+    </mitre>
+  </rule>
+
+  <rule id="100731" level="5">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(?:rclone\.exe|megasync\.exe|megacmdserver\.exe|megaclient\.exe|megacmdshell\.exe|megatools\.exe|megaput\.exe|megacopy\.exe|winscp\.exe|winscp\.com|restic\.exe|ftp\.exe)$</field>
+    <options>no_full_log</options>
+    <group>transfer_tool,</group>
+    <description>seetact: a renamed data-transfer tool was started</description>
+    <mitre>
+      <id>T1567.002</id>
+      <id>T1048</id>
+    </mitre>
+  </rule>
+
+  <rule id="100732" level="5">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)(?:^|\\)(?:rclone\.exe|megasync\.exe|megacmdserver\.exe|megaclient\.exe|megacmdshell\.exe|megatools\.exe|megaput\.exe|megacopy\.exe|winscp\.exe|winscp\.com|restic\.exe|ftp\.exe)$</field>
+    <options>no_full_log</options>
+    <group>transfer_tool,</group>
+    <description>seetact: a data-transfer tool was started</description>
+    <mitre>
+      <id>T1567.002</id>
+      <id>T1048</id>
+    </mitre>
+  </rule>
+
+  <rule id="100740" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^|[\\/&quot;'\s])(?:powershell|pwsh)(?:\.exe)?[&quot;']?\s+(?:.*\s)?[-/]e(?:c|n|nc|nco|ncod|ncode|ncoded|ncodedc|ncodedco|ncodedcom|ncodedcomm|ncodedcomma|ncodedcomman|ncodedcommand)?\s+[A-Za-z0-9+/=]{40,}</field>
+    <options>no_full_log</options>
+    <group>execution_encoded,</group>
+    <description>seetact: PowerShell started with an encoded command</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="100741" level="10">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^|[\\/&quot;'\s])(?:powershell|pwsh)(?:\.exe)?[&quot;']?\s+(?:.*\s)?[-/]e(?:c|n|nc|nco|ncod|ncode|ncoded|ncodedc|ncodedco|ncodedcom|ncodedcomm|ncodedcomma|ncodedcomman|ncodedcommand)?\s+[A-Za-z0-9+/=]{40,}</field>
+    <options>no_full_log</options>
+    <group>execution_encoded,</group>
+    <description>seetact: PowerShell started with an encoded command</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+
+</group>

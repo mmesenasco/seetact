@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Access") }}, seetact{% endblock %}
+{% set f = typed or a %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Access") }}</h1>
+  <p class="muted">{{ _("Let people sign in with the accounts your organisation already manages, such as Microsoft Entra ID, Google Workspace, Keycloak or Authentik, through OpenID Connect.") }}</p>
+  {% if done == "saved" %}<p class="notice saved" role="status">{{ _("Saved. The sign-in page offers single sign-on now.") }}</p>
+  {% elif done == "local-off" %}<p class="notice saved" role="status">{{ _("Sign-in with a password is off. Only emergency accounts can still use one; other password sessions were ended.") }}</p>
+  {% elif done == "local-on" %}<p class="notice saved" role="status">{{ _("Sign-in with a password is on again.") }}</p>
+  {% elif done == "removed" %}<p class="notice saved" role="status">{{ _("Single sign-on is off. People sign in with their password.") }}</p>{% endif %}
+  {% if error %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+  {% if test %}{% if test.ok %}<p class="notice saved" role="status">{{ _("The provider answers and publishes what seetact needs.") }}</p>
+  {% else %}<p class="notice error-text" role="alert">{% trans reason=test.message or test.error %}The provider could not be read: {{ reason }}.{% endtrans %}</p>{% endif %}{% endif %}
+</section>
+
+<div class="options-form">
+<fieldset class="opt-group">
+  <legend>{{ _("At the provider") }}</legend>
+  <p class="hint">{{ _("Register seetact as a web application with the authorization code flow, and give it this redirect address:") }}</p>
+  <p class="data">{{ a.redirect_uri }}</p>
+  <p class="hint">{{ _("To give roles by group, have the provider put the person's groups in the ID token.") }}</p>
+</fieldset>
+
+{% if a.origin == "config" %}
+<fieldset class="opt-group">
+  <legend>{{ _("Provider") }}</legend>
+  <p class="locked">{{ _("Set in the configuration file; change it there.") }}</p>
+  <dl class="facts">
+    <dt>{{ _("Issuer") }}</dt><dd class="data">{{ a.issuer }}</dd>
+    <dt>{{ _("Client ID") }}</dt><dd class="data">{{ a.client_id }}</dd>
+    <dt>{{ _("Button") }}</dt><dd>{{ a.label }}</dd>
+  </dl>
+  <form method="post" action="/settings/access/test"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="quiet" type="submit">{{ _("Test") }}</button></form>
+</fieldset>
+{% else %}
+<form method="post" action="/settings/access" class="options-form" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="revision" value="{{ a.revision }}">
+  <fieldset class="opt-group">
+    <legend>{{ _("Provider") }}</legend>
+    <label class="field">{{ _("Issuer, the provider's address") }}
+      <input name="issuer" class="input-wide" required maxlength="500" placeholder="https://login.example.org/realms/acme" value="{{ f.issuer or '' }}"></label>
+    <label class="field">{{ _("Client ID") }}
+      <input name="client_id" class="input-name" required maxlength="300" value="{{ f.client_id or '' }}"></label>
+    <label class="field">{{ _("Client secret") }}
+      <input name="client_secret" type="password" maxlength="2000" autocomplete="new-password" placeholder="{% if a.has_client_secret %}{{ _('set; leave empty to keep it') }}{% endif %}"></label>
+    {% if a.has_client_secret %}<label class="check-field"><input type="checkbox" name="clear_secret"> {{ _("Remove the client secret (a public client)") }}</label>{% endif %}
+    <label class="field">{{ _("Text of the sign-in button") }}
+      <input name="label" class="input-name" maxlength="60" value="{{ f.label or 'single sign-on' }}"></label>
+  </fieldset>
+  <details class="opt-group">
+    <summary>{{ _("Advanced options") }}</summary>
+    <label class="field">{{ _("Scopes") }}<input name="scopes" class="input-name" maxlength="300" value="{{ f.scopes or 'openid email profile' }}"></label>
+    <label class="field">{{ _("Claim that holds the groups") }}<input name="groups_claim" class="input-name" maxlength="100" value="{{ f.groups_claim or 'groups' }}"></label>
+  </details>
+  <fieldset class="opt-group">
+    <legend>{{ _("Who signs in") }}</legend>
+    <p class="hint">{{ _("People already in seetact link their account once, from their profile. With the box below, the provider can also bring new people, with the roles their groups give.") }}</p>
+    <label class="check-field"><input type="checkbox" name="create_people"{% if f.create_people in (true, "on") %} checked{% endif %}> {{ _("Add a person at their first sign-in when one of their groups gives a role") }}</label>
+    <label class="field">{{ _("Roles by group, one a line") }}
+      <textarea name="mappings" rows="5" class="input-wide" spellcheck="false" placeholder="seetact-admins = admin&#10;it-staff = analyst&#10;branch-north = viewer @ north">{{ typed.mappings if typed else mappings }}</textarea></label>
+    <span class="hint">{% trans sites=sites | join(", ") %}A group, =, then viewer, analyst or admin, and @ a site for that site only. Sites: {{ sites }}. People added this way get their roles from their groups again at every sign-in.{% endtrans %}</span>
+  </fieldset>
+  <div class="part-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>
+</form>
+{% if a.origin == "runtime" %}
+<div class="options-form">
+<fieldset class="opt-group">
+  <legend>{{ _("Check or turn off") }}</legend>
+  <form method="post" action="/settings/access/test" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="quiet" type="submit">{{ _("Test") }}</button></form>
+  <form method="post" action="/settings/access/remove" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ a.revision }}">
+    <button class="quiet" type="submit">{{ _("Turn off single sign-on") }}</button></form>
+  <p class="hint">{{ _("API tokens never sign in through the provider: turning a person off at the provider leaves their tokens working. Disable the person in Settings, Users to stop them.") }}</p>
+</fieldset>
+</div>
+{% endif %}
+{% endif %}
+
+<div class="options-form" id="local-sign-in">
+<fieldset class="opt-group">
+  <legend>{{ _("Sign-in with a password") }}</legend>
+  {% set ls = a.local_sign_in %}
+  {% if ls.on %}<p class="hint">{{ _("On: people can sign in with their password, as well as with single sign-on when it is set up.") }}</p>
+  {% else %}<p class="hint">{{ _("Off: people sign in with single sign-on. Only emergency accounts can still use a password, with a second factor, and each time is reported in Needs attention.") }}</p>{% endif %}
+  {% if ls.origin == "config" %}
+  <p class="locked">{{ _("Set in the configuration file; change it there.") }}</p>
+  {% elif ls.on %}
+  {% if problems %}
+  <p class="hint">{{ _("It can be turned off once:") }}</p>
+  <ul class="hint">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+  {% else %}
+  <form method="post" action="/settings/access/local-sign-in"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ ls.revision }}"><input type="hidden" name="on" value="0">
+    <p class="hint">{{ _("Everyone else who signed in with a password is signed out at once.") }}</p>
+    <button class="quiet" type="submit">{{ _("Turn sign-in with a password off") }}</button></form>
+  {% endif %}
+  {% else %}
+  <form method="post" action="/settings/access/local-sign-in"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ ls.revision }}"><input type="hidden" name="on" value="1">
+    <button class="quiet" type="submit">{{ _("Turn sign-in with a password on") }}</button></form>
+  {% endif %}
+</fieldset>
+</div>
+{% endblock %}

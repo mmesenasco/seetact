@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{% trans title=title %}{{ title }}, seetact{% endtrans %}{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <p class="muted"><a href="/cases">{{ _("Cases") }}</a> / <a href="/cases/{{ state.case_id }}">{{ _("The case") }}</a> / <a href="/cases/{{ state.case_id }}/regulatory">{{ _("Regulatory reporting") }}</a></p>
+  <h1 class="page-title">{{ title }}</h1>
+  <p class="dev-tags">
+    <span class="tag">{{ stage.rule }}</span>
+    {% if stage.due_text %}<span class="tag">{% trans due=stage.due_text %}due {{ due }}{% endtrans %}</span>{% endif %}
+    <span class="tag{% if stage.state in ('overdue', 'due_soon') %} tag-open{% endif %}">{{ stage.state_text }}</span>
+    {% if not draft.saved %}<span class="tag">{{ _("prefilled from the case report, not saved yet") }}</span>{% endif %}
+  </p>
+  <p class="muted">{{ disclaimer }} {{ _("It may hold personal data, such as addresses among the indicators.") }}</p>
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  {% if saved == "1" %}<p class="notice saved" role="status">{{ _("Draft saved.") }}</p>
+  {% elif saved == "submitted" %}<p class="notice saved" role="status">{{ _("Submission recorded. Its reminders stop.") }}</p>{% endif %}
+  <p class="inline-form">
+    <a class="button secondary" href="/cases/{{ state.case_id }}/regulatory/drafts/{{ kind }}/print">{{ _("Print or save as PDF") }}</a>
+    <a class="button secondary" href="/cases/{{ state.case_id }}/regulatory/drafts/{{ kind }}/markdown">{{ _("Download as Markdown") }}</a>
+  </p>
+</section>
+
+<section class="panel">
+  <h2>{{ _("Fields") }}</h2>
+  {% if draft.can_operate %}
+  <form method="post" action="/cases/{{ state.case_id }}/regulatory/drafts/{{ kind }}" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ draft.revision }}">
+    {% for f in fields %}
+    <label class="field">{{ f.label }}
+      {% if f.kind == "choice" %}
+      <select name="{{ f.key }}" class="input-choice">{% for value, text in f.choices %}<option value="{{ value }}"{% if f.value == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+      {% elif f.kind == "line" %}
+      <input name="{{ f.key }}" class="input-text" maxlength="{{ f.limit }}" value="{{ f.value }}">
+      {% else %}
+      <textarea name="{{ f.key }}" class="input-text" rows="5" maxlength="{{ f.limit }}">{{ f.value }}</textarea>
+      {% endif %}
+      <span class="hint">{{ f.hint }}</span></label>
+    {% endfor %}
+    <div><button class="primary" type="submit">{{ _("Save the draft") }}</button></div>
+  </form>
+  {% else %}
+  {% for f in fields %}
+  <h3>{{ f.label }}</h3>
+  {% if f.kind == "choice" %}<p>{{ f.choice_text }}</p>{% elif f.value %}<p class="prewrap">{{ f.value }}</p>{% else %}<p class="muted">{{ _("Not written.") }}</p>{% endif %}
+  {% endfor %}
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ _("Submission") }}</h2>
+  {% if draft.submitted_at %}
+  <p>{% trans at=draft.submitted_at|stamp %}A person recorded submitting it at {{ at }}.{% endtrans %}</p>
+  {% else %}
+  <p class="muted">{{ _("seetact does not submit it. Once your organisation has submitted it to the CSIRT or authority, record when: the reminders for it stop.") }}</p>
+  {% endif %}
+  {% if draft.can_operate and draft.saved %}
+  <form method="post" action="/cases/{{ state.case_id }}/regulatory/drafts/{{ kind }}/submitted" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">{{ _("Submitted at (empty: now)") }} <input type="datetime-local" name="at" class="input-text"></label>
+    <button class="quiet" type="submit">{{ _("Record the submission") }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

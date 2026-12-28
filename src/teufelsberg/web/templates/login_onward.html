@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Signing in") }}, seetact{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="0;url={{ url }}">{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1 class="sign-in-brand">{{ m.mark() }}<span>seetact</span></h1>
+  <p><a href="{{ url }}">{{ _("Continue") }}</a></p>
+</section>
+{% endblock %}

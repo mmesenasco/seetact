@@ -1,0 +1,29 @@
+name: signin_after_burst
+description: >
+  Password spraying against one Microsoft 365 account from one address, then a
+  successful sign-in to it from the same address: the identity provider's view
+  of a brute force that worked. The account's sessions are what the attacker now
+  holds, so the action that answers it acts on the account (ADR 0072).
+seed: 23
+duration: 12h
+sources: {idp: identity}
+background:
+  - {source: idp, every: 2h, jitter: 0.8,
+     event: {category: authentication, type: signin, attributes.outcome: failure, severity: 20,
+             actor: "random:external", target: m365}}
+steps:
+  - {after: 4h, source: idp, repeat: 24, every: 15s,
+     event: {category: authentication, type: signin, attributes.outcome: failure, severity: 40,
+             attributes.user: "pd:user-2", actor: 198.51.100.90, target: m365}}
+  - {after: 4h12m, source: idp,
+     event: {category: authentication, type: signin, attributes.outcome: success, severity: 40,
+             attributes.user: "pd:user-2", actor: 198.51.100.90, target: m365}}
+triage:
+  # two dozen failures on one account, then a success on it
+  - {actor: 198.51.100.90, at: 4h13m, expect: [intrusion_likely],
+     expect_actions: [revoke_sessions, disable_account]}
+expect:
+  correlations: [corr.authentication_failure_burst, corr.burst_then_success]
+  levels:
+    - {after: 3h, max: 2}
+    - {after: 4h13m, min: 3}

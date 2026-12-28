@@ -1,0 +1,18 @@
+id: guide.origin_maybe_reached_around_cdn
+applies_to:
+  rule: corr.origin_maybe_reached_around_cdn
+title: Your server may answer visitors that skip the CDN
+summary: An address your CDN (Cloudflare) acted on was also seen by your firewall or IDS reaching your server directly, and the firewall or IDS did not say whether it blocked it. If it got through, the CDN's protection can be skipped.
+first:
+- Open the event and note the address, the server and the port.
+- Look in the firewall's own log whether that connection was allowed or dropped.
+- Check which addresses the firewall lets reach that server on its web ports.
+contain:
+- If the connection was allowed, allow the web ports of that server only from the CDN's published address ranges (for Cloudflare, the list at cloudflare.com/ips).
+- Have the firewall log the connections it allows to that server, so the next time seetact knows the outcome.
+escalate:
+  when:
+  - The connection was allowed and the address also tried an exploit or a sign-in.
+  call:
+  - internal_it
+  - msp

@@ -1,0 +1,3 @@
+{# Conditional steps of a guide shown without an event (ADR 0043, point 9): each with the
+   condition that makes it apply. On an event page the matching ones are already in the list. #}
+{% if steps %}<ul class="guide-if">{% for s in steps %}<li>{% trans label=s.label, text=s.text %}{{ label }}: {{ text }}{% endtrans %}</li>{% endfor %}</ul>{% endif %}

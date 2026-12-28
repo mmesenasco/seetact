@@ -1,0 +1,22 @@
+id: guide.mail_rule_forward_and_hide
+applies_to:
+  rule: corr.mail_rule_forward_and_hide
+title: A mailbox started forwarding mail outside and hiding replies
+summary: Forwarding mail to an outside address and hiding the replies is a classic trick to read a mailbox and to send fake invoices from it.
+first:
+- Open the event and note the mailbox, the rules created and where mail is forwarded.
+- Ask the mailbox owner whether they created these rules.
+- Check recent sign-ins to the mailbox and where they came from.
+contain:
+- If the owner did not create them, remove the rules, reset the password and end all sessions of the account.
+- Turn on multi-factor sign-in for that account.
+- Warn the people the mailbox writes to (colleagues, clients, suppliers) to confirm any change of bank details by phone.
+escalate:
+  when:
+  - The owner did not create the rules.
+  - Mail with invoices or payments was forwarded.
+  call:
+  - internal_it
+  - msp
+  - management
+  - legal

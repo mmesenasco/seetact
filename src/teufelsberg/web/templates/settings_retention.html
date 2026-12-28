@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Retention and privacy") }}, seetact{% endblock %}
+{% block content %}
+<section class="panel sources-head">
+  <h1 class="page-title">{{ _("Retention and privacy") }}</h1>
+  <p class="muted">{{ _("A nightly run deletes what is older than these windows. Your organisation decides the values; seetact does not say which ones a law requires.") }}</p>
+  {% if saved %}<p class="notice saved" role="status">{{ _("Settings saved. The next nightly run uses them.") }}</p>{% endif %}
+  {% if error %}<p class="notice error-text" role="alert">{{ error }}</p>{% endif %}
+  <p class="muted">{% trans n=declared_devices %}Devices you declared in the inventory ({{ n }} now) are kept until you remove them, with their addresses and names; devices only seen by your tools go with the events.{% endtrans %}</p>
+</section>
+  <form method="post" action="/settings/retention" class="options-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if confirm is not none %}
+    <div class="notice" role="alert">
+      <p>{{ _("You are shortening a window. The next nightly run will delete:") }}</p>
+      {% if confirm %}
+      <table class="diff">
+        <tr><th></th><th>{{ _("Now") }}</th><th>{{ _("With the new values") }}</th></tr>
+        {% for c in confirm %}<tr><th scope="row">{{ c.label }}</th><td>{{ c.before }}</td><td>{{ c.after }}</td></tr>{% endfor %}
+      </table>
+      {% else %}<p class="muted">{{ _("Nothing more than with the current values, as of now.") }}</p>{% endif %}
+      <input type="hidden" name="confirmed" value="{{ previewed }}">
+    </div>
+    {% endif %}
+    <section class="sec">
+      <div class="sec-head"><h2>{{ _("How long each kind of data is kept") }}</h2></div>
+      <div class="sec-body ret-table">
+      {% for r in rows %}
+      <div class="ret-row">
+        <label class="ret-name" for="ret-{{ r.key }}">{{ r.label }}</label>
+        {% if r.origin == "config" %}
+        <span class="ret-value"><span class="data">{% trans n=r.value %}{{ n }} day{% pluralize %}{{ n }} days{% endtrans %}</span><span class="locked">{{ _("Set in the configuration file; change it there.") }}</span></span>
+        {% else %}
+        <span class="ret-value"><span class="num-row"><input class="input-num" id="ret-{{ r.key }}" name="{{ r.key }}" type="number" inputmode="numeric" min="{{ r.minimum }}" max="{{ r.maximum }}" required value="{{ r.shown }}"><span class="unit">{{ _("days") }}</span></span></span>
+        {% endif %}
+        <span class="ret-effect">{{ r.effect }} <span class="muted">{% trans lo=r.minimum, hi=r.maximum, d=r.default %}Between {{ lo }} and {{ hi }} days; default {{ d }}.{% endtrans %}</span></span>
+      </div>
+      {% endfor %}
+      </div>
+      <div class="sec-foot">
+        {% if confirm is not none %}<a class="link-button" href="/settings/retention">{{ _("Cancel") }}</a>{% endif %}
+        <button class="primary" type="submit">{% if confirm is not none %}{{ _("Confirm and save") }}{% else %}{{ _("Save") }}{% endif %}</button>
+      </div>
+    </section>
+  </form>
+{% endblock %}

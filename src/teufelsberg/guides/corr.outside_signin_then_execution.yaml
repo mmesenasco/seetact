@@ -1,0 +1,22 @@
+id: guide.outside_signin_then_execution
+applies_to:
+  rule: corr.outside_signin_then_execution
+title: Suspicious code ran right after a sign-in from outside
+summary: Someone signed in to the machine from outside, and suspicious code ran on it soon after. Find out who signed in and whether they meant to run it.
+first:
+- Open the event and note the machine, the account, the outside address and the command that ran.
+- Ask the person whose account it is whether they signed in at that time and ran that command.
+- "Write down what you see and what you do, with the time: you will need it later."
+contain:
+- "If the person did not do it: disable the account, end its sessions and change its password from a clean computer."
+- "Isolate the machine from the network, keeping it switched on: memory and running processes are evidence."
+- Block the outside address at the firewall.
+- Check whether the account signed in to other machines at the same time.
+escalate:
+  when:
+  - The person whose account it is did not sign in, or cannot be reached.
+  - The command downloaded or started further programs.
+  call:
+  - internal_it
+  - msp
+  - management

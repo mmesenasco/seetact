@@ -1,0 +1,18 @@
+{
+  "id": "cmpl-6b1c2f0e9a4d4c57b1e0a2f3d4c5b6a7",
+  "object": "chat.completion",
+  "created": 1764684000,
+  "model": "mistral-large-2512",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"hypothesis\": \"intrusion_attempt\", \"summary\": \"Password guessing.\"}",
+        "tool_calls": null
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {"prompt_tokens": 412, "completion_tokens": 38, "total_tokens": 450}
+}

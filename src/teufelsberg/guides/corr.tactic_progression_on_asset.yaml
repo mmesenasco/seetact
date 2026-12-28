@@ -1,0 +1,23 @@
+id: guide.tactic_progression_on_asset
+applies_to:
+  rule: corr.tactic_progression_on_asset
+title: One machine shows several stages of an attack
+summary: Detections about the same machine describe different steps of an attack within a day. An intruder is probably working on it now.
+first:
+- Open the event and read the detections it groups, in time order. Note the machine, the accounts and the outside addresses they name.
+- Ask the people who use or manage the machine whether planned work explains any of them, such as an installation or an administrator's test.
+- "Write down what you see and what you do, with the time: you will need it later."
+contain:
+- "Isolate the machine from the network, keeping it switched on: memory and running processes are evidence."
+- Disable the accounts used on it during the period and change their passwords from a clean computer.
+- Block the outside addresses the detections name at the firewall.
+- Look for the same detections on other machines.
+escalate:
+  when:
+  - "Always: several stages on one machine is serious until shown otherwise."
+  - The detections name lateral movement, exfiltration or impact.
+  call:
+  - internal_it
+  - msp
+  - management
+  - csirt

@@ -1,0 +1,13 @@
+{# The AI's reading as one more line; while a role is at work this part alone asks again. #}
+{% import "_assess.html" as assess with context %}
+{% set busy = running or investigating %}
+<div{% if busy %} hx-get="/episodes/{{ first_event_id }}/ai{% if case_ref %}?case={{ case_ref }}{% endif %}" hx-trigger="load delay:10s" hx-swap="outerHTML"{% endif %}>
+{% call assess.assess_row(_("What the AI says"), ai_text) %}
+{% if ai %}
+<p class="muted">{{ _("A model read this episode, with addresses, names and accounts replaced by aliases. It may be wrong, and nothing is done from it.") }}</p>
+{% include "_episode_ai.html" %}
+{% else %}
+<p><a href="/settings/ai">{{ _("Settings, AI") }}</a></p>
+{% endif %}
+{% endcall %}
+</div>

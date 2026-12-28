@@ -1,0 +1,55 @@
+schema_version: 1
+id: corr.access_after_probing
+title: Successful sign-in after probing from the same actor
+description: >
+  Network probing reported by a sensor, followed within an hour by a successful
+  sign-in from the same address: the typical VPN, Microsoft 365 or
+  firewall-portal compromise. Failed sign-ins alone do not count as probing (a
+  mistyped password is not an attack); a burst of failures is its own rule.
+  A burst of failures followed by a success is corr.burst_then_success.
+severity: 85
+attack_tactic: credential-access
+detections:
+  probe:
+    scan: {category: network, source_class: [ids, firewall, edge-detection, cdn, deception]}
+    condition: scan
+  success:
+    selection: {category: authentication, attributes.outcome: success}
+    condition: selection
+correlation:
+  type: temporal_ordered
+  rules: [probe, success]
+  group-by: [actor]
+  timespan: 1h
+tests:
+  - name: IDS alert, then sign-in
+    expect: fire
+    events:
+      - {after: 0s, category: network, source_class: ids, actor: 198.51.100.20}
+      - {after: 9m, category: authentication, attributes.outcome: success, actor: 198.51.100.20, source_class: identity}
+  - name: firewall scan, then VPN login
+    expect: fire
+    events:
+      - {after: 0s, category: network, source_class: firewall, actor: 198.51.100.21}
+      - {after: 30m, category: authentication, attributes.outcome: success, actor: 198.51.100.21, source_class: firewall}
+  - name: a mistyped password, then success
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: failure, actor: 198.51.100.20, source_class: identity}
+      - {after: 1m, category: authentication, attributes.outcome: failure, actor: 198.51.100.20, source_class: identity}
+      - {after: 2m, category: authentication, attributes.outcome: success, actor: 198.51.100.20, source_class: identity}
+  - name: success first, scan afterwards
+    expect: no_fire
+    events:
+      - {after: 0s, category: authentication, attributes.outcome: success, actor: 198.51.100.22}
+      - {after: 1m, category: network, source_class: firewall, actor: 198.51.100.22}
+  - name: network event from a source that is not a sensor
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: generic, actor: 198.51.100.24}
+      - {after: 1m, category: authentication, attributes.outcome: success, actor: 198.51.100.24}
+  - name: more than an hour apart
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: ids, actor: 198.51.100.23}
+      - {after: 61m, category: authentication, attributes.outcome: success, actor: 198.51.100.23}

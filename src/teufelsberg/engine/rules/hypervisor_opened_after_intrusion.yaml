@@ -1,0 +1,54 @@
+schema_version: 1
+id: corr.hypervisor_opened_after_intrusion
+title: A virtualization host opened up after an intrusion signal on the site
+description: >
+  A sensor (IDS, endpoint, identity, edge detection or deception) reports an
+  intrusion signal of severity 60 or more anywhere on the site, and within a day SSH
+  or the shell is enabled on a virtualization host, its lockdown mode is disabled, or
+  a defence on it is switched off from the shell: the path of ransomware that
+  encrypts virtual machine disks from the hypervisor. Administrators open hosts for
+  maintenance, which is why the host event alone is not a finding. Grouped by site.
+severity: 85
+attack_tactic: lateral-movement
+detections:
+  intrusion:
+    selection:
+      source_class: [ids, endpoint, identity, edge-detection, deception]
+      severity|gte: 60
+    condition: selection
+  host_opened:
+    opened: {attributes.change: hypervisor_access_opened}
+    defence_off: {source_class: hypervisor, attributes.sensor_state: tampered}
+    condition: opened or defence_off
+correlation:
+  type: temporal_ordered
+  rules: [intrusion, host_opened]
+  group-by: [site]
+  timespan: 24h
+# One correlator per site and grouped by site: one group at most.
+max_groups: 10
+tests:
+  - name: a risky sign-in, then SSH enabled on a host
+    expect: fire
+    events:
+      - {after: 0s, category: authentication, severity: 70, attributes.outcome: success, source_class: identity}
+      - {after: 3h, category: system, severity: 60, attributes.change: hypervisor_access_opened, target: esx01, source_class: hypervisor}
+  - name: an IDS alert, then execInstalledOnly switched off
+    expect: fire
+    events:
+      - {after: 0s, category: network, severity: 70, actor: 192.0.2.60, actor_internal: true, source_class: ids}
+      - {after: 5h, category: system, severity: 80, attributes.sensor_state: tampered, target: esx01, source_class: hypervisor}
+  - name: maintenance with no intrusion signal
+    expect: no_fire
+    events:
+      - {after: 0s, category: system, severity: 60, attributes.change: hypervisor_access_opened, target: esx01, source_class: hypervisor}
+  - name: a sensor tampered with on a PC is not the hypervisor
+    expect: no_fire
+    events:
+      - {after: 0s, category: malware, severity: 70, target: pc-07, source_class: endpoint}
+      - {after: 1h, category: system, severity: 70, attributes.sensor_state: tampered, target: pc-07, source_class: endpoint}
+  - name: more than a day apart
+    expect: no_fire
+    events:
+      - {after: 0s, category: malware, severity: 70, target: pc-07, source_class: endpoint}
+      - {after: 25h, category: system, severity: 60, attributes.change: hypervisor_access_opened, target: esx01, source_class: hypervisor}

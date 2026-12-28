@@ -1,0 +1,64 @@
+schema_version: 1
+id: corr.origin_reached_around_cdn
+title: The origin is reachable around the CDN
+description: >
+  An address the site's CDN acted on (Cloudflare) also reached the site directly,
+  seen by the site's own firewall or IDS and not blocked, within an hour. The origin
+  answers addresses other than the CDN's, so the CDN's protection can be bypassed by
+  anyone who finds the origin's address. Only firewalls and IDS count: they see the
+  address of the connection itself, while a reverse proxy that takes the visitor's
+  address from the CDN's header (as it should) names the same address for traffic
+  that did pass through the CDN. A minimum level of 3 holds for a day.
+  When the firewall or IDS did not say whether it blocked, the weaker rule
+  corr.origin_maybe_reached_around_cdn fires instead.
+severity: 75
+attack_tactic: initial-access
+detections:
+  edge:
+    selection: {category: network, source_class: cdn}
+    condition: selection
+  direct:
+    selection: {category: network, source_class: [firewall, ids]}
+    through: {attributes.blocked: false}
+    condition: selection and through
+correlation:
+  type: temporal
+  rules: [edge, direct]
+  group-by: [actor]
+  timespan: 1h
+tests:
+  - name: Cloudflare blocks an address, the firewall lets it reach the origin
+    expect: fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, attributes.blocked: true, actor: 198.51.100.30}
+      - {after: 12m, category: network, source_class: firewall, attributes.blocked: false, actor: 198.51.100.30}
+  - name: the origin first, then the CDN
+    expect: fire
+    events:
+      - {after: 0s, category: network, source_class: ids, attributes.blocked: false, actor: 198.51.100.31}
+      - {after: 5m, category: network, source_class: cdn, actor: 198.51.100.31}
+  - name: the firewall blocked the direct try (the origin is closed)
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, actor: 198.51.100.32}
+      - {after: 1m, category: network, source_class: firewall, attributes.blocked: true, actor: 198.51.100.32}
+  - name: the firewall did not say
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, actor: 198.51.100.33}
+      - {after: 1m, category: network, source_class: ids, actor: 198.51.100.33}
+  - name: the reverse proxy behind the CDN names the same address
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, actor: 198.51.100.34}
+      - {after: 1m, category: network, source_class: edge-detection, attributes.blocked: false, actor: 198.51.100.34}
+  - name: two different addresses
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, actor: 198.51.100.35}
+      - {after: 1m, category: network, source_class: firewall, attributes.blocked: false, actor: 198.51.100.36}
+  - name: more than an hour apart
+    expect: no_fire
+    events:
+      - {after: 0s, category: network, source_class: cdn, actor: 198.51.100.37}
+      - {after: 61m, category: network, source_class: firewall, attributes.blocked: false, actor: 198.51.100.37}

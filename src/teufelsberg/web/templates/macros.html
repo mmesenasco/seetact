@@ -1,0 +1,171 @@
+{# The compact A1-p mark: the upper central sector, between the arms of the V, takes
+   --level; missing data hatches it (never the calm grey). Constant geometry, no blip. #}
+{% macro mark() -%}
+<svg viewBox="13 5 38 38" width="28" height="28" aria-hidden="true"><defs><pattern id="radome-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="radome-hatch-line" d="M0 0V4"/></pattern></defs><path class="radome-sector" d="M32 24L24 10.1A16 16 0 0 1 40 10.1Z"/><path class="radome-line" d="M16 24a16 16 0 1 0 32 0a16 16 0 1 0 -32 0M16 24H48M24 10.1L32 24L40 10.1"/></svg>
+{%- endmacro %}
+
+{% macro digit(level) -%}
+<svg class="digit" viewBox="0 0 29 41" role="img" aria-label="{{ level if level else _('unknown') }}">{{ digits[(level ~ '') if level else '?'] | safe }}</svg>
+{%- endmacro %}
+
+{% macro board(level) -%}
+<div class="board" aria-hidden="true">{% for step in [5, 4, 3, 2, 1] %}<span{% if level == step %} class="on"{% endif %}></span>{% endfor %}</div>
+{%- endmacro %}
+
+{% macro severity(value, band) -%}
+<span class="sev sev-{{ band.key }}" title="{% trans value=value %}Severity {{ value }} of 100{% endtrans %}">{{ band.label }}</span>
+{%- endmacro %}
+
+{% macro reach(value, all=true) -%}
+{% if value == "knock" and all %}<span class="pill" title="{{ _('Someone tried from outside. Nothing shows that it had an effect.') }}">{{ _("tried from outside") }}</span>{% elif value == "aimed" %}<span class="pill reach-aimed" title="{{ _('The attempt has to do with this site: a weakness you are known to have, a decoy, or many tries on the same sign-in.') }}">{{ _("aimed at you") }}</span>{% elif value == "inside" %}<span class="pill reach-inside" title="{{ _('A sign inside your network, or a sign-in that should not have worked.') }}">{{ _("sign inside") }}</span>{% elif value == "advancing" %}<span class="pill reach-inside" title="{{ _('Someone may be moving through your network or doing damage.') }}">{{ _("moving or doing damage") }}</span>{% endif %}
+{%- endmacro %}
+{% macro outcome(value) -%}
+{% if value == "blocked" %}<span class="pill outcome-blocked" title="{{ _('The source reports that it blocked this (for CrowdSec: a ban decision, which your bouncers enforce).') }}">{{ _("blocked") }}</span>{% elif value == "not_blocked" %}<span class="pill outcome-open" title="{{ _('The source reports that it did not block this.') }}">{{ _("not blocked") }}</span>{% elif value == "seen" %}<span class="pill" title="{{ _('Seen, not stopped here: this source only watches, so it cannot say what another tool did next.') }}">{{ _("seen") }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro listed(feeds, c2) -%}
+{% if feeds %} <span class="pill outcome-open" title="{{ _('An indicator feed you configured lists an address of this: the actor, or the address it reached.') }}">{% if c2 %}{% trans feeds=feeds|join(", ") %}C2, listed by {{ feeds }}{% endtrans %}{% else %}{% trans feeds=feeds|join(", ") %}listed by {{ feeds }}{% endtrans %}{% endif %}</span>{% endif %}
+{%- endmacro %}
+
+{% macro target(e) -%}
+{% if e.default_host %}<span title="{% trans host=e.target %}{{ host }}: requests to the proxy's address or with an unknown host name, not to one of your sites.{% endtrans %}">{{ _("the proxy's default host") }}</span>{% else %}{{ e.target }}{% endif %}
+{%- endmacro %}
+
+{# What an episode reached: a device by its name, then the names it was reached by. #}
+{% macro place(t) -%}
+{% if t.default_host %}{{ _("the proxy's default host") }}{% elif t.device %}<strong class="place">{{ t.name }}</strong>{% if t.via %} ({{ t.via|join(", ") }}{% if t.more_via %} {% trans n=t.more_via %}and {{ n }} more{% endtrans %}{% endif %}){% endif %}{% else %}{{ t.name }}{% endif %}
+{%- endmacro %}
+
+{% macro requested(e) -%}
+{% if e.requested_default %}<span title="{% trans host=e.requested %}{{ host }}: requests to the proxy's address or with an unknown host name, not to one of your sites.{% endtrans %}">{{ _("the proxy's default host") }}</span>{% else %}<span class="data" title="{{ _('A host name the client chose; it is not one of your domains or known hosts, so it does not count as a target.') }}">{{ e.requested }}</span> {{ _("(unverified)") }}{% endif %}
+{%- endmacro %}
+
+{# An event about seetact itself (ADR 0065): never shown like an event of a tool. A cog,
+   a label that says what it is, the sentence, and the audit for who did it. #}
+{% macro seetact_label(kind) -%}
+<span class="self-label">{{ gear() }}{% if kind == "attempt" %}{{ _("Attempt on seetact") }}{% else %}{{ _("Change to seetact") }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro seetact_row(e, with_day=false) -%}
+<li class="self-row"><span class="when" title="{{ e.utc }}">{{ e.time if with_day else e.clock }}</span><span class="grow">{{ seetact_label(e.seetact) }} <a class="row-title" href="/events/{{ e.id }}">{{ e.sentence }}</a>{% if e.dismissed %} <span class="pill">{{ _("dismissed") }}</span>{% endif %}<br>
+<span class="muted">{% trans site=e.site %}Not an event of your tools: seetact itself, on site {{ site }}.{% endtrans %}{% if e.actor %} {% trans actor=e.actor %}From {{ actor }}.{% endtrans %}{% endif %}{% if e.count > 1 %} <span class="pill">{% trans n=e.count, first=e.first_clock %}×{{ n }}, first at {{ first }}{% endtrans %}</span>{% endif %}{% if is_admin is defined and is_admin %} <a href="/audit?site={{ e.site|urlencode }}">{{ _("Who did it: the audit") }}</a>{% endif %}</span></span>{{ severity(e.severity, e.band) }}</li>
+{%- endmacro %}
+
+{% macro event_row(e, with_day=false) -%}
+{% if e.seetact %}{{ seetact_row(e, with_day) }}{% else %}
+<li><span class="when" title="{{ e.utc }}">{{ e.time if with_day else e.clock }}</span><span class="grow"><a class="row-title" href="/events/{{ e.id }}" title="{{ e.category }}: {{ e.type }}">{{ e.what }}</a>{% if e.dismissed %} <span class="pill">{{ _("dismissed") }}</span>{% endif %}{% if e.expected %} <span class="pill" title="{{ _('It matched an exception: kept and shown, but it does not count for the level.') }}">{{ _("expected") }}</span>{% endif %} {{ outcome(e.outcome) }}{{ listed(e.listed_by, e.c2) }}<br>
+<span class="muted">{% if e.target and e.actor %}{% trans source=e.source, actor=e.actor, target=target(e) %}{{ source }}, {{ actor }} on {{ target }}{% endtrans %}{% elif e.target %}{% trans source=e.source, target=target(e) %}{{ source }}, on {{ target }}{% endtrans %}{% elif e.requested and e.actor %}{% trans source=e.source, actor=e.actor, host=requested(e) %}{{ source }}, {{ actor }} asking for {{ host }}{% endtrans %}{% elif e.actor %}{% trans source=e.source, actor=e.actor %}{{ source }}, from {{ actor }}{% endtrans %}{% else %}{{ e.source }}{% endif %}{% if e.count > 1 %} <span class="pill" title="{{ _('Identical events merged into this one: the time is the last one.') }}">{% trans n=e.count, first=e.first_clock %}×{{ n }}, first at {{ first }}{% endtrans %}</span>{% endif %}{% if e.arrived %}. {% trans at=e.arrived %}Arrived late, at {{ at }}.{% endtrans %}{% endif %}</span></span>{{ severity(e.severity, e.band) }}</li>{% endif %}
+{%- endmacro %}
+
+{# What AI made of an episode (ADR 0047, 0060): in the AI colour, never a verdict. #}
+{% macro ai_tag(ai) -%}
+{% if ai %}{% if ai.hypothesis %} <span class="pill ai-pill" title="{{ _('The latest AI triage of this episode: AI-generated, may be wrong. The level never depends on it.') }}">{% trans hypothesis=ai.hypothesis %}AI: {{ hypothesis }}{% endtrans %}</span>{% endif %}{% if ai.investigated %} <span class="pill ai-pill" title="{{ _('An AI investigation reported on this episode: read it on the episode page.') }}">{{ _("Investigated") }}</span>{% endif %}{% endif %}
+{%- endmacro %}
+
+{% macro types_text(x) -%}
+{{ x.shown_types|join(", ") }}{% if x.more_types %} {% trans n=x.more_types %}and {{ n }} more{% endtrans %}{% endif %}
+{%- endmacro %}
+
+{% macro on_places(x, first=false) -%}
+{% if first %}{{ _("On") }}{% else %}{{ _("on") }}{% endif %} {% for t in x.shown_targets %}{{ place(t) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if x.more_targets %} {% trans n=x.more_targets %}and {{ n }} more{% endtrans %}{% endif %}
+{%- endmacro %}
+
+{# A campaign (ADR 0077): one row, its episodes inside, none hidden. #}
+{% macro campaign_row(c) -%}
+<li class="episode campaign"><span class="when" title="{{ c.utc }}">{{ c.span }}</span><span class="grow">
+  <details><summary><span class="row-what" title="{{ c.types|join(", ") }}">{{ types_text(c) }}</span>
+    <span class="pill campaign-pill">{% trans n=c.visits %}campaign, {{ n }} episodes{% endtrans %}</span> {{ reach(c.reach, false) }} {{ outcome(c.outcome) }}
+    <span class="row-line">{% if c.actor %}{% trans actor=c.actor %}From {{ actor }}{% endtrans %}{% else %}{% trans n=c.addresses %}From {{ n }} addresses{% endtrans %}{% endif %}{% if c.shown_targets %} {{ on_places(c) }}{% endif %}, {% trans time=c.lasted %}over {{ time }}{% endtrans %}</span>
+    <span class="row-meta">{% trans n=c.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}, {{ c.sources|join(", ") }}{% if c.elsewhere %}. {% trans n=c.elsewhere %}{{ n }} more episode on its page{% pluralize %}{{ n }} more episodes on its page{% endtrans %}{% endif %}</span></summary>
+    <p class="notes-small"><a href="/campaigns/{{ c.campaign_id }}">{{ _("Open the campaign") }}</a></p>
+    <ul class="rows">{% for ep in c.members %}{{ episode_row(ep) }}{% endfor %}</ul>
+  </details></span>{{ severity(c.max_severity, c.band) }}</li>
+{%- endmacro %}
+
+{% macro episode_row(ep) -%}
+{% if ep.seetact %}
+<li class="episode self-row"><span class="when" title="{{ ep.utc }}">{{ ep.span }}</span><span class="grow">
+  <details><summary>{{ seetact_label(ep.seetact) }} {{ ep.sentences[0] }}{% if ep.sentences | length > 1 %} {% trans n=ep.sentences | length - 1 %}and {{ n }} more{% endtrans %}{% endif %}<br>
+    <span class="muted">{% trans site=ep.site %}Not an event of your tools: seetact itself, on site {{ site }}.{% endtrans %}</span></summary>
+    <ul class="rows">{% for e in ep.rows %}{{ seetact_row(e) }}{% endfor %}</ul>
+  </details></span>{{ severity(ep.max_severity, ep.band) }}</li>
+{% else %}
+<li class="episode"><span class="when" title="{{ ep.utc }}">{{ ep.span }}</span><span class="grow">
+  <details><summary><span class="row-what" title="{{ ep.types|join(", ") }}">{{ types_text(ep) }}</span>
+    {{ reach(ep.reach, false) }} {{ outcome(ep.outcome) }}{{ listed(ep.listed_by, ep.c2) }}{% if ep.dismissed %} <span class="pill">{% trans n=ep.dismissed %}{{ n }} dismissed{% endtrans %}</span>{% endif %}{% if ep.expected %} <span class="pill">{% trans n=ep.expected %}{{ n }} expected{% endtrans %}</span>{% endif %}
+    {% for c in ep.correlations %} <span class="pill outcome-open" title="{{ _('A correlation rule found a pattern that includes events of this episode.') }}">{{ c.title }}</span>{% endfor %}{{ ai_tag(ep.ai) }}{% if ep.of_campaign %} <span class="pill campaign-pill">{% trans n=ep.of_campaign.episodes %}in a campaign of {{ n }}{% endtrans %}</span>{% endif %}{% if ep.related %} <span class="pill" title="{{ _('Something ties it to another episode, not enough to join them: open it to see what.') }}">{{ _("may be related") }}</span>{% endif %}
+    <span class="row-line">{% if ep.actor %}{% trans actor=ep.actor %}From {{ actor }}{% endtrans %}{% if ep.shown_targets %} {{ on_places(ep) }}{% endif %}{% elif ep.shown_targets %}{{ on_places(ep, true) }}{% endif %}</span>
+    <span class="row-meta">{% trans n=ep.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}, {{ ep.tools_text }}{% if ep.may_start_earlier %}, {{ _("may have started earlier") }}{% endif %}</span></summary>
+    <p class="notes-small"><a href="/episodes/{{ ep.rows[-1].id }}">{{ _("Open the episode") }}</a></p>
+    {% if ep.guide %}<p class="notes-small"><a href="/guides/{{ ep.guide.id }}?site={{ ep.site|urlencode }}">{% trans title=ep.guide.title %}What to do now: {{ title }}{% endtrans %}</a></p>{% endif %}
+    <ul class="rows">{% for e in ep.rows %}{{ event_row(e) }}{% endfor %}</ul>
+    {% if ep.items_truncated %}<p class="notes-small"><a href="/events?view=all&amp;actor={{ ep.actor|urlencode }}">{{ _("All the events of this episode") }}</a></p>{% endif %}
+  </details></span>{{ severity(ep.max_severity, ep.band) }}</li>
+{% endif %}
+{%- endmacro %}
+
+{# Neighbours of one network seen together (ADR 0070, point 4): one row, its episodes inside. #}
+{% macro group_row(g) -%}
+<li class="episode neighbours"><span class="when" title="{{ g.utc }}">{{ g.span }}</span><span class="grow">
+  <details><summary><span class="row-what">{{ types_text(g) }}</span>
+    <span class="pill" title="{{ _('Neighbouring addresses of one network, at the same time: shown together; each still counts on its own.') }}">{{ _("neighbours") }}</span> {{ reach(g.reach, false) }} {{ outcome(g.outcome) }}{% if g.not_blocked %} <span class="pill outcome-open">{% trans n=g.not_blocked %}{{ n }} not blocked{% endtrans %}</span>{% endif %}{% set triaged = g.members | selectattr("ai") | list | length %}{% if triaged %} <span class="pill ai-pill" title="{{ _('Episodes of this group with an AI triage: AI-generated, may be wrong.') }}">{% trans n=triaged %}AI: {{ n }} triaged{% endtrans %}</span>{% endif %}
+    <span class="row-line">{% if g.by_organisation %}{% trans n=g.addresses, network=g.label %}From {{ n }} addresses of {{ network }}{% endtrans %}{% else %}{% trans n=g.addresses, network=g.label %}From {{ n }} addresses in {{ network }}{% endtrans %}{% endif %}{% if g.shown_targets %} {{ on_places(g) }}{% endif %}</span>
+    <span class="row-meta">{% trans n=g.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}</span></summary>
+    <ul class="rows">{% for ep in g.members %}{{ episode_row(ep) }}{% endfor %}</ul>
+  </details></span>{{ severity(g.max_severity, g.band) }}</li>
+{%- endmacro %}
+
+{% macro episode_rows(episodes) -%}
+<ul class="rows">{% for ep in episodes %}{% if loop.changed(ep.day) %}<li class="day"><h3>{{ ep.day }}</h3></li>{% endif %}{% if ep.is_campaign %}{{ campaign_row(ep) }}{% elif ep.group %}{{ group_row(ep) }}{% else %}{{ episode_row(ep) }}{% endif %}{% endfor %}</ul>
+{%- endmacro %}
+
+{% macro event_rows(events) -%}
+<ul class="rows">{% for e in events %}{% if loop.changed(e.day) %}<li class="day"><h3>{{ e.day }}</h3></li>{% endif %}{{ event_row(e, true) }}{% endfor %}</ul>
+{%- endmacro %}
+
+{# Settings: a plain cog, stroke only, so it follows the text colour. #}
+{% macro gear() -%}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="gear-line" stroke-linejoin="round" d="M10.21 4.82L10.55 2.31L13.45 2.31L13.79 4.82L15.81 5.66L17.83 4.12L19.88 6.17L18.34 8.19L19.18 10.21L21.69 10.55L21.69 13.45L19.18 13.79L18.34 15.81L19.88 17.83L17.83 19.88L15.81 18.34L13.79 19.18L13.45 21.69L10.55 21.69L10.21 19.18L8.19 18.34L6.17 19.88L4.12 17.83L5.66 15.81L4.82 13.79L2.31 13.45L2.31 10.55L4.82 10.21L5.66 8.19L4.12 6.17L6.17 4.12L8.19 5.66Z"/><circle class="gear-line" cx="12" cy="12" r="3.2"/></svg>
+{%- endmacro %}
+
+{# Sidebar icons: one stroke width, currentColor, decorative only (the label carries the meaning). #}
+{% macro icon(name) -%}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+{%- if name == "overview" %}<path class="gear-line" d="M4 13a8 8 0 0 1 16 0M12 13l4-4M4 17h16"/>
+{%- elif name == "events" %}<path class="gear-line" d="M4 6h16M4 12h16M4 18h10"/>
+{%- elif name == "live" %}<path class="gear-line" d="M3 12h4l2-5 4 10 2-5h6"/>
+{%- elif name == "audit" %}<path class="gear-line" d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>
+{%- elif name == "cases" %}<path class="gear-line" d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/>
+{%- elif name == "history" %}<path class="gear-line" d="M3 17l5-6 4 3 5-7 4 4M3 21h18"/>
+{%- endif %}</svg>
+{%- endmacro %}
+
+
+{# A small (i) beside an item; its explanation, from web/glossary.py, shows on hover, on
+   keyboard focus and on a tap. #}
+{% macro info(key) -%}
+{%- set e = glossary_entry(key) -%}{{ explain(e[0], e[1], key) }}
+{%- endmacro %}
+
+{# The same (i) for a text that is not in the glossary, such as a tool's description. #}
+{% macro explain(term, text, key="item") -%}
+{%- set tid = tip_id(key) -%}
+<span class="info"><button type="button" class="info-btn" aria-describedby="{{ tid }}" aria-label="{% trans term=term %}About {{ term }}{% endtrans %}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.2v.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><span class="tip" role="tooltip" id="{{ tid }}">{{ text }}</span></span>
+{%- endmacro %}
+
+{# A card to choose one of several ways (UI review, December 2026): an icon, the name, one
+   line on what it is, and the arrow; two columns where they fit. #}
+{% macro choice_icon(name) -%}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+{%- if name == "link" %}<path class="gear-line" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>
+{%- elif name == "chat" %}<path class="gear-line" d="M4 5h16v11H9l-5 4z"/>
+{%- elif name == "mail" %}<path class="gear-line" d="M3 6h18v12H3zM3 7l9 6 9-6"/>
+{%- elif name == "cloud" %}<path class="gear-line" d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>
+{%- elif name == "server" %}<path class="gear-line" d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/>
+{%- else %}<path class="gear-line" d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>
+{%- endif %}</svg>
+{%- endmacro %}
+
+{% macro choice_card(href, title, line, icon, current=false) -%}
+<a class="choice-card" href="{{ href }}"{% if current %} aria-current="page"{% endif %}><span class="choice-icon">{{ choice_icon(icon) }}</span><span class="choice-text"><b>{{ title }}</b>{% if line %}<span>{{ line }}</span>{% endif %}</span><span class="choice-go" aria-hidden="true">›</span></a>
+{%- endmacro %}

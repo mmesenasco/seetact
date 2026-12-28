@@ -1,0 +1,25 @@
+id: guide.transfer_tool_after_intrusion
+applies_to:
+  rule: corr.transfer_tool_after_intrusion
+title: A file-transfer tool was started after a sign of intrusion
+summary: Attackers often copy data out before they encrypt it or ask for a ransom. Treat this as possible data theft until shown otherwise.
+first:
+- Open the event and note which tool was started, on which machine, by which account and when.
+- Ask the people who run backups and file transfers whether they started it. If nobody did, assume it is the attacker.
+- "Write down what you see and what you do, with the time: you will need it later."
+contain:
+- "Cut the machine's internet access, or isolate it, if the tool is still running: stopping the transfer matters more than the evidence on screen."
+- Block the destination the tool sends to (the cloud storage service or the server) at the firewall.
+- Disable the account that started the tool and change its password from a clean computer.
+- Isolate the machines named by the intrusion signal.
+escalate:
+  when:
+  - "Always: possible data theft is serious until shown otherwise."
+  - Personal data may have left the organisation. If your organisation has notification duties, the time to notify may start now.
+  call:
+  - internal_it
+  - msp
+  - management
+  - legal
+  - insurer
+  - csirt

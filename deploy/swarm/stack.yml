@@ -1,0 +1,161 @@
+# seetact as a Docker Swarm stack, deployable from Git (e.g. a Portainer Git stack).
+# Guide: docs/deploy/swarm-gitops.md
+#
+# Create before the first deploy (names can be changed with the variables below):
+#   secrets  tb_admin_password, tb_vault_key, tb_crowdsec_ingest
+#   config   tb_config            (YAML, see the guide; Docker configs are immutable:
+#                                  to change it, create tb_config_2 and set TB_CONFIG_NAME)
+#   label    docker node update --label-add teufelsberg=true <node>
+#
+# Variables:
+#   TB_PORT          port published on that node's LAN address, default 8088
+#   TB_IMAGE_TAG     image tag, default "nightly" (built each night from main, ADR 0059), a
+#                    release ("0.2.0-rc2") or one commit ("sha-<7>")
+#   TB_CONFIG_NAME   default "tb_config"
+#   TB_TLS           "off" (default): plain HTTP. "self-signed": seetact serves HTTPS with
+#                    a certificate it makes; "files" with server.tls.cert_file and key_file
+#                    in the config. HTTPS is a choice (ADR 0049): before turning it on,
+#                    give every push source the https address and the certificate
+#                    (docs/deploy/https.md), or they stop sending.
+#   TB_TLS_HOSTNAMES names and addresses the self-signed certificate must cover, comma-
+#                    separated: the node's LAN address at least (e.g. 192.0.2.50,seetact.lan),
+#                    or tools that send to https://<node LAN IP> refuse the certificate
+#                    (server.public_url in tb_config works too, and also fixes the
+#                    addresses in the setup steps of push sources)
+#   TB_COOKIE_SECURE "false" (default): the UI works over plain HTTP, and the Overview says
+#                    that passwords travel in clear. "true" behind an HTTPS reverse proxy.
+#                    With TB_TLS on, the session cookie is Secure anyway.
+
+services:
+  teufelsberg:
+    image: ghcr.io/mmesenasco/seetact:${TB_IMAGE_TAG:-nightly}
+    environment:
+      SEETACT_CONFIG: /etc/teufelsberg/config.yaml
+      SEETACT_ADMIN_LOGIN: admin
+      SEETACT_ADMIN_PASSWORD_FILE: /run/secrets/tb_admin_password
+      SEETACT_SECRETS__VAULT_KEY_FILE: /run/secrets/tb_vault_key
+      SEETACT_SERVER__TLS__MODE: ${TB_TLS:-off}
+      SEETACT_SERVER__TLS__HOSTNAMES: ${TB_TLS_HOSTNAMES:-}
+      SEETACT_AUTH__COOKIE_SECURE: ${TB_COOKIE_SECURE:-false}
+      # The sentinel (docs/sentinel.md, ADR 0065): uncomment with the service below.
+      # SEETACT_SENTINEL__URL: http://sentinel:8090/heartbeat
+      # SEETACT_SENTINEL__SECRET_FILE: /run/secrets/tb_sentinel_secret
+    configs:
+      - source: tb_config
+        target: /etc/teufelsberg/config.yaml
+        uid: "10001"
+        mode: 0440
+    secrets:
+      - source: tb_admin_password
+        uid: "10001"
+        mode: 0400
+      - source: tb_vault_key
+        uid: "10001"
+        mode: 0400
+      - source: tb_crowdsec_ingest
+        target: crowdsec_ingest   # /run/secrets/crowdsec_ingest, as in config.example.yaml
+        uid: "10001"
+        mode: 0400
+      # - source: tb_sentinel_secret
+      #   uid: "10001"
+      #   mode: 0400
+    volumes:
+      - teufelsberg-data:/var/lib/teufelsberg
+      - type: tmpfs
+        target: /tmp
+    read_only: true
+    cap_drop: [ALL]
+    # Published on the node itself (mode: host), not through the routing mesh, so the
+    # real client address reaches seetact: CrowdSec and the reverse proxy connect to
+    # http://<node LAN IP>:${TB_PORT} (https:// with TB_TLS on), and per-source
+    # allowed_ips work.
+    ports:
+      - target: 8080
+        published: ${TB_PORT:-8088}
+        protocol: tcp
+        mode: host
+      # Syslog (ADR 0032, docs/integrations/syslog.md). Host mode matters even more here:
+      # senders are recognised by their address, which the routing mesh would hide.
+      # seetact listens only while a syslog source exists.
+      - target: 5514
+        published: ${TB_SYSLOG_PORT:-5514}
+        protocol: tcp
+        mode: host
+    deploy:
+      replicas: 1   # single active instance (ADR 0004)
+      placement:
+        constraints:
+          # SQLite and its lock live on this node's local volume: never on NFS, never moved.
+          - node.labels.teufelsberg == true
+      update_config:
+        order: stop-first   # never two instances at once
+        failure_action: rollback
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  # The sentinel (docs/sentinel.md, ADR 0065), off until you uncomment it: it raises an
+  # alarm on its own channels when seetact goes quiet or is tampered with. Put it on
+  # another node (docker node update --label-add seetact.sentinel=true <node>), with
+  # its own config and secrets: tb_sentinel_config, tb_sentinel_secret (shared with
+  # seetact) and tb_sentinel_hook (the webhook's signing key).
+  # sentinel:
+  #   image: ghcr.io/mmesenasco/seetact:${TB_IMAGE_TAG:-nightly}
+  #   command: ["sentinel", "serve"]
+  #   environment:
+  #     SEETACT_SENTINEL_CONFIG: /etc/seetact-sentinel/config.yaml
+  #   configs:
+  #     - source: tb_sentinel_config
+  #       target: /etc/seetact-sentinel/config.yaml
+  #       uid: "10001"
+  #       mode: 0440
+  #   secrets:
+  #     - source: tb_sentinel_secret
+  #       uid: "10001"
+  #       mode: 0400
+  #     - source: tb_sentinel_hook
+  #       uid: "10001"
+  #       mode: 0400
+  #   # the trap (docs/sentinel.md), when `trap:` is set in its configuration
+  #   # ports:
+  #   #   - target: 8443
+  #   #     published: 8443
+  #   #     protocol: tcp
+  #   #     mode: host
+  #   volumes:
+  #     - sentinel-state:/var/lib/seetact-sentinel
+  #   read_only: true
+  #   cap_drop: [ALL]
+  #   deploy:
+  #     replicas: 1
+  #     placement:
+  #       constraints:
+  #         - node.labels.seetact.sentinel == true
+  #     restart_policy:
+  #       condition: any
+  #       delay: 10s
+
+configs:
+  tb_config:
+    external: true
+    name: ${TB_CONFIG_NAME:-tb_config}
+  # tb_sentinel_config:
+  #   external: true
+
+secrets:
+  tb_admin_password:
+    external: true
+  tb_vault_key:
+    external: true
+  tb_crowdsec_ingest:
+    external: true
+  # tb_sentinel_secret:
+  #   external: true
+  # tb_sentinel_hook:
+  #   external: true
+
+volumes:
+  teufelsberg-data:
+  # sentinel-state:

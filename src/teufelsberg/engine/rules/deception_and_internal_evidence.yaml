@@ -1,0 +1,53 @@
+schema_version: 1
+id: corr.deception_and_internal_evidence
+title: The same actor touched a deception asset and was seen by another internal sensor
+description: >
+  A decoy interaction alone may be a stray scan; the same actor also appearing in an
+  IDS, endpoint or identity source within a day is an intrusion in progress. A
+  firewall or edge block counts only when the actor is inside the network: an
+  outside address that touched an exposed decoy and was blocked at the edge is
+  the edge doing its job. Written on source classes, so any such pair of sources
+  feeds it.
+severity: 80
+attack_tactic: discovery
+detections:
+  deception:
+    selection: {source_class: deception}
+    condition: selection
+  internal:
+    sensor: {source_class: [ids, endpoint, identity]}
+    edge: {source_class: [firewall, edge-detection]}
+    inside: {actor_internal: true}
+    condition: sensor or (edge and inside)
+correlation:
+  type: temporal
+  rules: [deception, internal]
+  group-by: [actor]
+  timespan: 24h
+tests:
+  - name: canary then IDS, same actor
+    expect: fire
+    events:
+      - {after: 0s, source_class: deception, category: honeypot, actor: 192.0.2.50}
+      - {after: 2h, source_class: ids, category: network, actor: 192.0.2.50}
+  - name: firewall first, then the canary, actor inside
+    expect: fire
+    events:
+      - {after: 0s, source_class: firewall, category: network, actor: 192.0.2.50, actor_internal: true}
+      - {after: 5m, source_class: deception, category: honeypot, actor: 192.0.2.50, actor_internal: true}
+  - name: outside actor on an exposed decoy, blocked at the edge
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: deception, category: honeypot, actor: 198.51.100.50, actor_internal: false}
+      - {after: 1m, source_class: edge-detection, category: network, actor: 198.51.100.50, actor_internal: false}
+      - {after: 2m, source_class: firewall, category: network, actor: 198.51.100.50, actor_internal: false}
+  - name: different actors
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: deception, category: honeypot, actor: 192.0.2.50}
+      - {after: 1m, source_class: ids, category: network, actor: 192.0.2.51}
+  - name: more than a day apart
+    expect: no_fire
+    events:
+      - {after: 0s, source_class: deception, category: honeypot, actor: 192.0.2.50}
+      - {after: 25h, source_class: endpoint, category: malware, actor: 192.0.2.50}

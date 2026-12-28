@@ -1,0 +1,145 @@
+{
+ "resultsPerPage": 9,
+ "startIndex": 0,
+ "totalResults": 9,
+ "format": "NVD_CPE",
+ "version": "2.0",
+ "timestamp": "2026-12-06T21:00:00.000",
+ "products": [
+  {
+   "cpe": {
+    "deprecated": false,
+    "cpeName": "cpe:2.3:o:fortinet:fortios:7.4.0:*:*:*:*:*:*:*",
+    "cpeNameId": "00000000-0000-0000-0000-000000000000",
+    "lastModified": "2026-01-01T00:00:00.000",
+    "created": "2026-01-01T00:00:00.000",
+    "titles": [
+     {
+      "title": "Fortinet FortiOS 7.4.0",
+      "lang": "en"
+     }
+    ]
+   }
+  },
+  {
+   "cpe": {
+    "deprecated": false,
+    "cpeName": "cpe:2.3:o:fortinet:fortios:7.4.1:*:*:*:*:*:*:*",
+    "cpeNameId": "00000000-0000-0000-0000-000000000000",
+    "lastModified": "2026-01-01T00:00:00.000",
+    "created": "2026-01-01T00:00:00.000",
+    "titles": [
+     {
+      "title": "Fortinet FortiOS 7.4.1",
+      "lang": "en"
+     }
+    ]
+   }
+  },
+  {
+   "cpe": {
+    "deprecated": false,
+    "cpeName": "cpe:2.3:o:fortinet:fortios:7.4.2:*:*:*:*:*:*:*",
+    "cpeNameId": "00000000-0000-0000-0000-000000000000",
+    "lastModified": "2026-01-01T00:00:00.000",
+    "created": "2026-01-01T00:00:00.000",
+    "titles": [
+     {
+      "title": "Fortinet FortiOS 7.4.2",
+      "lang": "en"
+     }
+    ]
+   }
+  },
+  {
+   "cpe": {
+    "deprecated": false,
+    "cpeName": "cpe:2.3:o:fortinet:fortios:7.4.3:*:*:*:*:*:*:*",
+    "cpeNameId": "00000000-0000-0000-0000-000000000000",
+    "lastModified": "2026-01-01T00:00:00.000",
+    "created": "2026-01-01T00:00:00.000",
+    "titles": [
+     {
+      "title": "Fortinet FortiOS 7.4.3",
+      "lang": "en"
+     }
+    ]
+   }
+  },
+  {
+   "cpe": {
+    "deprecated": false,
+    "cpeName": "cpe:2.3:o:fortinet:fortios:7.4.4:*:*:*:*:*:*:*",
+    "cpeNameId": "00000000-0000-0000-0000-000000000000",
+    "lastModified": "2026-01-01T00:00:00.000",
+    "created": "2026-01-01T00:00:00.000",
+    "titles": [
+     {
+      "title": "Fortinet FortiOS 7.4.4",
+      "lang": "en"
+     }
+    ]
+   }
+  },
+  {
+   "cpe": {
+    "deprecated": false,
+    "cpeName": "cpe:2.3:a:fortinet:fortios-6k7k:6.0.0:*:*:*:*:*:*:*",
+    "cpeNameId": "00000000-0000-0000-0000-000000000000",
+    "lastModified": "2026-01-01T00:00:00.000",
+    "created": "2026-01-01T00:00:00.000",
+    "titles": [
+     {
+      "title": "Fortinet FortiOS-6K7K 6.0.0",
+      "lang": "en"
+     }
+    ]
+   }
+  },
+  {
+   "cpe": {
+    "deprecated": false,
+    "cpeName": "cpe:2.3:a:fortinet:fortios-6k7k:6.0.1:*:*:*:*:*:*:*",
+    "cpeNameId": "00000000-0000-0000-0000-000000000000",
+    "lastModified": "2026-01-01T00:00:00.000",
+    "created": "2026-01-01T00:00:00.000",
+    "titles": [
+     {
+      "title": "Fortinet FortiOS-6K7K 6.0.1",
+      "lang": "en"
+     }
+    ]
+   }
+  },
+  {
+   "cpe": {
+    "deprecated": true,
+    "cpeName": "cpe:2.3:o:fortinet:fortios_old:1.0:*:*:*:*:*:*:*",
+    "cpeNameId": "00000000-0000-0000-0000-000000000000",
+    "lastModified": "2026-01-01T00:00:00.000",
+    "created": "2026-01-01T00:00:00.000",
+    "titles": [
+     {
+      "title": "Old name",
+      "lang": "en"
+     }
+    ]
+   }
+  },
+  {
+   "cpe": {
+    "deprecated": false,
+    "cpeName": "cpe:2.3:a:bad entry",
+    "cpeNameId": "00000000-0000-0000-0000-000000000000",
+    "lastModified": "2026-01-01T00:00:00.000",
+    "created": "2026-01-01T00:00:00.000",
+    "titles": [
+     {
+      "title": "broken",
+      "lang": "en"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+id: guide.vms_powered_off_after_access
+applies_to:
+  rule: corr.vms_powered_off_after_access
+title: Virtual machines were powered off after the host was opened up
+summary: Someone opened up a virtualization host and then many of its virtual machines stopped. This is how ransomware for hypervisors works. Act now.
+first:
+- Open the event and note the host, how it was opened (SSH, shell, lockdown, a sign-in) and the machines powered off.
+- Ask the people who manage the host whether they did it. Do not wait long for the answer.
+- "Write down what you see and what you do, with the time: you will need it later."
+contain:
+- "Disconnect the host's management network, or switch the host off: every minute more disks can be encrypted."
+- Disable SSH and the shell on every other host and enable lockdown mode, from the management console.
+- Change the root and administrator passwords of all hosts and of the management console, from a clean computer.
+- Protect the backups now (see the backup guide); do not restore anything until you know how the attacker got in.
+escalate:
+  when:
+  - "Always: this is serious until shown otherwise."
+  - If your organisation has notification duties, the time to notify may start now.
+  call:
+  - internal_it
+  - msp
+  - management
+  - insurer
+  - csirt

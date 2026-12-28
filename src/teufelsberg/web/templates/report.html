@@ -1,0 +1,178 @@
+{% import "macros.html" as m with context %}
+{% set s = summary %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="{{ static('favicon.svg') }}">
+  <title>{% trans site=site_label, first=first, last=last %}Report for {{ site }}, {{ first }} to {{ last }}, seetact{% endtrans %}</title>
+  <link rel="stylesheet" href="{{ static('report.css') }}">
+  <script src="{{ static('report.js') }}" defer></script>
+</head>
+<body class="report{% if level_max %} lvl-{{ level_max }}{% else %} no-level{% endif %}{% if personal %} has-personal{% endif %}">
+
+{% set mark_text = _("Contains personal data: addresses of devices and attackers. Keep this report as you keep the logs it comes from.") %}
+{% if personal %}
+<div class="personal-mark screen-only" role="note">{{ mark_text }}</div>
+{% endif %}
+
+<nav class="controls" aria-label="{{ _('Report period') }}">
+  <a class="back" href="/history?site={{ site }}">{{ _("Back to seetact") }}</a>
+  <form method="get" action="/reports/{{ site }}" class="period">
+    <label>{{ _("From") }} <input type="date" name="from" value="{{ first }}" required></label>
+    <label>{{ _("To") }} <input type="date" name="to" value="{{ last }}" required></label>
+    <button type="submit">{{ _("Show") }}</button>
+  </form>
+  <ul class="presets">
+    {% for p in presets %}<li><a href="/reports/{{ site }}?from={{ p['from'] }}&amp;to={{ p.to }}"{% if p['from'] == first and p.to == last %} aria-current="true"{% endif %}>{{ p.label }}</a></li>{% endfor %}
+  </ul>
+  <button type="button" class="print" data-print>{{ _("Print or save as PDF") }}</button>
+  {% if is_admin and not personal %}
+  <form method="post" action="/reports/{{ site }}" class="personal-ask">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="from" value="{{ first }}">
+    <input type="hidden" name="to" value="{{ last }}">
+    <button type="submit">{{ _("Include addresses") }}</button>
+    <span class="hint">{{ _("Admins only. The request is written to the audit log, and every page is marked.") }}</span>
+  </form>
+  {% endif %}
+</nav>
+
+{# A table header repeats at the top of every printed page: the personal data mark rides on it. #}
+<table class="frame"><thead class="print-only">{% if personal %}<tr><td><div class="personal-mark">{{ mark_text }}</div></td></tr>{% endif %}</thead><tbody><tr><td>
+<article class="sheet">
+<header class="masthead">
+  <div class="who">
+    {% include "report_brand.html" %}
+    <h1>{{ site_label }}</h1>
+    <p class="period-line">{% trans first=first, last=last, tz=s.timezone %}{{ first }} to {{ last }}, times in {{ tz }}{% endtrans %}</p>
+    {% if brand %}<p class="prepared">{{ m.mark() }}{{ _("Prepared with seetact") }}</p>{% endif %}
+  </div>
+  <div class="peak" aria-label="{{ _('Highest level in the period') }}">
+    <span class="peak-digit">{{ level_max if level_max else "?" }}</span>
+    <span class="peak-label">{{ _("highest level") }}</span>
+  </div>
+</header>
+
+<p class="headline">{{ s.headline.text }}</p>
+
+<section class="block silence{% if silence_text %} has-silence{% endif %}">
+  <h2>{{ _("What seetact could not see") }}</h2>
+  {% if silence_text %}
+  <p>{% trans duration=silence_text %}For {{ duration }} of this period some data was missing, so a quiet stretch may only mean nobody was looking.{% endtrans %}</p>
+  {% if silent_sources %}
+  <ul class="facts">
+    {% for x in silent_sources %}<li><span class="name">{{ x.name }}</span><span class="value">{% trans duration=x['for'] %}silent for {{ duration }}{% endtrans %}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% else %}
+  <p>{{ _("Every source kept reporting throughout the period.") }}</p>
+  {% endif %}
+  {% if s.coverage.sources_not_reporting %}
+  <p class="sub">{{ _("Not reporting at the time of this report:") }}</p>
+  <ul class="facts">
+    {% for x in s.coverage.sources_not_reporting %}<li><span class="name">{{ x.name }}</span><span class="value">{{ _("in error") if x.status == "error" else _("stale") }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if s.coverage.rules_waiting %}
+  <p class="sub">{% trans n=s.coverage.rules_waiting | length %}{{ n }} correlation pattern cannot fire, because no connected tool sends what it needs:{% pluralize %}{{ n }} correlation patterns cannot fire, because no connected tool sends what they need:{% endtrans %}</p>
+  <ul class="plain">
+    {% for r in s.coverage.rules_waiting[:8] %}<li>{{ r.title }}</li>{% endfor %}
+    {% if s.coverage.rules_waiting | length > 8 %}<li class="muted">{% trans n=s.coverage.rules_waiting | length - 8 %}and {{ n }} more{% endtrans %}</li>{% endif %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="block level">
+  <h2>{{ _("Alert level, day by day") }}</h2>
+  <figure>
+    <svg class="chart" viewBox="0 -4 {{ chart.width }} {{ chart.height + 22 }}" role="img" aria-label="{{ _('Highest alert level of each day') }}">
+      <defs><pattern id="unknown-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatch-line" d="M0 0V4"/></pattern></defs>
+      {% for y in [20, 40, 60, 80] %}<line class="grid" x1="0" x2="{{ chart.width }}" y1="{{ y }}" y2="{{ y }}"/>{% endfor %}
+      <line class="grid base" x1="0" x2="{{ chart.width }}" y1="{{ chart.height }}" y2="{{ chart.height }}"/>
+      {% for b in chart.bars %}
+      <rect class="{% if b.level %}bar l{{ b.level }}{% else %}bar unknown{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ chart.bar }}" height="{{ b.height }}"><title>{{ b.title }}</title></rect>
+      {% if b.label %}<text class="day" x="{{ b.x + chart.bar / 2 }}" y="{{ chart.height + 14 }}">{{ b.label }}</text>{% endif %}
+      {% endfor %}
+    </svg>
+    <figcaption>
+      {% if raised_for %}{% trans duration=raised_for %}At level 3 or more for {{ duration }}.{% endtrans %}{% elif level_max %}{{ _("The level never reached 3.") }}{% endif %}
+      {% if unknown_for %}{% trans duration=unknown_for %}No level was known for {{ duration }} (hatched).{% endtrans %}{% endif %}
+    </figcaption>
+  </figure>
+</section>
+
+<section class="block numbers">
+  <h2>{{ _("Compared with the previous period") }}</h2>
+  <table class="compare">
+    <thead><tr><th scope="col"></th><th scope="col">{{ _("This period") }}</th><th scope="col">{{ _("Previous period") }}</th><th scope="col">{{ _("Change") }}</th></tr></thead>
+    <tbody>
+    {% for r in trend %}<tr><th scope="row">{{ r.label }}</th><td>{{ r.now }}</td><td>{{ r.before }}</td><td class="dir-{{ r.direction }}">{{ r.word }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if s.events.by_category %}
+  <p class="sub">{{ _("Findings by kind:") }}</p>
+  <ul class="facts">
+    {% for cat, n in s.events.by_category.items() %}<li><span class="name">{{ cat }}</span><span class="value">{{ n }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if s.events.dismissed or s.events.expected %}
+  <p class="muted">{% trans dismissed=s.events.dismissed, expected=s.events.expected %}Not counted: {{ dismissed }} dismissed by a person, {{ expected }} expected by an exception.{% endtrans %}</p>
+  {% endif %}
+</section>
+
+<section class="block findings">
+  <h2>{{ _("Most severe findings") }}</h2>
+  {% if s.top_findings %}
+  <table>
+    <thead><tr><th scope="col">{{ _("When") }}</th><th scope="col">{{ _("Tool") }}</th><th scope="col">{{ _("What") }}</th>{% if personal %}<th scope="col">{{ _("From") }}</th>{% endif %}<th scope="col">{{ _("On") }}</th><th scope="col" class="num">{{ _("Severity") }}</th></tr></thead>
+    <tbody>
+    {% for f in s.top_findings %}
+    <tr>
+      <td class="nowrap">{{ f.received_at | stamp }}</td>
+      <td>{{ f.source }}</td>
+      <td class="data">{{ f.type }}{% if f.count > 1 %} <span class="muted">×{{ f.count }}</span>{% endif %}</td>
+      {% if personal %}<td class="data">{{ f.actor or "-" }}</td>{% endif %}
+      <td class="data">{{ f.target or "-" }}</td>
+      <td class="num">{{ f.severity }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{{ _("No findings in this period.") }}</p>
+  {% endif %}
+</section>
+
+<section class="block patterns">
+  <h2>{{ _("Patterns seetact recognised") }}</h2>
+  {% if s.correlations["items"] %}
+  <ul class="facts">
+    {% for c in s.correlations["items"] %}<li><span class="name">{{ c.title }}</span><span class="value">{% trans n=c.hits %}once{% pluralize %}{{ n }} times{% endtrans %}</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p>{{ _("No correlation pattern matched in this period.") }}</p>
+  {% endif %}
+</section>
+
+<section class="block todo">
+  <h2>{{ _("What to look at next") }}</h2>
+  {% set t = s.to_do %}
+  {% set v = t.new_vulnerabilities %}
+  <ul class="plain">
+    {% if v.kev or v.euvd or v.csaf %}<li>{% trans kev=v.kev, euvd=v.euvd, csaf=v.csaf %}New vulnerabilities on your devices: {{ kev }} known to be exploited (KEV), {{ euvd }} in the EU vulnerability database, {{ csaf }} from vendor advisories.{% endtrans %}</li>{% endif %}
+    {% if t.assets_unclassified %}<li>{% trans n=t.assets_unclassified %}{{ n }} device has no zone or criticality yet; classify it so its findings weigh as they should.{% pluralize %}{{ n }} devices have no zone or criticality yet; classify them so their findings weigh as they should.{% endtrans %}</li>{% endif %}
+    {% if t.exceptions_expiring %}<li>{% trans n=t.exceptions_expiring, days=t.exceptions_horizon_days %}{{ n }} exception ends in the next {{ days }} days; renew it if the activity is still expected.{% pluralize n %}{{ n }} exceptions end in the next {{ days }} days; renew the ones still expected.{% endtrans %}</li>{% endif %}
+    {% if not (v.kev or v.euvd or v.csaf or t.assets_unclassified or t.exceptions_expiring) %}<li>{{ _("Nothing is waiting for you.") }}</li>{% endif %}
+  </ul>
+</section>
+
+<footer class="colophon">
+  <p>{% trans at=generated %}Made by seetact on {{ at }} from the evidence it keeps.{% endtrans %} {% if not personal %}{{ _("This report holds no addresses or usernames.") }}{% endif %}</p>
+  <p>{{ _("seetact describes what your tools reported and what it could not see. It does not certify compliance with any law or standard.") }}</p>
+</footer>
+</article>
+</td></tr></tbody></table>
+</body>
+</html>

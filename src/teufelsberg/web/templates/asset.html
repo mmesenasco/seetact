@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ _("Device") }}, seetact{% endblock %}
+{% block main_class %}detail{% endblock %}
+{% block content %}
+<section class="panel event-head">
+  <a class="crumb" href="/settings/inventory{% if a.site %}?site={{ a.site }}{% endif %}">{{ _("Back to the inventory") }}</a>
+  <h1>{% if a.name %}{{ a.name }} <span class="dev-host">{{ a.ip or a.mac or a.hostname }}</span>{% else %}<span class="dev-addr">{{ a.ip or a.mac or a.hostname }}</span>{% if a.hostname and a.ip %} <span class="dev-host">{{ a.hostname }}</span>{% endif %}{% endif %}</h1>
+  <p class="dev-tags">
+    {% if a.unclassified %}<span class="tag tag-open">{{ _("to classify") }}</span>{% endif %}
+    {% if a.managed_by == "config" %}<span class="tag">{{ _("from the configuration file") }}</span>
+    {% elif a.origin == "declared" %}<span class="tag">{{ _("declared by you") }}</span>{% endif %}
+    {% if a.seen %}<span class="tag">{{ _("seen by your tools") }}</span>{% endif %}
+    <span class="tag">{{ a.zone_text }}</span>
+    <span class="tag tag-{{ a.criticality }}">{% trans criticality=a.criticality_text %}Criticality: {{ criticality }}{% endtrans %}</span>
+  </p>
+  <p class="muted">{% trans criticality=a.criticality_text, basis=a.basis_text %}Criticality {{ criticality }}: {{ basis }}.{% endtrans %}</p>
+  {% if saved %}<p class="notice saved" role="status">{{ _("Saved and recorded in the audit log.") }}</p>{% endif %}
+  {% if a.managed_by == "config" %}<p class="hint">{{ _("This device is declared in the configuration file: change or remove it there, and restart seetact.") }}</p>{% endif %}
+  {% if is_admin and a.managed_by != "config" %}
+  <details class="advanced decide" id="change-device"{% if device_error %} open{% endif %}><summary>{% if a.origin == "declared" %}{{ _("Change this device") }}{% else %}{{ _("Name this device") }}{% endif %}</summary>
+    <form method="post" action="/settings/inventory/assets/{{ a.id }}/edit" class="options-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if a.origin != "declared" %}<p class="hint">{{ _("A device with a name is kept until you remove it, even when no tool mentions it any more.") }}</p>{% endif %}
+      {% if device_error %}<p class="notice error-text" role="alert">{{ device_error }}</p>{% endif %}
+      <label class="field">{{ _("Name") }}
+        <input name="name" required maxlength="64" value="{{ device.name or '' }}"></label>
+      <label class="field">{{ _("Address") }}
+        <input name="ip" maxlength="45" value="{{ device.ip or '' }}" class="data" spellcheck="false" autocomplete="off"></label>
+      <label class="field">{{ _("Host name") }}
+        <input name="hostname" maxlength="253" value="{{ device.hostname or '' }}" class="data" spellcheck="false" autocomplete="off"></label>
+      <label class="field">{{ _("MAC address") }}
+        <input name="mac" maxlength="17" value="{{ device.mac or '' }}" class="data" spellcheck="false" autocomplete="off"></label>
+      <label class="field">{{ _("Other names and addresses") }}
+        <textarea name="other_names" rows="3" class="data input-list" spellcheck="false" aria-describedby="other-names-hint">{{ (device.other_names or [])|join("\n") }}</textarea></label>
+      <p class="hint" id="other-names-hint">{{ _("One per line. Events that name any of them are about this device. For a reverse proxy, list the sites it publishes: they are what a visitor reached.") }}</p>
+      <label class="field">{{ _("Sites it serves from behind a proxy") }}
+        <textarea name="serves" rows="2" class="data input-list" spellcheck="false" aria-describedby="serves-hint">{{ (device.serves or [])|join("\n") }}</textarea></label>
+      <p class="hint" id="serves-hint">{{ _("One per line. An attack on the site still counts on the proxy; this device is named beside it.") }}</p>
+      <label class="check-field"><input type="checkbox" name="exposed"{% if device.exposed %} checked{% endif %}> {{ _("Reachable from the internet") }}</label>
+      <div class="part-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>
+    </form>
+    {% if a.origin == "declared" %}
+    <form method="post" action="/settings/inventory/assets/{{ a.id }}/remove" class="options-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p class="hint">{% if a.seen %}{{ _("Removing takes back what you declared: the device stays while your tools mention it, without its name.") }}{% else %}{{ _("Removing deletes the device: no tool has mentioned it.") }}{% endif %}</p>
+      <div><button class="quiet" type="submit">{{ _("Remove") }}</button></div>
+    </form>
+    {% endif %}
+  </details>
+  {% endif %}
+  {% if can_operate and a.managed_by != "config" %}
+  <details class="advanced decide"{% if a.unclassified %} open{% endif %}><summary>{{ _("Decide how much this device matters") }}</summary>
+    <form method="post" action="/settings/inventory/assets/{{ a.id }}/criticality" class="options-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="field">{{ _("Criticality") }}
+        <select name="criticality" class="input-choice">
+          <option value="">{{ _("Decided by the rules") }}</option>
+          {% for k, label in criticalities.items() %}<option value="{{ k }}"{% if a.criticality_basis == "override" and a.criticality == k %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></label>
+      <p class="hint">{{ _("Your decision is recorded in the audit log with your name and the time. It does not change the alert level today.") }}</p>
+      <div class="part-foot"><button class="primary" type="submit">{{ _("Save") }}</button></div>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ _("What seetact knows") }}</h2>
+  <dl class="facts">
+    {% if a.ip %}<dt>{{ _("Address") }}</dt><dd><span class="data">{{ a.ip }}</span></dd>{% endif %}
+    {% if a.mac %}<dt>{{ _("MAC address") }}</dt><dd><span class="data">{{ a.mac }}</span>{% if a.vendor %}, {% trans vendor=a.vendor %}network card by {{ vendor }}{% endtrans %}{% endif %}</dd>{% endif %}
+    {% if a.hostname %}<dt>{{ _("Host name") }}</dt><dd><span class="data">{{ a.hostname }}</span></dd>{% endif %}
+    {% if a.other_names %}<dt>{{ _("Other names") }}</dt><dd>{% for n in a.other_names %}<span class="data">{{ n }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    {% if a.serves %}<dt>{{ _("Serves") }}</dt><dd>{% for n in a.serves %}<span class="data">{{ n }}</span>{% if not loop.last %}, {% endif %}{% endfor %}, {{ _("from behind a proxy") }}</dd>{% endif %}
+    <dt>{{ _("Products") }}</dt><dd>{% if a.products %}{% for p in a.products %}{{ p.vendor }} {{ p.product }}{% if p.version %} <span class="data">{{ p.version }}</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ _("None declared. Add its address or name to a product in the configuration file or in a CSV import.") }}{% if proposal %}
+      <p class="proposal muted">{% trans vendor=proposal.vendor, product=proposal.product, basis=proposal.basis_text %}It looks like {{ vendor }} {{ product }} ({{ basis }}). Check it before adding it: seetact only compared names.{% endtrans %}{% if is_admin %} <a class="button secondary" href="{{ proposal.url }}">{{ _("Add this product") }}</a>{% endif %}</p>{% endif %}{% endif %}</dd>
+    <dt>{{ _("Precision") }}</dt><dd>{{ a.precision_text }}</dd>
+    {% if a.seen %}
+    <dt>{{ _("Seen in") }}</dt><dd>{{ a.seen_via|join(", ") }}</dd>
+    <dt>{{ _("First seen") }}</dt><dd>{{ a.first_seen_text }}</dd>
+    <dt>{{ _("Last seen") }}</dt><dd>{{ a.last_seen_text }}</dd>
+    {% else %}
+    <dt>{{ _("Seen in") }}</dt><dd>{{ _("Not mentioned by any of your tools yet.") }}</dd>
+    {% endif %}
+  </dl>
+</section>
+
+<section class="panel">
+  <h2>{% if a.other_names %}{{ _("Latest events naming this device") }}{% else %}{{ _("Latest events naming this address") }}{% endif %}</h2>
+  {% if events %}
+  <ul class="rows">
+    {% for e in events %}
+    <li><span class="when">{{ e.clock }}</span><span class="grow"><a href="/events/{{ e.id }}">{{ e.category }}: {{ e.type }}</a>{% if e.dismissed %} <span class="pill">{{ _("dismissed") }}</span>{% endif %}<br>
+      <span class="muted">{{ e.source }}</span></span>{{ m.severity(e.severity, e.band) }}</li>
+    {% endfor %}
+  </ul>
+  {% if events_url %}<p class="notes-small"><a href="{{ events_url }}">{{ _("All events from this address") }}</a></p>{% endif %}
+  {% else %}
+  <p class="empty">{{ _("No events name this address while they are kept.") }}</p>
+  {% endif %}
+</section>
+{% endblock %}

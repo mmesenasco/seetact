@@ -1,0 +1,21 @@
+id: guide.admin_failures_then_change
+applies_to:
+  rule: corr.admin_failures_then_change
+title: Failed sign-ins to the firewall, then a configuration change from the same address
+summary: An address from the internet tried passwords on the firewall and then changed its configuration. The guess, or a stolen password, worked, and the device that protects your network may no longer be yours.
+first:
+- Open the event and note the address, the account and what was changed.
+- Check with your provider at once whether it was them; a mistyped password before their own change is the harmless case.
+- Save the firewall's current configuration and logs before changing anything.
+contain:
+- Change every administrator password of the firewall and turn on multi-factor sign-in.
+- Block the address, and allow management only from known addresses or through the VPN.
+- Restore the configuration from your last good backup, or undo each change you do not recognise.
+- Check the firewall's firmware for known-exploited vulnerabilities and update it.
+escalate:
+  when:
+  - Your provider did not make the change.
+  call:
+  - msp
+  - csirt
+  - management
