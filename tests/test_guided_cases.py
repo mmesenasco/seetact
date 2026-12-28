@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -16,6 +16,7 @@ from starlette.testclient import TestClient
 from teufelsberg import cases
 from teufelsberg.db.models import ActionProposal, AuditEntry, CaseVerification
 
+from .ingest_support import _process, ev
 from .test_ai_response import Models, _go, _rows, proposal
 from .test_ai_triage import client, make_triage_client  # noqa: F401
 from .test_cases import ACTOR, OTHER, _end, _events, _open, _token, c  # noqa: F401
@@ -73,6 +74,20 @@ def test_a_blocked_scan_ends_on_one_page(c: TestClient) -> None:  # noqa: F811
     assert "Not an incident: Attempt blocked" in r.text
     assert _opened(r.text) == []
     assert "Open again" in r.text
+
+
+def test_the_episodes_of_a_case_have_plain_names(c: TestClient) -> None:  # noqa: F811
+    at = datetime.now(UTC)
+    kind = "fortigate.vpn_login_failed"
+    _process(c, [ev(actor=a, type_=kind) for a in (ACTOR, OTHER)], at)
+    rows = c.get("/api/v1/episodes?limit=10").json()["items"]
+    first, second = (r["first_event_id"] for r in rows)
+    case = _open(c, episode=first)
+    c.post(f"/api/v1/cases/{case['id']}/episodes", json={"event_id": second})
+    page = c.get(f"/cases/{case['id']}").text
+    names = re.findall(r"<(?:h3|summary)>([^<]*) from \d", page)
+    assert names == ["VPN sign-in failed"] * 2
+    assert "fortigate.vpn_login_failed" not in page
 
 
 def test_an_incident_goes_through_the_steps(c: TestClient) -> None:  # noqa: F811

@@ -131,7 +131,7 @@ Other ways to run it: the [published image](deploy/compose/README.md), [Docker S
 - **Decisions on record.** More than 70 [architecture decision records](docs/adr/README.md), each with its context and consequences.
 - **Tested.** More than 4,500 test cases, on SQLite and PostgreSQL. Correlation rules carry their own test cases, and full attack scenarios run against the engine.
 - **Strict by default.** Typed Python checked by mypy, ruff on every change, and a content security policy without inline styles or scripts.
-- **Supply chain.** Permissive dependencies only, and an SBOM for every published image.
+- **Supply chain.** Only permissively licensed libraries, and an SBOM for every published image.
 
 Built with FastAPI, SQLAlchemy, htmx and plain JavaScript.
 
