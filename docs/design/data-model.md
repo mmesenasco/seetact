@@ -629,7 +629,10 @@ every site, so that deleting, forging or editing event rows is detectable:
   (occurrences removed, and the cut-off: windows before it are not checked
   again), and a `chain.truncated` entry carries the rollup and purge totals of
   the prefix it deleted, so the check keeps holding after both kinds of
-  retention.
+  retention. The events seetact makes about itself (ADR 0065) never come in
+  from a source, so no counter holds them: they are left out of this sum and
+  shown apart (`own_events`; `own_occurrences` in a purge). The row count and
+  digest cover them like any other.
 
 What this does not prove: that a source sent everything it saw (that is the
 freshness monitor's job, and a limit of push sources), or that rows were not

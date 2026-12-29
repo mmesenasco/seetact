@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from starlette.testclient import TestClient
 
 from teufelsberg.app import create_app
@@ -26,8 +26,10 @@ from teufelsberg.evidence.verify import verify_all
 from teufelsberg.ingest.raw import RawStore
 from teufelsberg.ingest.rollup import verify_ingest
 from teufelsberg.retention import Report, plan
+from teufelsberg.self_signals import Signal
 
 from .conftest import csrf_header, login
+from .helpers import run_sql
 from .ingest_support import _process, call, ev, runtime_of
 
 NOW = datetime.now(UTC).replace(minute=30, second=0, microsecond=0)
@@ -50,6 +52,24 @@ def _roll_up(c: TestClient, now: datetime) -> None:
     rollup = runtime_of(c).rollup
     while call(c, lambda: rollup.run_once(now)):
         pass
+
+
+def _own(c: TestClient, at: datetime, dedup: str, count: int = 1) -> None:
+    """An event seetact makes about itself (ADR 0065): it never comes in from a source."""
+    rt = runtime_of(c)
+    signal = Signal(
+        type="seetact.autonomy.widened",
+        at=at,
+        site_ids=tuple(rt.site_ids.values()),
+        dedup=dedup,
+        count=count,
+    )
+
+    async def go() -> None:
+        async with rt.sessionmaker.begin() as s:
+            await rt.self_signals._record(s, signal)
+
+    call(c, go)
 
 
 def _count(c: TestClient, model: Any, *where: Any) -> int:
@@ -116,6 +136,40 @@ async def _audit_rows(c: TestClient, action: str) -> list[AuditEntry]:
     async with runtime_of(c).sessionmaker() as s:
         q = select(AuditEntry).where(AuditEntry.action == action).order_by(AuditEntry.seq)
         return list((await s.scalars(q)).all())
+
+
+def test_the_events_about_seetact_itself_do_not_upset_the_totals(client: TestClient) -> None:
+    _ingest(client, OLD, "203.0.113.1", "old")
+    _own(client, OLD, "a", count=3)
+    _ingest(client, NOW - timedelta(hours=2), "203.0.113.2", "recent")
+    _own(client, NOW - timedelta(hours=2), "b")
+    _own(client, NOW, "c")  # in the window still open
+    _roll_up(client, NOW)
+    ingest = _verified(client, NOW, events_days=30)[1]
+    assert ingest["ok"], ingest
+    (site,) = ingest["sites"]
+    assert (site["expected_total"], site["actual_total"], site["own_events"]) == (2, 2, 5)
+
+    # Purged, they are told apart from the others, so the totals still add up.
+    _set(client, events_days=1)
+    report = _run(client, NOW)
+    assert (report.events, report.occurrences) == (2, 4)
+    (purged,) = [e.details for e in call(client, lambda: _audit_rows(client, "retention.purged"))]
+    assert (purged["occurrences"], purged["own_occurrences"]) == (1, 3)
+    (site,) = _verified(client, NOW, events_days=1)[1]["sites"]
+    assert site["ok"], site
+    assert (site["actual_total"], site["own_events"]) == (1, 2)
+
+
+def test_a_deleted_event_about_seetact_itself_is_still_detected(client: TestClient) -> None:
+    _ingest(client, OLD, "203.0.113.1", "old")
+    _own(client, OLD, "a")
+    _roll_up(client, NOW)
+    assert _verified(client, NOW, events_days=30)[1]["ok"]
+    run_sql(runtime_of(client).settings, text("DELETE FROM event WHERE category = 'self'"))
+    (site,) = _verified(client, NOW, events_days=30)[1]["sites"]
+    assert site["ok"] is False
+    assert len(site["mismatched_windows"]) == 1
 
 
 def test_rows_in_windows_not_yet_rolled_up_are_kept(client: TestClient) -> None:

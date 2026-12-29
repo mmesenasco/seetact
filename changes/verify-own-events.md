@@ -1,0 +1,2 @@
+### Fixed — `seetact verify` and the events about seetact itself
+- `seetact verify` reported `ok: false` on the ingest totals as soon as seetact had made an event about itself, for example a responder changed: these events never come in from a source, so no counter holds them. They are now left out of the comparison and shown apart (`own_events`), and the nightly purge records them apart (`own_occurrences`). The rows and digests of each hour still cover them, so a deleted one is still found.

@@ -20,10 +20,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from teufelsberg.db.models import (
+    CORE_ORIGIN,
     AuditEntry,
     Event,
     IngestWindow,
@@ -236,6 +237,9 @@ async def verify_ingest(
     - rollups are contiguous (no window skipped);
     - per site, the sum of event counts equals the occurrences recorded in rollups
       plus the still-open windows, minus what retention purged (``retention.purged``).
+      The events seetact makes about itself (ADR 0065) never come in from a source, so
+      no counter holds them: they are left out of both sides and told apart
+      (``own_events``). The rows and digests of the windows cover them.
       Rollups and purges deleted with an evidence prefix are carried by the
       ``chain.truncated`` entry, so this keeps holding after both kinds of retention.
     """
@@ -315,25 +319,34 @@ async def verify_ingest(
                     ).where(IngestWindow.site_id == site_id)
                 )
             ).scalar_one()
-            actual = (
+            total, own = (
                 await session.execute(
-                    select(func.coalesce(func.sum(Event.count), 0)).where(Event.site_id == site_id)
+                    select(
+                        func.coalesce(func.sum(Event.count), 0),
+                        func.coalesce(
+                            func.sum(case((Source.origin == CORE_ORIGIN, Event.count), else_=0)), 0
+                        ),
+                    )
+                    .join(Source, Source.id == Event.source_id)
+                    .where(Event.site_id == site_id)
                 )
-            ).scalar_one()
+            ).one()
+            actual = int(total) - int(own)
             expected = recorded + int(open_counts) - purged
             sites.append(
                 {
                     "site": site_name,
                     "site_id": site_id,
-                    "ok": not mismatched and not gaps and expected == int(actual),
+                    "ok": not mismatched and not gaps and expected == actual,
                     "rollups": sum(1 for e in entries if e.action == ACTION and e.seq > base),
                     "purged_total": purged,
                     "windows_checked": checked,
                     "mismatched_windows": mismatched,
                     "gaps": gaps,
-                    "totals_ok": expected == int(actual),
+                    "totals_ok": expected == actual,
                     "expected_total": expected,
-                    "actual_total": int(actual),
+                    "actual_total": actual,
+                    "own_events": int(own),
                 }
             )
     return {"ok": all(s["ok"] for s in sites), "sites": sites}
