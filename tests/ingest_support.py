@@ -118,12 +118,13 @@ def quiet_sentinel(client: TestClient) -> TestClient:
     return quiet(client, "sentinel")
 
 
-AI_LOOPS = ("ai-triage", "ai-investigation", "case-coordinator")
+AI_LOOPS = ("engine", "ai-triage", "ai-investigation", "case-coordinator")
 
 
 class QuietAiClient(TestClient):
-    """A client whose server runs no AI loop of its own: the AI tests drain the
-    triager, investigator, responder, verifier and coordinator themselves."""
+    """A client whose server runs no engine or AI loop of its own: the AI tests step the
+    engine and drain the triager, investigator, responder, verifier and coordinator
+    themselves. A rise the server's own step took first would be queued too late."""
 
     def __enter__(self) -> QuietAiClient:
         super().__enter__()
