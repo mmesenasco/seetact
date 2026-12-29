@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from teufelsberg.campaign_book import purge as purge_campaigns
 from teufelsberg.config import RetentionSettings
 from teufelsberg.db.models import (
+    CORE_ORIGIN,
     ActionExecution,
     ActionProposal,
     AiCheck,
@@ -57,6 +58,7 @@ from teufelsberg.db.models import (
     PersonalData,
     RollupState,
     Signal,
+    Source,
     SystemLogEntry,
 )
 from teufelsberg.evidence.chain import GLOBAL_CHAIN, chain_lock
@@ -271,13 +273,16 @@ class RetentionJob:
             bound = c.events if rollup is None else min(c.events, rollup.next_window_start)
             rows = (
                 await s.execute(
-                    select(Event.id, Event.count, Event.raw_ref).where(
-                        Event.site_id == site_id, Event.last_seen_at < bound
-                    )
+                    select(Event.id, Event.count, Event.raw_ref, Source.origin)
+                    .join(Source, Source.id == Event.source_id)
+                    .where(Event.site_id == site_id, Event.last_seen_at < bound)
                 )
             ).all()
             ids = [r[0] for r in rows]
-            occurrences = sum(int(r[1]) for r in rows)  # Row.count is a method
+            # Row.count is a method. seetact's own events were never counted at ingest, so
+            # the entry tells them apart: the ingest check subtracts the others only.
+            own = sum(int(r[1]) for r in rows if r[3] == CORE_ORIGIN)
+            occurrences = sum(int(r[1]) for r in rows) - own
             for i in range(0, len(ids), 500):
                 await s.execute(delete(Event).where(Event.id.in_(ids[i : i + 500])))
             await purge_comparison(s, site_id, bound)
@@ -395,6 +400,7 @@ class RetentionJob:
                         "events_before": _iso(bound),
                         "events": len(ids),
                         "occurrences": occurrences,
+                        **({"own_occurrences": own} if own else {}),
                     },
                 )
         # Files go after the commit: a failed transaction must not lose bodies of kept rows.
@@ -402,7 +408,7 @@ class RetentionJob:
             if row[2]:
                 self.raw.delete(row[2])
         report.events += len(ids)
-        report.occurrences += occurrences
+        report.occurrences += occurrences + own
         report.engine_inputs += inputs
         report.signals += signals
         report.ai_triages += triages
