@@ -1,7 +1,7 @@
 # ADR 0076 — The level says how far someone got; what seetact sees is a measure of its own
 
 - Status: Accepted
-- Date: 2026-12-24, amended 2026-12-26 (how the new count works, below)
+- Date: 2026-12-24, amended 2026-12-26 (how the new count works) and 2026-12-30 (requests from outside), below
 - Decision-makers: Massimiliano Mesenasco (maintainer, product owner)
 - Technical drafting: AI-assisted, reviewed and approved by the decision-makers
 - Amends: [ADR 0022](0022-alert-level-scoring-model.md) (how Evidence is counted, what corroborates), [ADR 0041](0041-live-display.md) (what the live display leads with)
@@ -55,6 +55,19 @@ In the bench, a brute force cut by a ban and one that moves from address to addr
 Known limit: a pattern that counts failures counts reports, so two tools that report the same failures complete it sooner. It matters only when a sign-in then succeeds.
 
 The comparison runs in the service. Every fifteen minutes an engine with the new count reads the recorded inputs, the first time from the oldest kept. It writes only the periods in which the two levels differ, with counts and names of tools, never an address. *History*, *Compare the new level count* and `GET /api/v1/level/comparison` show them.
+
+## Amendment, 2026-12-30: a request from outside is an attempt, whatever its rule is called
+Intrusion detection rules are named after what an exploit is for. A Mirai scan has the class *A Network Trojan was detected*, and a rule for a flaw in a home router names the tactic *lateral movement*. Sent from the internet to a machine that is not vulnerable, both are scans, yet the count could not place them and read them as a possible sign inside.
+
+The sensor knows who opened the connection. An alert on a **request**, sent by an outside address on a connection **that address opened**, is an attempt when its class is *trojan* or its tactic is execution, persistence, privilege escalation, defense evasion, lateral movement or impact.
+
+What still counts as before:
+- an answer from the site's own machine, and a connection opened from inside;
+- a rule whose class says that something succeeded;
+- command and control, collection and exfiltration, by class or tactic: such a request may reach something that is already in;
+- an alert that does not say its direction: in doubt it is never a knock.
+
+An exploit for a vulnerability the machine is known to have stays `aimed`. An exploit that works and shows no other sign stays an attempt, as accepted below.
 
 ## Consequences
 - Connecting a tool reads as what it is: more of the site is watched.

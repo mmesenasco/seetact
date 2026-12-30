@@ -106,3 +106,37 @@ def test_odd_values_are_ignored() -> None:
     assert event is not None
     assert (event.actor, event.destination) == (CLIENT, SERVER)
     assert "direction" not in event.attributes
+
+
+def test_a_request_of_whoever_opened_the_connection_says_so() -> None:
+    rec = record(src_ip=CLIENT, dest_ip=SERVER, dest_port=80, direction="to_server")
+    for flow in ({}, {"src_ip": CLIENT, "dest_ip": SERVER}):
+        event = alert_event({**rec, "flow": flow}, NOW)
+        assert event is not None
+        assert event.attributes["actor_request"] is True
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"direction": None},  # not known
+        {"direction": "to_client"},  # an answer
+        {"flow": {"src_ip": SERVER, "dest_ip": CLIENT}},  # opened by the other end
+    ],
+)
+def test_anything_else_does_not(changed: dict[str, Any]) -> None:
+    rec = record(src_ip=CLIENT, dest_ip=SERVER, dest_port=80, direction="to_server")
+    event = alert_event({**rec, **changed}, NOW)
+    assert event is not None
+    assert "actor_request" not in event.attributes
+
+
+def test_a_server_a_rule_names_as_the_source_made_no_request() -> None:
+    """A device inside that calls a command server: the rule makes the server the actor."""
+    rec = record(src_ip=CLIENT, dest_ip=SERVER, dest_port=443, direction="to_server")
+    rec["alert"]["source"] = {"ip": SERVER, "port": 443}
+    rec["alert"]["target"] = {"ip": CLIENT, "port": 51234}
+    event = alert_event(rec, NOW)
+    assert event is not None
+    assert event.actor == SERVER
+    assert "actor_request" not in event.attributes

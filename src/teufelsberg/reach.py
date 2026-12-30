@@ -33,6 +33,20 @@ ATTEMPT_TACTICS = frozenset(
         "discovery",
     }
 )
+# What a sensor may also call a request someone outside sent on a connection they opened:
+# the rule names what the exploit is for, not what happened. Command and control,
+# collection and exfiltration are not here: such a request may reach what is already in.
+REQUEST_TACTICS = ATTEMPT_TACTICS | {
+    "execution",
+    "persistence",
+    "privilege-escalation",
+    "defense-evasion",
+    "lateral-movement",
+    "impact",
+}
+# Suricata's class for malware of any kind, also given to the requests of infected
+# machines that look for others (Mirai and the like).
+TROJAN_CLASS = "suricata.a_network_trojan_was_detected"
 # Sources that see a machine or an account from inside
 INSIDE_CLASSES = frozenset({"endpoint", "backup", "hypervisor"})
 PERIMETER_CLASSES = frozenset({"ids", "firewall", "edge-detection", "cdn"})
@@ -46,7 +60,7 @@ MIN_INSIDE = 50
 SUCCESS_CLASS = "suricata.successful_"
 INFECTION_CLASSES = frozenset(
     {
-        "suricata.a_network_trojan_was_detected",
+        TROJAN_CLASS,
         "suricata.malware_command_and_control_activity_detected",
         "suricata.domain_observed_used_for_c2_detected",
         "suricata.exploit_kit_activity_detected",
@@ -132,11 +146,14 @@ def reach(event: Mapping[str, Any]) -> Reach | None:
         return "inside" if alert and int(event.get("severity") or 0) >= MIN_INSIDE else None
     if kind.startswith(SUCCESS_CLASS):
         return "inside"
-    if not outside or klass in INSIDE_CLASSES or kind in INFECTION_CLASSES:
+    request = outside and a.get("actor_request") is True
+    if not outside or klass in INSIDE_CLASSES:
+        return None
+    if kind in INFECTION_CLASSES and not (request and kind == TROJAN_CLASS):
         return None
     if a.get("known_exploited") is True:
         return "aimed"
-    if tactic is not None and tactic not in ATTEMPT_TACTICS:
+    if tactic is not None and tactic not in (REQUEST_TACTICS if request else ATTEMPT_TACTICS):
         return None
     if category == "network" and klass in PERIMETER_CLASSES:
         return "knock"

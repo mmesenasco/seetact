@@ -315,7 +315,7 @@ class OPNsenseCollector(CollectorPlugin):
     device_product: ClassVar[tuple[str, str] | None] = ("OPNsense", "OPNsense")
     # usernames (pseudonyms) feed attributes.user, which the core derives
     normalized_attributes: ClassVar[frozenset[str] | None] = frozenset(
-        {"cve", "attack_tactic", *FIREWALL_ATTRIBUTES}
+        {"cve", "attack_tactic", "actor_request", *FIREWALL_ATTRIBUTES}
     )
     reported_tactics: ClassVar[frozenset[str]] = NETWORK_TACTICS
     default_store_raw: ClassVar[bool] = False

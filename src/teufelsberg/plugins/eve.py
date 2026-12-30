@@ -205,6 +205,17 @@ def _ends(
     )
 
 
+def _actor_request(record: Mapping[str, Any], actor: str | None) -> bool:
+    """The alert is on a request, sent by the actor, on a connection the actor opened.
+    A rule that names the ends itself can make the server the actor, so the ends of the
+    connection decide. Not said when the record does not say its direction."""
+    if actor is None or record.get("direction") != "to_server":
+        return False
+    sender = _address(record.get("src_ip"))
+    opened_by = _address(_section(record, "flow").get("src_ip")) or sender
+    return sender == actor == opened_by
+
+
 def address_rule(record: Mapping[str, Any], alert: Mapping[str, Any]) -> str | None:
     """What an alert of an address-list rule says: ``REPUTATION``, a listed address
     knocked; ``CONTACT``, a listed address answered a connection, so the one that opened
@@ -249,6 +260,8 @@ def alert_event(
         attributes["dest_port"] = dest_port
     if record.get("direction") in DIRECTIONS:
         attributes["direction"] = record["direction"]
+    if _actor_request(record, actor):
+        attributes["actor_request"] = True
     if str(record.get("app_proto") or "").lower() in OT_PROTOCOLS:
         attributes["ot"] = True
     if alert.get("action") in ("blocked", "drop"):

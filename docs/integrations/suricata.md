@@ -83,6 +83,8 @@ Everything else is filtered, and so are the classic `fast.log`-style syslog aler
   2. on a response (`"direction": "to_client"`), the actor is whoever opened the connection (`flow.src_ip`), and the destination and port are the server's;
   3. otherwise (requests, and Suricata 6, which has no `direction`), the packet's source is the actor and its destination the destination.
 
+  When the alert is on a request and the actor opened the connection, the event carries `actor_request`. From an address outside, such a request is an attempt, whatever the rule calls it: *trojan* for a Mirai scan, *lateral movement* for an exploit against a router. An answer from your server, a connection opened from inside, and an alert without `direction` are never read that way, nor is a class or tactic about command and control, collection or exfiltration ([ADR 0076](../adr/0076-reach-and-visibility.md)).
+
   The attribute `direction` shows which case applied. Known limit: for a rule on a response without `target:`, such as a malicious download from an external server, the actor is the internal client that opened the connection, and the server appears as the external destination.
 - The actor's address is handled like every actor (pseudonymised in evidence, deleted by retention).
 - Signature text is IP-redacted and cut at 200 characters. URLs lose their query string; user agents and payloads are not kept, even if the EVE output includes them.

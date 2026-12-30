@@ -788,7 +788,9 @@ def severity_band(value: int) -> dict[str, str]:
 
 
 # What identifies an IDS rule and where it looked: folded on the event's page.
-RULE_KEYS = frozenset({"category", "direction", "gid", "in_iface", "rev", "signature_id"})
+RULE_KEYS = frozenset(
+    {"actor_request", "category", "direction", "gid", "in_iface", "rev", "signature_id"}
+)
 INTEL_KEYS = frozenset({"ioc_match", "ioc_feeds", "ioc_on"})
 
 
@@ -821,6 +823,7 @@ def attribute_label(key: str) -> str:
     known = {
         "dst_port": _("Port"),
         "dstport": _("Port"),
+        "actor_request": _("A request of the actor"),
         "dest_port": _("Port"),
         "src_port": _("Port it came from"),
         "srcport": _("Port it came from"),
