@@ -45,7 +45,6 @@ if TYPE_CHECKING:
     from teufelsberg.ingest.sources import SourceRuntime
     from teufelsberg.ingest.syslog.listener import SyslogListener
     from teufelsberg.instance_lock import InstanceLock
-    from teufelsberg.level_shadow import LevelShadowBook
     from teufelsberg.modules import Module
     from teufelsberg.network_context import ScannerLookup
     from teufelsberg.notify.channels import Channel
@@ -99,7 +98,6 @@ class Runtime:
     triager: Triager = field(init=False)  # AI triage of episodes (ADR 0047)
     investigator: Investigator = field(init=False)  # AI investigation (ADR 0060)
     campaigns: CampaignBook = field(init=False)  # episodes of one story (ADR 0077)
-    level_shadow: LevelShadowBook = field(init=False)  # the new count, beside (ADR 0076)
     coordinator: Coordinator | None = None  # what runs next on a case (ADR 0071)
     responder: Responder | None = None  # the AI role response (ADR 0072)
     actuators: ActuatorStore = field(init=False)  # who carries out actions (ADR 0072)

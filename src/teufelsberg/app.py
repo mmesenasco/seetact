@@ -91,9 +91,6 @@ from teufelsberg.ingest.sources import SourceRuntime
 from teufelsberg.ingest.syslog.listener import SyslogListener
 from teufelsberg.instance_lock import InstanceLock
 from teufelsberg.inventory import sync_inventory
-from teufelsberg.level_shadow import FIRST_S as SHADOW_FIRST_S
-from teufelsberg.level_shadow import SWEEP_S as SHADOW_SWEEP_S
-from teufelsberg.level_shadow import LevelShadowBook
 from teufelsberg.logging import configure_logging, get_logger
 from teufelsberg.modules import Module, import_models, load_modules
 from teufelsberg.network_context import ScannerLookup
@@ -133,7 +130,6 @@ from teufelsberg.web import episodes as web_episodes
 from teufelsberg.web import exceptions as web_exceptions
 from teufelsberg.web import inventory as web_inventory
 from teufelsberg.web import localtime
-from teufelsberg.web import new_count as web_new_count
 from teufelsberg.web import notifications as web_notifications
 from teufelsberg.web import profile as web_profile
 from teufelsberg.web import reports as web_reports
@@ -345,7 +341,6 @@ async def _start_open(runtime: Runtime) -> None:
     runtime.verifier = Verifier(runtime)
     runtime.reporter = Reporter(runtime)
     runtime.campaigns = CampaignBook(runtime)
-    runtime.level_shadow = LevelShadowBook(runtime)
     runtime.coordinator = Coordinator(runtime)
     await runtime.coordinator.recover()
     runtime.actuators = ActuatorStore(
@@ -501,8 +496,6 @@ async def _start_open(runtime: Runtime) -> None:
     )
     runtime.background.append(asyncio.create_task(_case_loop(runtime), name="case-coordinator"))
     runtime.background.append(asyncio.create_task(_campaign_loop(runtime), name="campaigns"))
-    if runtime.engine_service is not None:
-        runtime.background.append(asyncio.create_task(_shadow_loop(runtime), name="level-shadow"))
     runtime.background.append(asyncio.create_task(_action_loop(runtime), name="actions"))
     runtime.background.append(
         asyncio.create_task(_source_products_loop(runtime), name="source-products")
@@ -620,17 +613,6 @@ async def _campaign_loop(runtime: Runtime) -> None:
             await runtime.campaigns.sweep()
         except Exception:
             log.exception("campaign_sweep_failed")
-
-
-async def _shadow_loop(runtime: Runtime) -> None:
-    """Follow the input log with the new level count, which decides nothing (ADR 0076)."""
-    wait: float = SHADOW_FIRST_S
-    while not await _pause(runtime, wait):
-        wait = SHADOW_SWEEP_S
-        try:
-            await runtime.level_shadow.sweep()
-        except Exception:
-            log.exception("level_shadow_sweep_failed")
 
 
 async def _action_loop(runtime: Runtime) -> None:
@@ -974,7 +956,6 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(web_case_report.router)
     app.include_router(web_cases.router)
     app.include_router(web_campaigns.router)
-    app.include_router(web_new_count.router)
     app.include_router(web_rules.router)
     app.include_router(web_inventory.router)
     app.include_router(web_display.router)

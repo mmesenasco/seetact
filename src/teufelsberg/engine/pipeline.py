@@ -40,6 +40,7 @@ from teufelsberg.engine.model import (
     Tick,
     event_id_of,
 )
+from teufelsberg.engine.reach_count import engine_of
 
 CORRELATION_SOURCE = "correlation"  # the virtual source of correlation signals
 
@@ -97,6 +98,9 @@ def hit_input(hit: Hit, completing: EventSeen | None = None) -> EventSeen:
         target=group.get("target"),
         attributes=attributes,
         members=_members(hit.event_ids),
+        machine=completing.machine
+        if completing is not None and group.get("target") == completing.target
+        else None,
     )
 
 
@@ -146,9 +150,9 @@ class Pipeline:
     """One site: the level engine and the correlator, fed in arrival order."""
 
     def __init__(
-        self, config: EngineConfig, rules: list[Rule], count: type[Engine] = Engine
+        self, config: EngineConfig, rules: list[Rule], count: type[Engine] | None = None
     ) -> None:
-        self.engine = count(config)
+        self.engine = (count or engine_of(config))(config)
         self.correlator = Correlator(rules)
 
     def feed(self, inp: Input) -> list[Applied]:

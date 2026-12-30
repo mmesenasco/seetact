@@ -952,35 +952,6 @@ class EngineSnapshot(Base):
     state: Mapped[dict[str, Any]] = mapped_column(default=dict)
 
 
-class LevelShadow(Base):
-    """The new count of ADR 0076 beside the one that decides: where it is in the input
-    log, and its state there. ``current`` is the level that is shown, ``says`` why."""
-
-    __tablename__ = "level_shadow"
-    site_id: Mapped[str] = mapped_column(ForeignKey("site.id"), primary_key=True)
-    version: Mapped[str] = mapped_column(String(64))
-    since: Mapped[datetime]
-    input_seq: Mapped[int] = mapped_column(Integer)
-    at: Mapped[datetime]
-    current: Mapped[int] = mapped_column(Integer)
-    proposed: Mapped[int] = mapped_column(Integer)
-    says: Mapped[dict[str, Any]] = mapped_column(default=dict)
-    state: Mapped[dict[str, Any]] = mapped_column(default=dict)
-
-
-class LevelComparison(Base):
-    """A period in which the two counts gave different levels, and what each said."""
-
-    __tablename__ = "level_comparison"
-    id: Mapped[str] = mapped_column(ID, primary_key=True, default=new_id)
-    site_id: Mapped[str] = mapped_column(ForeignKey("site.id"), index=True)
-    started_at: Mapped[datetime]
-    ended_at: Mapped[datetime | None]
-    current: Mapped[int] = mapped_column(Integer)
-    proposed: Mapped[int] = mapped_column(Integer)
-    reason: Mapped[dict[str, Any]] = mapped_column(default=dict)
-
-
 # --- Evidence (ADR 0012): immutable, hash-chained ------------------------------
 
 

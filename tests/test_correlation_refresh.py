@@ -17,6 +17,7 @@ from hypothesis import strategies as st
 from starlette.testclient import TestClient
 
 from teufelsberg.engine.config import load_engine_config
+from teufelsberg.engine.core import Engine
 from teufelsberg.engine.correlation.evaluator import Correlator, CorrEvent, Hit, Refreshed
 from teufelsberg.engine.correlation.rules import load_rules
 from teufelsberg.engine.model import (
@@ -139,7 +140,8 @@ def test_an_older_snapshot_without_open_hits_loads() -> None:
 
 
 def _pipeline() -> Pipeline:
-    p = Pipeline(load_engine_config(None), [_rule("corr.authentication_failure_burst")])
+    rules = [_rule("corr.authentication_failure_burst")]
+    p = Pipeline(load_engine_config(None), rules, Engine)  # where failures alone weigh
     p.feed(SourceUpdate(at=T0 - timedelta(days=4), source_id="vpn", name="vpn", klass="firewall"))
     return p
 

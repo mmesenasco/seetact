@@ -43,7 +43,7 @@ from teufelsberg.db.models import (
     Source,
     User,
 )
-from teufelsberg.engine.config import EngineConfig
+from teufelsberg.engine.config import COUNT_VERSION, EngineConfig
 from teufelsberg.engine.core import Engine, SourceView
 from teufelsberg.engine.correlation.evaluator import Correlator
 from teufelsberg.engine.correlation.rules import Rule
@@ -74,9 +74,11 @@ from teufelsberg.engine.model import (
     Tick,
 )
 from teufelsberg.engine.pipeline import CORRELATION_SOURCE, derived_inputs
+from teufelsberg.engine.reach_count import ReachEngine, engine_of, engine_that_wrote
 from teufelsberg.evidence import chain
 from teufelsberg.evidence.writer import EvidenceWriter
 from teufelsberg.logging import get_logger
+from teufelsberg.machines import Machines, machines_of
 from teufelsberg.notify.outbox import Outbox
 from teufelsberg.outcome import outcome
 from teufelsberg.plugins.registry import available_plugins
@@ -88,6 +90,8 @@ from teufelsberg.vault import Kind, Vault
 
 ESCALATION_MEMORY = timedelta(hours=25)  # longer than the largest dedup window (24 h)
 INACTIVE = ("disabled", "retired")
+SOURCES_COUNT = "sources"  # the count of ADR 0022, which its snapshots do not name
+RECOUNT_MEMORY = timedelta(days=30)  # longer than any evidence weighs
 STATUS: dict[str, SourceStatus] = {"ok": "ok", "stale": "stale", "error": "error"}
 log = get_logger(__name__)
 
@@ -161,6 +165,16 @@ def engine_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
 
 
 @dataclass
+class Recount:
+    """A site's evidence placed again by another count."""
+
+    before: str
+    after: str
+    set_aside: list[str]  # signals that no longer weigh
+    back: list[str]  # signals that weigh again
+
+
+@dataclass
 class SiteEngine:
     site_id: str
     engine: Engine
@@ -172,6 +186,8 @@ class SiteEngine:
     last_at: datetime | None = None
     snapshot_at: datetime | None = None
     pending: list[Input] = field(default_factory=list)  # from the API
+    # the count changed at this start (ADR 0076): recorded with the first step
+    recounted: Recount | None = None
 
 
 class EngineService:
@@ -226,12 +242,13 @@ class EngineService:
                     previous=snap.config_version,
                     current=self.version,
                 )
-            engine = Engine.restore(self.config, snap.state)
+            engine = engine_that_wrote(snap.state).restore(self.config, snap.state)
             corr = snap.state.get("correlation")
             correlator = Correlator.restore(self.rules, corr) if corr else Correlator(self.rules)
             after = snap.input_seq
         else:
-            engine, correlator, after = Engine(self.config), Correlator(self.rules), 0
+            engine = engine_of(self.config)(self.config)
+            correlator, after = Correlator(self.rules), 0
         site = SiteEngine(site_id, engine, correlator, seq=after)
         rows = (
             await s.execute(
@@ -274,7 +291,87 @@ class EngineService:
                 at = datetime.fromisoformat(p["at"])
                 site.event_cursor = max(site.event_cursor or at, at)
         site.snapshot_at = site.last_at
+        before = (snap.state.get("count") if snap is not None else None) or SOURCES_COUNT
+        if snap is not None and before != self.count:
+            await self._recount(s, site, str(before))
         return site
+
+    @property
+    def count(self) -> str:
+        return COUNT_VERSION if self.config.count == "reach" else SOURCES_COUNT
+
+    async def _recount(self, s: AsyncSession, site: SiteEngine, before: str) -> None:
+        """Go on with the count the configuration asks for (ADR 0076), from the state the
+        other one left. The level does not move now: from the next step it rises at once
+        or falls one level at a time, like after any other change."""
+        old = site.engine
+        weighed = set(old.state.signals)
+        if self.config.count == "reach":
+            since = (site.last_at or datetime.now(UTC)) - RECOUNT_MEMORY
+            rows = await s.stream_scalars(
+                select(EngineInput)
+                .where(
+                    EngineInput.site_id == site.site_id,
+                    EngineInput.kind.in_(("event", "correlation_refresh")),
+                    EngineInput.at >= since,
+                )
+                .order_by(EngineInput.seq)
+                .execution_options(yield_per=500)
+            )
+            kept = weighed | set(getattr(old, "aside", {}))
+            events: list[EventSeen] = []
+            members: dict[str, tuple[str, ...]] = {}
+            async for row in rows:
+                if row.payload.get("event_id") not in kept:
+                    continue
+                inp = load_input(row.kind, row.payload)
+                if isinstance(inp, EventSeen):
+                    events.append(inp)
+                elif isinstance(inp, CorrelationRefreshed):
+                    members[inp.event_id] = inp.members
+            machines = await machines_of(
+                s, site.site_id, [x.entity for x in old.state.signals.values()]
+            )
+            site.engine = ReachEngine.adopt(old, events, members, machines.name_of)
+        else:
+            site.engine = Engine(self.config)
+            site.engine.state = old.state
+            site.engine.state.signals.update(getattr(old, "aside", {}))
+        weighs = set(site.engine.state.signals)
+        site.recounted = Recount(
+            before, self.count, sorted(weighed - weighs), sorted(weighs - weighed)
+        )
+        site.snapshot_at = None  # written with the first step, so it happens once
+        log.info(
+            "level_count_changed",
+            site=site.site_id,
+            before=before,
+            after=self.count,
+            set_aside=len(site.recounted.set_aside),
+        )
+
+    async def _record_recount(self, s: AsyncSession, site: SiteEngine) -> None:
+        done = site.recounted
+        if done is None:
+            return
+        for i in range(0, len(done.set_aside), 500):
+            await s.execute(delete(Signal).where(Signal.id.in_(done.set_aside[i : i + 500])))
+        await self._writer.append_audit_in(
+            s,
+            chain_id=site.site_id,
+            site_id=site.site_id,
+            actor_type="system",
+            actor_id="engine",
+            action="level.count_changed",
+            subject="level",
+            details={
+                "from": done.before,
+                "to": done.after,
+                "level": site.engine.level,
+                "no_longer_weigh": len(done.set_aside),
+                "weigh_again": len(done.back),
+            },
+        )
 
     # --- inputs from the API -------------------------------------------------------------------
 
@@ -300,6 +397,7 @@ class EngineService:
 
     async def _step_site(self, site: SiteEngine, now: datetime) -> None:
         async with chain.chain_lock(site.site_id), self.sessionmaker.begin() as s:
+            await self._record_recount(s, site)
             known = set(site.engine.state.sources)
             sources = await self._source_inputs(s, site, now)
             events = await self._event_inputs(s, site, now)
@@ -346,6 +444,7 @@ class EngineService:
                 or (now - site.snapshot_at).total_seconds() >= self.settings.engine.snapshot_every_s
             ):
                 await self._snapshot(s, site, now)
+        site.recounted = None  # committed
 
     async def _expire_exceptions(
         self, s: AsyncSession, site: SiteEngine, now: datetime
@@ -465,12 +564,6 @@ class EngineService:
                 out.append(Freshness(at=now, source_id=row.id, status=status))
         return out
 
-    async def sources_as_of(
-        self, s: AsyncSession, site_id: str, engine: Engine, at: datetime
-    ) -> list[Input]:
-        """The site's sources for an engine that starts in the middle of the log."""
-        return await self._source_inputs(s, SiteEngine(site_id, engine, Correlator([])), at)
-
     def _differs(self, view: SourceView, update: SourceUpdate) -> bool:
         cls = self.config.classes.get(update.klass) or self.config.classes["generic"]
         return (
@@ -490,7 +583,13 @@ class EngineService:
                 return list(cfg.ot_networks), list(cfg.internal_networks)
         return [], []
 
-    def _as_seen(self, ev: Event, networks: tuple[list[IPNetwork], list[IPNetwork]]) -> EventSeen:
+    def _as_seen(
+        self,
+        ev: Event,
+        networks: tuple[list[IPNetwork], list[IPNetwork]],
+        machines: Machines | None,
+    ) -> EventSeen:
+        machine = machines.name_of(ev.target) if machines is not None and ev.target else None
         return EventSeen(
             at=ev.received_at,
             event_id=ev.id,
@@ -504,6 +603,7 @@ class EngineService:
             attributes=engine_attributes(ev.attributes or {}),
             zone=zone_of(asset_of(ev.actor, ev.actor_internal, ev.target), *networks),
             peer=ev.peer,
+            machine=machine if machine != ev.target else None,
         )
 
     def _repeats(self, seen: EventSeen, ev: Event, consumed: int) -> list[Input]:
@@ -536,25 +636,15 @@ class EngineService:
         ).scalars()
         out: list[Input] = []
         networks = self._networks(site.site_id)
+        machines: Machines | None = None
         read = set()
         for ev in rows:
             read.add(ev.id)
             seen = site.consumed.get(ev.id)
+            if ev.target and machines is None and (seen is None or ev.count > seen[2]):
+                machines = await machines_of(s, site.site_id)  # what a person said (ADR 0053)
             if seen is None:
-                first = EventSeen(
-                    at=ev.received_at,
-                    event_id=ev.id,
-                    source_id=ev.source_id,
-                    category=ev.category,
-                    type=ev.type,
-                    severity=ev.severity,
-                    actor=ev.actor,
-                    actor_internal=ev.actor_internal,
-                    target=ev.target,
-                    attributes=engine_attributes(ev.attributes or {}),
-                    zone=zone_of(asset_of(ev.actor, ev.actor_internal, ev.target), *networks),
-                    peer=ev.peer,
-                )
+                first = self._as_seen(ev, networks, machines)
                 out.append(first)
                 out.extend(self._repeats(first, ev, 1))
                 site.consumed[ev.id] = (ev.severity, ev.received_at, ev.count)
@@ -566,7 +656,7 @@ class EngineService:
                         EventEscalated(at=ev.last_seen_at, event_id=ev.id, severity=ev.severity)
                     )
                 if ev.count > count:
-                    out.extend(self._repeats(self._as_seen(ev, networks), ev, count))
+                    out.extend(self._repeats(self._as_seen(ev, networks, machines), ev, count))
                 site.consumed[ev.id] = (max(ev.severity, severity), received, max(ev.count, count))
         horizon = now - ESCALATION_MEMORY
         # What this query returned is returned again until a newer event moves the cursor:

@@ -375,11 +375,6 @@ One row per site: the engine state after `input_seq`, written every
 `engine.snapshot_every_s`. A restart restores it and re-applies the inputs
 recorded after it: no blind window, nothing computed twice.
 
-### level_shadow, level_comparison (ADR 0076)
-The new level count beside the one that decides. Operational data; nothing that decides reads them.
-- `level_shadow`: one row per site. `version` (the count and the engine configuration), `since` (compared from), `input_seq` and `at` (how far it has read `engine_input`), `current` and `proposed` (the two levels there), `says` (what the present count said last), `state` (the new count's engine state).
-- `level_comparison`: a period in which the two levels differed. `started_at`, `ended_at` (null while it lasts), `current`, `proposed`, `reason` (counts, names of tools, trigger ids; no address). Deleted with the events of its time.
-
 ### level_change
 | Column | Type | Notes |
 |---|---|---|

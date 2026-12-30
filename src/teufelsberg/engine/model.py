@@ -88,6 +88,9 @@ class EventSeen:
     # Correlation hits only: the events that formed the pattern. Never read by the
     # level engine; kept in the input log so an event can show the patterns it was in.
     members: tuple[str, ...] = ()
+    # The machine the target is, by the one name it has whatever name a tool used (ADR
+    # 0053), fixed when the event was received. None: the target is its own name.
+    machine: str | None = None
 
 
 @dataclass(frozen=True)
@@ -110,6 +113,7 @@ class EventRepeated:
     attributes: dict[str, Any] = field(default_factory=dict)
     zone: str | None = None
     peer: str | None = None
+    machine: str | None = None
 
     @classmethod
     def of(cls, ev: EventSeen, occurrence: int, at: datetime) -> EventRepeated:
@@ -127,6 +131,7 @@ class EventRepeated:
             attributes=dict(ev.attributes),
             zone=ev.zone,
             peer=ev.peer,
+            machine=ev.machine,
         )
 
     def seen(self) -> EventSeen:
@@ -144,6 +149,7 @@ class EventRepeated:
             attributes=dict(self.attributes),
             zone=self.zone,
             peer=self.peer,
+            machine=self.machine,
         )
 
 

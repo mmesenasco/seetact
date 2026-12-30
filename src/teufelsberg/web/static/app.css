@@ -1196,23 +1196,6 @@ button.quiet[aria-pressed="true"] { border-color: var(--link); background: var(-
 .fact-line { display: block; }
 .timeline { display: block; width: 100%; height: 42px; }
 .timeline rect { fill: var(--text-2); }
-.count-facts { display: flex; flex-wrap: wrap; gap: .6rem 2rem; margin: 0 0 1rem; }
-.count-facts dt { font-size: var(--fs-meta); color: var(--muted); }
-.count-facts dd { margin: 0; font-weight: 600; }
-.count-chart { display: flex; gap: .5rem; height: 9rem; }
-.count-chart svg { flex: 1; min-width: 0; height: 100%; }
-.count-chart path { fill: none; vector-effect: non-scaling-stroke; }
-.count-levels { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: var(--fs-meta); color: var(--muted); }
-.count-levels li { flex: 1; display: flex; align-items: center; }
-.count-grid { stroke: var(--line); stroke-width: 1; }
-.count-present { stroke: var(--text-2); stroke-width: 2; stroke-dasharray: 5 4; }
-.count-new { stroke: var(--link); stroke-width: 2; }
-.count-axis { padding-left: 1.1rem; }
-.count-legend { display: flex; gap: 1.4rem; font-size: var(--fs-meta); color: var(--text-2); }
-.count-legend span::before { content: ""; display: inline-block; width: 1.4rem; margin-right: .4rem; vertical-align: middle; border-top: 2px dashed var(--text-2); }
-.count-legend .key-new::before { border-top: 2px solid var(--link); }
-.count-why { display: block; margin-top: .25rem; font-size: var(--fs-help); color: var(--text-2); }
-.count-why b { color: var(--text); font-weight: 600; margin-right: .3rem; }
 .timeline-base { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .story-facts .axis { margin: .15rem 0 0; }
 .side-form { display: grid; gap: .75rem; justify-items: start; }

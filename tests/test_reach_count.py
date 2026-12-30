@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 from teufelsberg.engine.core import Engine
 from teufelsberg.engine.correlation.rules import load_rules
 from teufelsberg.engine.model import (
+    CorrelationRefreshed,
     EventDismissed,
     EventSeen,
     Freshness,
@@ -25,7 +26,13 @@ from teufelsberg.engine.model import (
 )
 from teufelsberg.engine.pipeline import Pipeline
 from teufelsberg.engine.reach_count import KNOCK_RULES, ReachEngine
-from teufelsberg.engine.scenarios import Scenario, load_scenarios, run_scenario
+from teufelsberg.engine.scenarios import (
+    Scenario,
+    _Builder,
+    config_for,
+    load_scenarios,
+    run_scenario,
+)
 from teufelsberg.reach import RULES as PLACED
 
 from .test_engine import CONFIG, T0, event, ticks
@@ -361,3 +368,56 @@ def test_a_loud_machine_does_not_hide_one_with_two_facts() -> None:
     tools = _tools("ids", "endpoint", "deception2")
     assert _peak([*tools, *seen]) == 4
     assert _peak([*tools, *seen, *loud]) == 4
+
+
+# --- going on from the other count -----------------------------------------------------------
+
+
+def _state(engine: ReachEngine) -> dict[str, Any]:
+    kept = ("signals", "aside", "behind", "traffic")
+    return {k: v for k, v in engine.snapshot().items() if k in kept}
+
+
+@pytest.mark.parametrize("scenario", load_scenarios(), ids=lambda s: s.name)
+def test_it_goes_on_from_the_other_count_as_if_it_had_counted_from_the_start(
+    scenario: Scenario,
+) -> None:
+    config = config_for(CONFIG, scenario)
+    inputs = _Builder(scenario).inputs()
+    before, whole = (Pipeline(config, RULES, count) for count in (Engine, ReachEngine))
+    applied = before.feed_all(inputs)
+    whole.feed_all(inputs)
+    seen = [a.input for a in applied if isinstance(a.input, EventSeen)]
+    members = {
+        a.input.event_id: a.input.members
+        for a in applied
+        if isinstance(a.input, CorrelationRefreshed)
+    }
+    engine = ReachEngine.adopt(before.engine, seen, members, lambda _name: None)
+    assert isinstance(whole.engine, ReachEngine)
+    assert _state(engine) == _state(whole.engine)
+    assert engine.level == before.engine.level  # it moves with the next input, not now
+    assert engine.state.triggers == before.engine.state.triggers
+
+
+def test_what_is_no_longer_kept_counts_as_a_sign() -> None:
+    before = Pipeline(CONFIG, RULES, Engine)
+    before.feed_all([*_tools("firewall"), *_requests("discovery", "initial-access")])
+    engine = ReachEngine.adopt(before.engine, [], {}, lambda _name: None)
+    assert set(engine.state.signals) == set(before.engine.state.signals)
+    assert {stage for stage, _actor in engine.traffic.values()} == {"sign"}
+
+
+def test_a_scan_that_names_a_late_tactic_does_not_take_level_4_to_5() -> None:
+    decoy = event(T0, "canary", category="honeypot", severity=90, actor="192.0.2.9")
+    for asked, level in ((True, 4), (False, 5)):
+        scan = _requests("lateral-movement", asked=asked)
+        late = [replace(i, at=T0 + timedelta(minutes=5)) for i in scan]
+        assert _peak([*_tools("firewall", "deception"), decoy, *late]) == level
+
+
+def test_the_configuration_chooses_the_count() -> None:
+    other = CONFIG.model_copy(update={"count": "sources"})
+    assert type(Pipeline(CONFIG, RULES).engine) is ReachEngine
+    assert type(Pipeline(other, RULES).engine) is Engine
+    assert other.version_hash != CONFIG.version_hash

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -45,7 +45,6 @@ from teufelsberg.ingest.tokens import (
     rotate_ingest_token,
 )
 from teufelsberg.inventory import describe as describe_item
-from teufelsberg.level_shadow import comparison
 from teufelsberg.notify.outbox import status as notify_status
 from teufelsberg.plugins.api import endpoint_url, file_options
 from teufelsberg.plugins.registry import available_plugins, load_plugin
@@ -203,21 +202,6 @@ async def level(request: Request, p: ReadP, site: str | None = None) -> list[dic
             }
         )
     return out
-
-
-@router.get("/level/comparison")
-async def level_comparison(
-    request: Request, p: ReadP, site: str, days: Annotated[int, Query(ge=1, le=90)] = 14
-) -> dict[str, Any]:
-    """The level beside the one the new count gives (ADR 0076): the share of time they
-    agree, and each period they did not. The new count decides nothing."""
-    runtime = get_runtime(request)
-    site_id = site_id_for(runtime, p, site)
-    async with runtime.sessionmaker() as s:
-        found = await comparison(s, site_id, datetime.now(UTC), days)
-    if found is None:
-        raise HTTPException(status_code=404, detail="the new count has not run yet")
-    return {"site": site, **found}
 
 
 @router.get("/level/history")

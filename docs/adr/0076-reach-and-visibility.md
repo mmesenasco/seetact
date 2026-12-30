@@ -1,7 +1,7 @@
 # ADR 0076 — The level says how far someone got; what seetact sees is a measure of its own
 
 - Status: Accepted
-- Date: 2026-12-24, amended 2026-12-26 (how the new count works) and 2026-12-30 (requests from outside), below
+- Date: 2026-12-24, amended 2026-12-26 (how the new count works) and 2026-12-30 (requests from outside; the count decides), below
 - Decision-makers: Massimiliano Mesenasco (maintainer, product owner)
 - Technical drafting: AI-assisted, reviewed and approved by the decision-makers
 - Amends: [ADR 0022](0022-alert-level-scoring-model.md) (how Evidence is counted, what corroborates), [ADR 0041](0041-live-display.md) (what the live display leads with)
@@ -39,7 +39,7 @@ Each is a test before the new count decides the level:
 - every attack scenario of the bench reaches at least the level it reaches with ADR 0022.
 
 ## Delivery
-Reach is shown first, on events and episodes, and changes nothing else. The display follows. The new count then runs beside the present one, which keeps deciding; a page shows where the two differ. It takes over in a change of its own, once the comparison has been read. Until then points 2 and 3 describe what is coming.
+Reach is shown first, on events and episodes, and changes nothing else. The display follows. The new count then runs beside the present one, which keeps deciding; a page shows where the two differ. It takes over in a change of its own, once the comparison has been read. It took over on 2026-12-30 (see the amendment).
 
 ## Amendment, 2026-12-26: how the new count works
 Points 2 and 3, made exact so that the guarantees can hold together. Everything else of ADR 0022 stays.
@@ -68,6 +68,16 @@ What still counts as before:
 - an alert that does not say its direction: in doubt it is never a knock.
 
 An exploit for a vulnerability the machine is known to have stays `aimed`. An exploit that works and shows no other sign stays an attempt, as accepted below.
+
+The same reading holds for the trigger that takes level 4 to 5 on a late tactic: the name of a scan does not fire it.
+
+## Amendment, 2026-12-30: the count decides the level
+The comparison on the reference installation showed what this ADR was written for. After an IDS joined the firewall, one pattern made of three scans, from three addresses, took the level from 2 to 3. It stayed there: the steady noise from the internet kept the score just above the point from which the level may come down. The new count gave a lower level, and what still held it was the class and tactic names of requests from outside, which the amendment above settles.
+
+- The count is part of the engine configuration: `count: reach`, the default, or `count: sources`, the count of ADR 0022. It is part of `config_version`, so every level change says which count gave it, and a replay never compares one with the other.
+- At the change, the evidence in force is placed again from the recorded inputs. An event no longer kept counts as a sign. The level goes on from where it was: up at once, down one level at a time with its usual waits. The change is an audit entry, `level.count_changed`.
+- *History* says what weighs and how many attempts from outside were not scored.
+- The comparison beside the level, its page and its endpoint have done their work and are removed. A what-if replay compares the two counts on the recorded inputs.
 
 ## Consequences
 - Connecting a tool reads as what it is: more of the site is watched.
