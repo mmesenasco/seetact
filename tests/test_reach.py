@@ -15,7 +15,7 @@ from teufelsberg.app import create_app
 from teufelsberg.config import Settings
 from teufelsberg.engine.correlation.rules import load_rules
 from teufelsberg.episodes import group
-from teufelsberg.reach import RULES, furthest, reach
+from teufelsberg.reach import RULES, TROJAN_CLASS, furthest, reach
 from teufelsberg.web.templating import TEMPLATES
 
 from .conftest import csrf_header, login
@@ -49,6 +49,14 @@ INSIDE = {"actor": "192.0.2.50", "actor_internal": True}
         (event(klass="firewall", outcome="not_blocked"), "knock"),
         (event(attributes={"attack_tactic": "initial-access"}), "knock"),
         (event("authentication", "identity", attributes={"outcome": "failure"}), "knock"),
+        # a request on a connection the outside address opened: what the rule names is
+        # what the exploit is for
+        (event(type=TROJAN_CLASS, attributes={"actor_request": True}), "knock"),
+        (
+            event(attributes={"actor_request": True, "attack_tactic": "lateral-movement"}),
+            "knock",
+        ),
+        (event(attributes={"actor_request": True, "attack_tactic": "execution"}), "knock"),
         # aimed at this site
         (event(attributes={"known_exploited": True}), "aimed"),
         (event("honeypot", "deception"), "aimed"),
@@ -64,6 +72,14 @@ INSIDE = {"actor": "192.0.2.50", "actor_internal": True}
         (event(type="suricata.successful_administrator_privilege_gain"), "inside"),
         (
             event(
+                type="suricata.successful_administrator_privilege_gain",
+                attributes={"actor_request": True},
+            ),
+            "inside",
+        ),
+        (event(type=TROJAN_CLASS, attributes={"actor_request": True}, **INSIDE), "inside"),
+        (
+            event(
                 "authentication", "identity", attributes={"outcome": "success", "ioc_match": True}
             ),
             "inside",
@@ -75,7 +91,20 @@ INSIDE = {"actor": "192.0.2.50", "actor_internal": True}
         ),
         (event(attributes={"attack_tactic": "lateral-movement"}, **INSIDE), "advancing"),
         # code cannot say: never a knock
-        (event(type="suricata.a_network_trojan_was_detected"), None),
+        (event(type=TROJAN_CLASS), None),
+        (event(attributes={"attack_tactic": "lateral-movement"}), None),
+        (
+            event(attributes={"actor_request": True, "attack_tactic": "command-and-control"}),
+            None,
+        ),
+        (event(attributes={"actor_request": True, "attack_tactic": "exfiltration"}), None),
+        (
+            event(
+                type="suricata.malware_command_and_control_activity_detected",
+                attributes={"actor_request": True},
+            ),
+            None,
+        ),
         (event(attributes={"attack_tactic": "command-and-control"}), None),
         (event(severity=20, **INSIDE), None),
         (event(klass="generic"), None),

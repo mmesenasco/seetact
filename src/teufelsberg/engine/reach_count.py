@@ -37,7 +37,7 @@ from teufelsberg.engine.model import (
 from teufelsberg.reach import PERIMETER_CLASSES, RULES, reach
 
 # Any change to how this count works is a new one: the comparison starts again.
-COUNT_VERSION = "reach-1"
+COUNT_VERSION = "reach-2"
 
 # Patterns that knocks alone can complete: they say how many times someone tried, where,
 # in which ways, or that two tools saw it. When every event behind one is a knock, it is

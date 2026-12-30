@@ -38,6 +38,7 @@ MODEL_ATTRIBUTES = (
     "transfer_tool",  # a data-transfer tool (rclone, MEGA, WinSCP...) was started
     "target_unverified",  # the target was a host name the site does not recognise
     "kev_listed",  # the exposure check's CVE is on the KEV catalogue (ADR 0058)
+    "actor_request",  # the alert is on a request of the actor, who opened the connection
     "blocked",  # set by the core from what the source said (outcome.py); absent: unknown
 )
 

@@ -236,6 +236,41 @@ def test_every_attack_reaches_the_level_it_reaches_today(scenario: Scenario) -> 
         assert new >= _peak_of(scenario, Engine)
 
 
+def _requests(*tactics: str, asked: bool = True) -> list[Input]:
+    """Exploits from different outside addresses against one machine, within a day."""
+    extra: dict[str, Any] = {"actor_request": True} if asked else {}
+    return [
+        event(
+            T0 + timedelta(hours=i),
+            "firewall",
+            type="suricata.attempted_administrator_privilege_gain",
+            severity=70,
+            actor=f"203.0.113.{i + 1}",
+            target="192.0.2.80",
+            attack_tactic=tactic,
+            **extra,
+        )
+        for i, tactic in enumerate(tactics)
+    ]
+
+
+def test_scanners_whose_rules_name_later_tactics_are_still_knocks() -> None:
+    seen = _requests("discovery", "initial-access", "lateral-movement")
+    pipeline = Pipeline(CONFIG, RULES, ReachEngine)
+    hits = [
+        a.input
+        for a in pipeline.feed_all([*_tools("firewall"), *seen])
+        if isinstance(a.input, EventSeen) and a.input.category == "correlation"
+    ]
+    assert [h.type for h in hits] == ["corr.tactic_progression_on_asset"]
+    assert pipeline.engine.level == 1
+
+
+def test_without_a_direction_the_same_alerts_count() -> None:
+    seen = _requests("discovery", "initial-access", "lateral-movement", asked=False)
+    assert _peak([*_tools("firewall"), *seen]) >= 2
+
+
 # --- how it works ----------------------------------------------------------------------------
 
 

@@ -91,7 +91,7 @@ def test_a_triage_is_shown_escaped_and_labelled(client: TestClient) -> None:
     # what the model was sent, with aliases only, folded under the answer
     assert "What the model saw" in page
     seen = page[page.index("What the model saw") :]
-    assert "teufelsberg.triage-input/10" in seen
+    assert "teufelsberg.triage-input/11" in seen
     assert "ip-1" in seen
     assert "Action it would propose: block the address." in page
     # an event it relied on links to the event

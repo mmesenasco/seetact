@@ -410,7 +410,7 @@ def test_a_crowdsec_scenario_comes_with_the_catalogues_words() -> None:
     assert sent[2]["scenario"] == {"name": "acme/own-scenario", "in_catalogue": False}
     assert "scenario" not in sent[3]
     assert result.payload["episode"]["cves"] == [{"cve": NETGEAR_CVE}]
-    assert result.payload["schema"] == "teufelsberg.triage-input/10"
+    assert result.payload["schema"] == "teufelsberg.triage-input/11"
 
 
 def test_the_facts_most_often_missed_are_said_in_words() -> None:

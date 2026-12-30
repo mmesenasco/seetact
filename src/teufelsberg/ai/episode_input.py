@@ -39,7 +39,7 @@ from teufelsberg.plugins.api import redact_ips
 from teufelsberg.plugins.eve import CONTACT, REPUTATION
 from teufelsberg.precedents import HISTORY, MAX_COUNT, WAVE
 
-SCHEMA = "teufelsberg.triage-input/10"
+SCHEMA = "teufelsberg.triage-input/11"
 MAX_EVENTS = 40
 MAX_BYTES = 24 * 1024
 
@@ -47,6 +47,7 @@ MAX_BYTES = 24 * 1024
 # ``user``, which becomes an account alias, plus flags the core sets.
 ATTRIBUTES = frozenset(
     {
+        "actor_request",
         "attack_tactic",
         "c2_connection",
         "change",

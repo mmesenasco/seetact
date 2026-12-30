@@ -61,7 +61,9 @@ class SuricataCollector(CollectorPlugin):
     version: ClassVar[str] = "1"
     mode: ClassVar[Literal["push", "pull", "syslog"]] = "syslog"
     source_class: ClassVar[str] = "ids"
-    normalized_attributes: ClassVar[frozenset[str] | None] = frozenset({"cve", "attack_tactic"})
+    normalized_attributes: ClassVar[frozenset[str] | None] = frozenset(
+        {"cve", "attack_tactic", "actor_request"}
+    )
     reported_tactics: ClassVar[frozenset[str]] = NETWORK_TACTICS
     default_store_raw: ClassVar[bool] = False
     title: ClassVar[str] = "Suricata"

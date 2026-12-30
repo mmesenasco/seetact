@@ -78,7 +78,7 @@ def test_an_outside_address_carries_its_network(client: TestClient) -> None:
     rt.scanners = nc.ScannerLookup(True, ptr=ptr, forward=forward, only_global=False)
     _in(client, T0, type="a")
     payload = _payload(client)
-    assert payload["schema"] == "teufelsberg.triage-input/10"
+    assert payload["schema"] == "teufelsberg.triage-input/11"
     assert payload["entities"]["ip-1"]["network"] == {
         "asn": 64500,
         "organisation": "Example bHosting/b, LLC",
