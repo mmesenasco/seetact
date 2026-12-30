@@ -15,6 +15,7 @@ from teufelsberg.collectors.opnsense.plugin import OPNsenseCollector
 from teufelsberg.collectors.suricata.plugin import SuricataCollector
 from teufelsberg.display_data import NOT_ATTACKS
 from teufelsberg.engine.config import load_engine_config
+from teufelsberg.engine.core import Engine
 from teufelsberg.engine.correlation.rules import load_rules
 from teufelsberg.engine.model import EventSeen, SourceUpdate
 from teufelsberg.engine.pipeline import Pipeline
@@ -90,7 +91,7 @@ def test_everything_else_keeps_its_class_and_severity(rec: dict[str, Any]) -> No
 
 
 def _feed(type_: str, severity: int) -> Pipeline:
-    pipeline = Pipeline(load_engine_config(None), load_rules())
+    pipeline = Pipeline(load_engine_config(None), load_rules(), Engine)
     pipeline.feed(SourceUpdate(at=NOW, source_id="ids", name="ids", klass="ids"))
     for n in range(30):
         pipeline.feed(

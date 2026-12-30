@@ -45,14 +45,15 @@
 {% endif %}
 {%- endmacro %}
 
-<p class="page-actions"><a class="button secondary" href="/history/new-count?site={{ site | urlencode }}">{{ _("Compare the new level count") }}</a> <a class="button secondary" href="/reports/{{ site }}">{{ _("Printable report") }}</a></p>
+<p class="page-actions"><a class="button secondary" href="/reports/{{ site }}">{{ _("Printable report") }}</a></p>
 
 <section class="panel" id="now">
   <h1 class="page-title">{% if explanation and level %}{% trans level=level %}Why the level is {{ level }} now{% endtrans %}{% else %}{{ _("No live explanation") }}{% endif %}</h1>
   {% if explanation %}
   {% if not explanation.triggers and not explanation.contributions %}<p class="lead">{{ _("Nothing weighs on the level now: no trigger is in force and no recent signal scores.") }}</p>{% endif %}
   {% if explanation.triggers and explanation.score_level is defined and level and level|int > explanation.score_level %}<p class="lead">{% trans level=level, scores=explanation.score_level %}A trigger holds the level at {{ level }}: the scores alone would give level {{ scores }}.{% endtrans %}</p>{% endif %}
-  <p class="meta-line">{% trans risk=explanation.risk, evidence=explanation.evidence, cell=explanation.cell_text, sources=explanation.corroborating_sources %}Scores: risk {{ risk }}, evidence {{ evidence }} ({{ cell }}). Independent sources behind the address or host that weighs most: {{ sources }}.{% endtrans %}</p>
+  <p class="meta-line">{% trans risk=explanation.risk, evidence=explanation.evidence, cell=explanation.cell_text, sources=explanation.corroborating_sources %}Scores: risk {{ risk }}, evidence {{ evidence }} ({{ cell }}). Different facts behind the machine that weighs most: {{ sources }}.{% endtrans %}</p>
+  {% if explanation.made_of %}<p class="meta-line">{{ explanation.made_of | join(" ") }}</p>{% endif %}
   {% if explanation.triggers %}
   <h2>{{ _("Triggers in force") }}</h2>
   <ul class="rows">

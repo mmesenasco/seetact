@@ -27,7 +27,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from teufelsberg.engine.config import EngineConfig
-from teufelsberg.engine.core import TOP_CONTRIBUTIONS, Engine
+from teufelsberg.engine.core import TOP_CONTRIBUTIONS
 from teufelsberg.engine.correlation.rules import Rule
 from teufelsberg.engine.model import (
     ConfidenceChanged,
@@ -38,6 +38,7 @@ from teufelsberg.engine.model import (
     LevelChanged,
 )
 from teufelsberg.engine.pipeline import CORRELATION_SOURCE, Pipeline
+from teufelsberg.engine.reach_count import engine_of
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -220,7 +221,7 @@ def verify(
     end: datetime | None = None,
 ) -> Report:
     """Replay the log as recorded and compare with the stored timeline."""
-    engine = Engine(config)
+    engine = engine_of(config)(config)
     replayed: list[StoredChange] = []
     for inp in inputs:
         for c in engine.apply(inp):

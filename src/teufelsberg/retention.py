@@ -63,7 +63,6 @@ from teufelsberg.db.models import (
 )
 from teufelsberg.evidence.chain import GLOBAL_CHAIN, chain_lock
 from teufelsberg.ingest.pipeline import window_start
-from teufelsberg.level_shadow import purge as purge_comparison
 from teufelsberg.logging import get_logger
 
 if TYPE_CHECKING:
@@ -285,7 +284,6 @@ class RetentionJob:
             occurrences = sum(int(r[1]) for r in rows) - own
             for i in range(0, len(ids), 500):
                 await s.execute(delete(Event).where(Event.id.in_(ids[i : i + 500])))
-            await purge_comparison(s, site_id, bound)
             await purge_campaigns(s, ids, site_id)  # they hold references only (ADR 0077)
             snap = await s.get(EngineSnapshot, site_id)
             inputs = 0

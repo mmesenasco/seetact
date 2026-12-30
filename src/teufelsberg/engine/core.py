@@ -390,7 +390,7 @@ class Engine:
             credibility = cfg.credibility_default if ev.credibility is None else ev.credibility
             factor = cfg.reliability[src.reliability] * credibility * relevance  # type: ignore[index]
             if ev.target:
-                entity, personal = ev.target, False
+                entity, personal = self._machine(ev) or ev.target, False
             elif attributes.get("target_unverified") is True:
                 # an invented host name is not an asset: it weighs on the source (ADR 0022)
                 entity, personal = f"source:{src.name}", False
@@ -411,22 +411,7 @@ class Engine:
             )
             if signal.base() >= cfg.floor and self._counts(ev, src, signal):
                 st.signals[ev.event_id] = signal
-                changes.append(
-                    SignalAdded(
-                        at=ev.at,
-                        event_id=ev.event_id,
-                        source_id=ev.source_id,
-                        dimension=signal.dimension,
-                        entity=entity,
-                        entity_personal=personal,
-                        score_milli=milli(signal.base()),
-                        half_life_s=signal.half_life_s,
-                        expires_at=ev.at
-                        + timedelta(
-                            seconds=signal.half_life_s * math.log2(signal.base() / cfg.floor)
-                        ),
-                    )
-                )
+                changes.append(self._added(signal))
         for trigger in cfg.triggers:
             if trigger.skip_scanners and scanner:
                 continue
@@ -447,6 +432,7 @@ class Engine:
             and self.level >= 4
             and src.dimension == "evidence"
             and not scanner
+            and self._happened(ev, src)
         ):
             self._add_trigger(
                 LATE_TACTIC_TRIGGER,
@@ -457,6 +443,28 @@ class Engine:
                 ev.event_id,
             )
         return changes
+
+    def _happened(self, ev: EventSeen, src: SourceView) -> bool:
+        """Whether a tactic an event names is one that took place: always, in this count."""
+        return True
+
+    def _added(self, signal: Signal) -> SignalAdded:
+        return SignalAdded(
+            at=signal.created_at,
+            event_id=signal.event_id,
+            source_id=signal.source_id,
+            dimension=signal.dimension,
+            entity=signal.entity,
+            entity_personal=signal.entity_personal,
+            score_milli=milli(signal.base()),
+            half_life_s=signal.half_life_s,
+            expires_at=signal.created_at
+            + timedelta(seconds=signal.half_life_s * math.log2(signal.base() / self.config.floor)),
+        )
+
+    def _machine(self, ev: EventSeen) -> str | None:
+        """The machine an event weighs on: its target as the tool named it, in this count."""
+        return ev.target
 
     def _counts(self, ev: EventSeen, src: SourceView, signal: Signal) -> bool:
         """Whether an event's points weigh on the scores: always, in this count."""

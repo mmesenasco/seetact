@@ -97,6 +97,7 @@ ACTION_TEXT: dict[str, str] = {
     "exception.removed": N_("Exception removed"),
     "exception.expired": N_("Exception expired"),
     "event.dismissed": N_("Event dismissed"),
+    "level.count_changed": N_("How the alert level counts changed"),
     "level.acknowledged": N_("Alert level acknowledged"),
     "incident.declared": N_("Incident declared"),
     "identity.resolved": N_("Accounts shown in clear"),

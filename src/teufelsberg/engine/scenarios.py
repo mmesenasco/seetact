@@ -586,7 +586,7 @@ def config_for(base: EngineConfig, scenario: Scenario) -> EngineConfig:
 
 
 def run_scenario(
-    scenario: Scenario, config: EngineConfig, rules: list[Rule], count: type[Engine] = Engine
+    scenario: Scenario, config: EngineConfig, rules: list[Rule], count: type[Engine] | None = None
 ) -> Timeline:
     pipeline = Pipeline(config_for(config, scenario), rules, count)
     applied: list[Applied] = pipeline.feed_all(_Builder(scenario).inputs())

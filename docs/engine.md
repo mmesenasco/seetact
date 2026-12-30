@@ -34,6 +34,15 @@ Each event gives one signal:
 
 The score then halves every half-life, and the signal expires below 1 point. Repeats merged by ingest dedup add nothing.
 
+### What counts as evidence
+The level says how far someone got, not how much your tools see ([ADR 0076](adr/0076-reach-and-visibility.md)):
+- **An attempt from outside weighs nothing.** Scans, generic exploits and failed sign-ins from the internet are shown and counted, not scored, whatever their number. A pattern made only of attempts is an attempt too. When a pattern shows that someone got in, for example a sign-in that succeeds after a burst of failures, the attempts behind it weigh again.
+- **One fact counts once.** An IDS, a firewall, an edge detector and a CDN look at the same traffic. On one machine and for one stage (an attempt that has to do with your site, a sign inside, someone who moves on), the strongest account of each actor stands for all of them. A tool that sees a machine or an account from inside, a decoy or a backup reports another fact.
+- **In doubt it counts.** An event that seetact cannot place is never read as an attempt.
+- **One machine, one name:** the names and addresses you gave a device (*Settings → Inventory*) are one machine.
+
+*History* says what weighs now and how many attempts were not scored.
+
 A source's total **saturates towards its cap**, so one noisy source cannot raise the level alone. The cap is scaled by the severity of the source's strongest active signal, so a stream of weak signals (failed sign-ins, blocked scans) never weighs as much as one strong one. Evidence is computed per asset (or address), and several assets under attack add a bounded bonus.
 
 ## From scores to level
@@ -44,7 +53,7 @@ A source's total **saturates towards its cap**, so one noisy source cannot raise
 | medium (35–59) | 3 | 3 | 4 |
 | high (≥ 60) | 4 | 4 | 4 |
 
-- **4 needs corroboration:** at least two independent internal sources, otherwise 3.
+- **4 needs corroboration:** two different facts on one machine, for example an exploit seen by the IDS and a new process seen on the server, otherwise 3. Two tools that saw the same traffic are one fact.
 - **Risk alone never goes above 3.** A news item or a vulnerability list never wakes the AI.
 
 ## Triggers
@@ -59,7 +68,7 @@ High-fidelity events impose a minimum level, whatever the score. They match on t
 | a successful sign-in from an address one of your indicator feeds lists (ADR 0040) | 4 |
 | a known-exploited vulnerability on an exposed product | 3 (2 if not exposed) |
 | a **critical sensor gone silent** | 2 |
-| a late-stage ATT&CK tactic (lateral movement, exfiltration…) while at 4 | 5 |
+| a late-stage ATT&CK tactic (lateral movement, exfiltration…) while at 4, unless it is only the name of an attempt from outside | 5 |
 | an incident declared by a person | 5 |
 
 A trigger fired by a Risk source never exceeds 3.
@@ -143,19 +152,16 @@ The History page shows a trigger rise with its **cause** first, always visible: 
   - `critical`, which decides whether its silence raises the level.
 - **Per inventory item,** `exposed: true` makes a known-exploited vulnerability on it a level-3 trigger instead of level 2.
 - **On the site's public addresses,** a KEV-listed vulnerability that the exposure check finds (ADR 0058) is a level-3 trigger (`exposure.kev_on_public_address`, risk, held 7 days).
-- **Correlation** (`docs/correlation.md`). Its signals come from a virtual source per site (class `correlation`). They weigh up to their cap but never count as an independent source for corroboration, and never for confidence.
+- **Correlation** (`docs/correlation.md`). Its signals come from a virtual source per site (class `correlation`). They weigh up to their cap but never count as a fact of their own for corroboration, and never for confidence.
 - **Audit trail.** Every input the engine consumes is recorded in order (`engine_input`), together with what it changed, in one transaction. A restart resumes from the last snapshot plus the inputs after it.
 - **Settings:** the `engine:` section of the configuration (`tick_s`, `rules_file`, …). A `rules_file` with an error stops the service with one line naming the field.
 
-### The new count, side by side
-The count of [ADR 0076](adr/0076-reach-and-visibility.md) runs beside the present one and decides nothing: the level, the notifications and the cases follow the present count. Every fifteen minutes it reads the inputs recorded since the last time. The first time it reads all those kept, so the comparison covers the past at once. When the beginning of the log is past retention, it waits three days before it compares.
+### Which count
+`count` in the engine configuration (`engine.rules_file`) chooses how Evidence is counted: `reach`, the default, as described above, or `sources`, the count of [ADR 0022](adr/0022-alert-level-scoring-model.md) that seetact used up to 0.5, where the share of each source adds up.
 
-*History*, *Compare the new level count* shows both levels over the last 14 days, the share of time they agree, and what each count says for every period in which they differ. `GET /api/v1/level/comparison?site=&days=` (scope `read`, `days` 1 to 90, default 14) returns:
-- `share`: `same`, `lower` and `higher`;
-- `differences`: `started_at`, `ended_at` (null while it lasts), `current`, `proposed` and `reason`;
-- `ready`: false while the new count is still warming up.
+At the first start after a change, the evidence in force is placed again from the recorded inputs. The level does not jump: it goes on from where it was, rises at once if the count asks for more, and otherwise comes down one level at a time with the usual waits. The change is in the audit log (`level.count_changed`). Every level change records the configuration version it was computed with, so a replay never mixes the two.
 
-It answers 404 until the first look. A change to the engine configuration or to the new count starts the comparison again.
+To see what the other count would have said, run `seetact replay --engine-config FILE` with a copy of the defaults and the other `count`.
 
 ### Time of events
 Each input is applied at its own time, oldest first. A backlog the engine reads at its first start, or after a pause, keeps the time the events were received: a decoy hit from last night fires a trigger that ends 24 hours after the hit, and its signal has already decayed by the hours that passed. A source the engine meets for the first time is registered at its first event. Engine time never goes back: an event committed after later inputs were applied is applied at the current engine time, so the recorded past is never rewritten.

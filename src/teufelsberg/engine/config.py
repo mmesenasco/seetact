@@ -21,6 +21,9 @@ Dimension = Literal["risk", "evidence"]
 Letter = Literal["A", "B", "C", "D", "E", "F"]
 Level = Annotated[int, Field(ge=1, le=5)]
 Seconds = Annotated[int, Field(ge=1)]
+# How the count of ADR 0076 works, part of ``config_version``: any change to it, or to
+# where ``reach`` places an event, is a new computation.
+COUNT_VERSION = "reach-2"
 
 
 class _Model(BaseModel):
@@ -154,6 +157,9 @@ class EngineConfig(_Model):
         tuple[Level, Level, Level],
         tuple[Level, Level, Level],
     ]
+    # How Evidence is counted: ``reach`` (ADR 0076), or ``sources``, each source's own
+    # share as in ADR 0022
+    count: Literal["reach", "sources"] = "reach"
     corroboration: Corroboration
     entities: Entities
     triggers: list[Trigger] = Field(max_length=200)
@@ -204,7 +210,11 @@ class EngineConfig(_Model):
     @property
     def version_hash(self) -> str:
         """Part of ``config_version``: any change to the model is a new computation."""
-        doc = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        model = self.model_dump(mode="json")
+        # A log recorded before the choice existed keeps its version, and its replay.
+        if model.pop("count") == "reach":
+            model["count"] = COUNT_VERSION
+        doc = json.dumps(model, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(doc.encode()).hexdigest()[:16]
 
     def scanners(self) -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:

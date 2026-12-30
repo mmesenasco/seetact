@@ -5,6 +5,11 @@ version: 1
 # (ADR 0026: the OCSF step will be a declared migration, not a silent change).
 schema_version: 1
 
+# How Evidence is counted (ADR 0076). reach: how far someone got; attempts from outside
+# weigh nothing, and what several tools saw is counted once. sources: what each source
+# reported adds up, as in ADR 0022.
+count: reach
+
 # Admiralty source reliability (F) and information credibility (C) factors.
 reliability: {A: 1.0, B: 0.8, C: 0.6, D: 0.4, E: 0.2, F: 0.5}
 credibility_default: 0.5        # the source declares no confidence (v0.1: all of them)

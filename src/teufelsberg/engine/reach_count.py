@@ -19,12 +19,13 @@ lowers the score: a part only grows with what is added to it.
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import asdict, replace
 from datetime import datetime, timedelta
 from typing import Any
 
-from teufelsberg.engine.config import EngineConfig
-from teufelsberg.engine.core import Engine, Signal, SourceView, saturate
+from teufelsberg.engine.config import COUNT_VERSION, EngineConfig
+from teufelsberg.engine.core import Engine, Scores, Signal, SourceView, saturate
 from teufelsberg.engine.model import (
     Change,
     CorrelationRefreshed,
@@ -35,9 +36,6 @@ from teufelsberg.engine.model import (
     Tick,
 )
 from teufelsberg.reach import PERIMETER_CLASSES, RULES, reach
-
-# Any change to how this count works is a new one: the comparison starts again.
-COUNT_VERSION = "reach-2"
 
 # Patterns that knocks alone can complete: they say how many times someone tried, where,
 # in which ways, or that two tools saw it. When every event behind one is a knock, it is
@@ -85,6 +83,55 @@ class ReachEngine(Engine):
         # event id -> its signal, for the knocks a pattern may still bring back
         self.aside: dict[str, Signal] = {}
         self.behind: dict[str, tuple[str, ...]] = {}  # a pattern set aside -> its events
+        self._back: list[Signal] = []  # knocks that weigh again after the input in hand
+
+    @classmethod
+    def adopt(
+        cls,
+        old: Engine,
+        events: Iterable[EventSeen],
+        members: Mapping[str, tuple[str, ...]],
+        machine: Callable[[str], str | None],
+    ) -> ReachEngine:
+        """An engine with this count that goes on from ``old``: the same level, triggers
+        and time spent on the way down; the evidence in force is placed again, from the
+        ``events`` it came from, in their order. ``members``: the last known events of a
+        pattern. ``machine``: the one name of a target.
+
+        An event no longer kept cannot be placed. It counts as a sign: a doubt never looks
+        calmer."""
+        engine = cls(old.config)
+        engine.state = replace(old.state, signals={})
+        left = {**old.state.signals, **getattr(old, "aside", {})}
+        for ev in events:
+            signal = left.pop(ev.event_id, None)
+            src = old.state.sources.get(ev.source_id)
+            if signal is None or src is None:
+                continue
+            ev = replace(ev, members=members.get(ev.event_id, ev.members))
+            signal = engine._named(signal, machine)
+            if engine._counts(ev, src, signal):
+                engine.state.signals[ev.event_id] = signal
+        for event_id, signal in sorted(left.items()):
+            src = old.state.sources.get(signal.source_id)
+            if signal.dimension != "risk" and src and src.klass in PERIMETER_CLASSES:
+                engine.traffic[event_id] = ("sign", "")
+            engine.state.signals[event_id] = engine._named(signal, machine)
+        engine._back = []
+        return engine
+
+    @staticmethod
+    def _named(signal: Signal, machine: Callable[[str], str | None]) -> Signal:
+        if signal.entity_personal or signal.dimension == "risk":
+            return signal
+        return replace(signal, entity=machine(signal.entity) or signal.entity)
+
+    def _machine(self, ev: EventSeen) -> str | None:
+        return ev.machine or ev.target
+
+    def _happened(self, ev: EventSeen, src: SourceView) -> bool:
+        """A scan whose rule names a late tactic is still a scan."""
+        return reach_of(ev, src.klass) != "knock"
 
     # --- what counts ------------------------------------------------------------------------
 
@@ -119,6 +166,8 @@ class ReachEngine(Engine):
         if isinstance(inp, CorrelationRefreshed):
             if inp.event_id in self.behind:
                 self.behind[inp.event_id] = inp.members
+                if inp.event_id in self.aside:  # as a signal that weighs restarts
+                    self.aside[inp.event_id].created_at = inp.at
             elif inp.event_id in self.state.signals and got_in(inp.type):
                 self._bring_back(inp.members)
         elif isinstance(inp, EventDismissed):
@@ -128,6 +177,8 @@ class ReachEngine(Engine):
             kept = self.aside[inp.event_id]
             kept.severity = max(kept.severity, self._severity(inp.severity, None))
         changes = super().apply(inp)
+        changes.extend(self._added(s) for s in self._back)
+        self._back = []
         if isinstance(inp, Tick):
             floor = self.config.floor
             self.aside = {k: s for k, s in self.aside.items() if s.decayed(inp.at) >= floor}
@@ -142,6 +193,7 @@ class ReachEngine(Engine):
             signal = self.aside.pop(event_id, None)
             if signal is not None:
                 self.state.signals[event_id] = signal
+                self._back.append(signal)
                 self._bring_back(self.behind.pop(event_id, ()))
 
     def knocks_before(self, now: datetime) -> int:
@@ -249,6 +301,14 @@ class ReachEngine(Engine):
             )
         ]
 
+    def _explanation(self, now: datetime, scores: Scores) -> dict[str, Any]:
+        """As in ADR 0022, with what the Evidence is made of and what was not scored."""
+        return {
+            **super()._explanation(now, scores),
+            "parts": self.make_up(now),
+            "knocks": self.knocks_before(now),
+        }
+
     # --- persistence -------------------------------------------------------------------------
 
     def snapshot(self) -> dict[str, Any]:
@@ -275,3 +335,13 @@ class ReachEngine(Engine):
             s = Signal(**{**raw, "created_at": datetime.fromisoformat(raw["created_at"])})
             engine.aside[s.event_id] = s
         return engine
+
+
+def engine_of(config: EngineConfig) -> type[Engine]:
+    """The engine for the count the configuration asks for."""
+    return ReachEngine if config.count == "reach" else Engine
+
+
+def engine_that_wrote(state: Mapping[str, Any]) -> type[Engine]:
+    """The engine a snapshot can be restored with: one without a count is of ADR 0022."""
+    return ReachEngine if state.get("count") else Engine

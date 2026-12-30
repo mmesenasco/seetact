@@ -5,7 +5,7 @@
 One tool names a server by its address, another by the site its reverse proxy publishes.
 A person says which names and addresses are one device (``other_names``), and which sites
 a device serves from behind a proxy (``serves``). The links are used when events are
-read, never written on an event, and never reach the alert level.
+read and when the level weighs them (ADR 0076), and never written on an event.
 
 A site published by a reverse proxy belongs to the proxy: that is the machine a visitor
 reached. The server behind it is named beside it, never in its place.
@@ -86,6 +86,12 @@ class Machines:
 
     def get(self, name: Any) -> Asset | None:
         return self.by_name.get(key_of(name)) if name else None
+
+    def name_of(self, name: Any) -> str | None:
+        """The one name of the device ``name`` belongs to: its address, else the first name
+        a person gave it. None for a device nobody knows."""
+        asset = self.get(name)
+        return None if asset is None else asset.ip or next(iter(asset.other_names or []), None)
 
     def behind(self, name: Any) -> list[Asset]:
         """The devices that serve a site from behind the machine it is reached on."""
