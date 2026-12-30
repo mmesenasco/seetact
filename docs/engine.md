@@ -79,6 +79,7 @@ A trigger fired by a Risk source never exceeds 3.
   - 12 h from 4;
   - 24 h from 3;
   - 48 h from 2.
+- ***History* says what it is waiting for** (`explanation.way_down` in `GET /api/v1/level`): the time of the next step, the score it has to stay below, the trigger that holds it, or a person.
 - **Level 5 stays until a person acknowledges it.** The acknowledgement allows the descent; it never lowers the level below what the inputs justify. A new reason for 5 after the acknowledgement needs a new one.
 
 ## Dismissing an event (ADR 0030)

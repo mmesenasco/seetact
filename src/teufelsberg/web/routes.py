@@ -43,7 +43,7 @@ from teufelsberg.runtime import Runtime, get_runtime
 from teufelsberg.self_signals import CATEGORY as SELF_CATEGORY
 from teufelsberg.web import localtime, views
 from teufelsberg.web.glyphs import DIGITS
-from teufelsberg.web.level_words import made_of
+from teufelsberg.web.level_words import made_of, way_down
 from teufelsberg.web.templating import render
 
 router = APIRouter()
@@ -514,6 +514,7 @@ async def history(request: Request, principal: ReadP, site: str | None = None) -
             **explanation,
             "risk": f"{explanation['risk'] / 1000:.1f}",
             "evidence": f"{explanation['evidence'] / 1000:.1f}",
+            "way_down": way_down(explanation.get("way_down"), now),
             "made_of": made_of(explanation.get("parts") or [], explanation.get("knocks") or 0),
             "cell_text": _("evidence {e}, risk {r}").format(
                 e=explanation["cell"][0], r=explanation["cell"][1]
