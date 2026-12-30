@@ -52,6 +52,7 @@
   {% if explanation %}
   {% if not explanation.triggers and not explanation.contributions %}<p class="lead">{{ _("Nothing weighs on the level now: no trigger is in force and no recent signal scores.") }}</p>{% endif %}
   {% if explanation.triggers and explanation.score_level is defined and level and level|int > explanation.score_level %}<p class="lead">{% trans level=level, scores=explanation.score_level %}A trigger holds the level at {{ level }}: the scores alone would give level {{ scores }}.{% endtrans %}</p>{% endif %}
+  {% if explanation.way_down %}<p class="lead">{{ explanation.way_down }}</p>{% endif %}
   <p class="meta-line">{% trans risk=explanation.risk, evidence=explanation.evidence, cell=explanation.cell_text, sources=explanation.corroborating_sources %}Scores: risk {{ risk }}, evidence {{ evidence }} ({{ cell }}). Different facts behind the machine that weighs most: {{ sources }}.{% endtrans %}</p>
   {% if explanation.made_of %}<p class="meta-line">{{ explanation.made_of | join(" ") }}</p>{% endif %}
   {% if explanation.triggers %}

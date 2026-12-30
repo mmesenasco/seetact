@@ -257,7 +257,53 @@ class Engine:
         return None
 
     def explain(self, now: datetime) -> dict[str, Any]:
-        return self._explanation(now, self._scores(now, margin=False))
+        return {
+            **self._explanation(now, self._scores(now, margin=False)),
+            "way_down": self.way_down(now),
+        }
+
+    def way_down(self, now: datetime) -> dict[str, Any] | None:
+        """What keeps the level where it is, and what has to happen before it falls. It
+        reads only what ``_evaluate_level`` decides by. None at level 1.
+
+        ``waits_for``: ``acknowledgement``, a person; ``trigger``, one in force (``at``
+        when it ends, None when it has no end of its own); ``time``, the scores are low
+        enough and the wait ends ``at``; ``scores``, a score that has to be ``below`` a
+        value for ``wait_s``."""
+        st, cfg = self.state, self.config
+        level = st.level
+        if level is None or level <= 1:
+            return None
+        wait = int(cfg.hysteresis.dwell[level]) if level < 5 else 0  # type: ignore[index]
+        out: dict[str, Any] = {"to": level - 1, "wait_s": wait, "at": None}
+        if level == 5 and not st.acknowledged:
+            return {**out, "waits_for": "acknowledgement"}
+        holding = [t for t in st.triggers if t.effective() >= level]
+        if holding:
+            ends = [t.until for t in holding if t.until is not None]
+            last = max(ends).isoformat() if len(ends) == len(holding) else None
+            return {**out, "waits_for": "trigger", "at": last}
+        held = self._scores(now, margin=True)
+        if held.score_level < level:
+            at = (st.below_since or now) + timedelta(seconds=wait)
+            return {**out, "waits_for": "time", "at": max(at, now).isoformat()}
+        return {**out, "waits_for": "scores", "below": self._low_enough(held, level)}
+
+    def _low_enough(self, held: Scores, level: int) -> dict[str, int]:
+        """The one score that, below a value (in milli-points), would let the level fall
+        with the other as it is; both when neither is enough alone."""
+        cfg, keep = self.config, 1.0 - self.config.hysteresis.margin
+        eb, rb = held.evidence_band, held.risk_band
+        for band in range(eb - 1, -1, -1):
+            if cfg.matrix[band][rb] < level:
+                return {"evidence": milli(cfg.bands.evidence[band] * keep)}
+        for band in range(rb - 1, -1, -1):
+            if cfg.matrix[eb][band] < level:
+                return {"risk": milli(cfg.bands.risk[band] * keep)}
+        return {
+            "evidence": milli(cfg.bands.evidence[0] * keep),
+            "risk": milli(cfg.bands.risk[0] * keep),
+        }
 
     # --- persistence: a restart resumes exactly where it stopped ----------------------
 
