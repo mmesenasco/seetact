@@ -43,11 +43,11 @@
     {% if not e.kept %}<p class="muted">{{ _("The events of this episode are no longer kept.") }}</p>
     {% elif loop.first %}
     <div class="case-episode">
-      {% if case.episodes | length > 1 %}<h3>{{ e.type | plain_type }}{% if e.actor %} {% trans actor=e.actor %}from {{ actor }}{% endtrans %}{% endif %}</h3>{% endif %}
+      {% if case.episodes | length > 1 %}<h3>{{ e.type | plain_type(e.request) }}{% if e.actor %} {% trans actor=e.actor %}from {{ actor }}{% endtrans %}{% endif %}</h3>{% endif %}
       <div hx-get="{{ part }}" hx-trigger="{% if step.open %}load{% else %}toggle from:closest details once{% endif %}"><p class="muted" role="status">{{ _("Looking through what seetact holds…") }}</p></div>
     </div>
     {% else %}
-    <details class="case-episode"><summary>{{ e.type | plain_type }}{% if e.actor %} {% trans actor=e.actor %}from {{ actor }}{% endtrans %}{% endif %}, {{ e.received_text }}</summary>
+    <details class="case-episode"><summary>{{ e.type | plain_type(e.request) }}{% if e.actor %} {% trans actor=e.actor %}from {{ actor }}{% endtrans %}{% endif %}, {{ e.received_text }}</summary>
       <div hx-get="{{ part }}" hx-trigger="toggle from:closest details once"><p class="muted" role="status">{{ _("Looking through what seetact holds…") }}</p></div>
     </details>
     {% endif %}

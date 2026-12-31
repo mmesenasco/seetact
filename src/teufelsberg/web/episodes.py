@@ -38,7 +38,8 @@ from teufelsberg.episodes import group, happened, happened_at
 from teufelsberg.i18n import _, ngettext
 from teufelsberg.machines import machines_of, mark
 from teufelsberg.network_context import organisation_of, proxy_of, scanner_of
-from teufelsberg.plain import plain_types
+from teufelsberg.plain import plain_type, plain_types
+from teufelsberg.reach import is_request
 from teufelsberg.runtime import Runtime, get_runtime
 from teufelsberg.triage_api import investigations_of, public, triages_of
 from teufelsberg.web import assessment as assessment_words
@@ -436,7 +437,7 @@ async def _cases_of(
 
 def _case_title(ep: Mapping[str, Any]) -> str:
     """A first title for a case opened from this episode; the person can change it."""
-    kinds = ", ".join(plain_types(ep.get("types") or []))[:120]
+    kinds = ", ".join(plain_types(ep.get("types") or [], ep.get("request_types") or []))[:120]
     if ep.get("actor"):
         return _("{kinds} from {actor}").format(kinds=kinds, actor=ep["actor"])[:200]
     return kinds or _("Episode")
@@ -452,7 +453,12 @@ async def _related(
         if head is None:
             continue
         first = head.events[0]
-        kinds = plain_types(e.type for e in head.events)
+        kinds = list(
+            dict.fromkeys(
+                plain_type(e.type, is_request(e.actor, e.actor_internal, e.attributes))
+                for e in head.events
+            )
+        )
         out.append(
             {
                 "episode": head.first_event_id,
@@ -671,7 +677,7 @@ def _ai_text(
 
 def _what_text(ep: Mapping[str, Any]) -> str:
     """The episode in one line: how many, what, on what, and whether it was stopped."""
-    kinds = ", ".join(plain_types(ep.get("types") or [])[:3])
+    kinds = ", ".join(plain_types(ep.get("types") or [], ep.get("request_types") or [])[:3])
     text = ngettext("{n} event: {kinds}", "{n} events: {kinds}", ep["events"]).format(
         n=ep["events"], kinds=kinds
     )

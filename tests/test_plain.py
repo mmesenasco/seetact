@@ -27,3 +27,11 @@ def test_a_type_in_words(raw: str, said: str) -> None:
 
 def test_two_tools_one_name() -> None:
     assert plain_types(["a.port_scan", "b/port-scan", None]) == ["Port scan"]
+
+
+def test_a_request_from_outside_is_no_trojan_of_the_site() -> None:
+    trojan = "suricata.a_network_trojan_was_detected"
+    assert plain_type(trojan) == "A network trojan was detected"
+    assert plain_type(trojan, request=True) == "Trojan-like request"
+    assert plain_types([trojan, "a.port_scan"], [trojan]) == ["Trojan-like request", "Port scan"]
+    assert plain_type("a.port_scan", request=True) == "Port scan"

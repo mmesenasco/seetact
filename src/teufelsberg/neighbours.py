@@ -22,7 +22,7 @@ from typing import Any
 
 from teufelsberg.episodes import combined_outcome
 from teufelsberg.geoip import Organisation
-from teufelsberg.reach import furthest
+from teufelsberg.reach import furthest, requests_across
 
 OVERLAP = timedelta(minutes=10)
 PREFIX = {4: 24, 6: 48}
@@ -145,6 +145,7 @@ def _group(
         "last_seen_at": max(m["last_seen_at"] for m in cluster),
         "targets": _distinct([t for m in cluster for t in m.get("targets") or []])[:10],
         "types": _distinct([t for m in cluster for t in m.get("types") or []])[:10],
+        "request_types": requests_across(cluster)[:10],
         "events": sum(int(m.get("events") or 0) for m in cluster),
         "max_severity": max(int(m.get("max_severity") or 0) for m in cluster),
         # an episode with another outcome stays visible inside the group, and is said

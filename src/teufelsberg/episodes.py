@@ -15,7 +15,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from teufelsberg.reach import furthest
+from teufelsberg.reach import furthest, only_requests
 
 GAP = timedelta(minutes=15)
 MAX_LATE = timedelta(days=1)
@@ -168,6 +168,8 @@ def _episode(
         "events": len(run),
         "count": sum(int(e.get("count") or 1) for e in run),
         "types": _distinct([e.get("type") for e in run])[:MAX_LISTED],
+        # those whose events are all requests from outside (ADR 0076)
+        "request_types": only_requests(run)[:MAX_LISTED],
         "categories": _distinct([e.get("category") for e in run])[:MAX_LISTED],
         "targets": _distinct([e.get("target") for e in run])[:MAX_LISTED],
         "sources": _distinct([e.get("source") for e in run])[:MAX_LISTED],

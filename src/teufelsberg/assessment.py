@@ -36,6 +36,7 @@ from teufelsberg.ai.episode_input import episode_cves, scenario_facts
 from teufelsberg.contacts import contacts, only_contacts
 from teufelsberg.db.models import Case, CaseLink, Event, InventoryItem, Source
 from teufelsberg.machines import machines_of
+from teufelsberg.named_products import named, rules_of
 from teufelsberg.neighbours import network_key
 from teufelsberg.network_context import organisation_of
 from teufelsberg.plugins.registry import available_plugins
@@ -281,14 +282,10 @@ class _Reader:
         )
         cves = episode_cves(self.episode.events, scenarios)[:MAX_CVES]
         async with self.runtime.sessionmaker() as s:
-            products = int(
-                await s.scalar(
-                    select(func.count())
-                    .select_from(InventoryItem)
-                    .where(InventoryItem.site_id == self.site_id)
-                )
-                or 0
-            )
+            declared = (
+                await s.scalars(select(InventoryItem).where(InventoryItem.site_id == self.site_id))
+            ).all()
+        rules = rules_of(self.episode.events)
         targets = []
         for name in sorted({str(e["target"]) for e in self.episode.events if e.get("target")})[
             :MAX_TARGETS
@@ -309,7 +306,10 @@ class _Reader:
             t["device"] = device.name if device is not None else None
             t["served_by"] = [a.name for a in machines.behind(t["target"]) if a.name]
         return {
-            "products": products,
+            "products": len(declared),
+            # what the rules that matched say, and the declared products they name
+            "rules": rules,
+            "named": named(rules, declared)[:TOP],
             "cves": [await vulnerability(self.checks, CveParams(cve=c)) for c in cves],
             "targets": targets,
             "exposure": await site_exposure(self.checks, NoParams()),

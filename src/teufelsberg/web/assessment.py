@@ -265,6 +265,29 @@ def _concerns(a: Mapping[str, Any]) -> Row:
         lines.append(_("What you expose to the internet is not known: no exposure check."))
     if matched:
         return _row(title, "; ".join(matched), "raises", lines=lines)
+    rules = a.get("rules") or []
+    lines += [_("The rule that matched: {rule}").format(rule=rule) for rule in rules]
+    by_name = [
+        f"{p['vendor']} {p['product']}" for p in a.get("named") or [] if p["by"] == "product"
+    ]
+    if by_name:
+        return _row(
+            title,
+            _("The rule names {names}, which you declared").format(names=", ".join(by_name)),
+            "raises",
+            lines=lines,
+        )
+    by_maker = [f"{p['vendor']} {p['product']}" for p in a.get("named") or []]
+    if by_maker:
+        return _row(
+            title,
+            _(
+                "The rule names the maker of {names}, which you declared: check whether it "
+                "means that product"
+            ).format(names=", ".join(by_maker)),
+            "unknown",
+            lines=lines,
+        )
     cves = ", ".join(c["cve"] for c in a["cves"])
     declare = ("/settings/inventory", _("Declare what you run"))
     if not a["products"]:
@@ -275,6 +298,17 @@ def _concerns(a: Mapping[str, Any]) -> Row:
             ),
             "unknown",
             lines=lines,
+            link=declare,
+        )
+    if not cves and rules:
+        return _row(
+            title,
+            ngettext(
+                "The rule names no known vulnerability, and not your {n} declared product",
+                "The rule names no known vulnerability, and none of your {n} declared products",
+                a["products"],
+            ).format(n=a["products"]),
+            lines=[*lines, _("A product you run and did not declare is not compared.")],
             link=declare,
         )
     if not cves:

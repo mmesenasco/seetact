@@ -42,7 +42,7 @@ from teufelsberg.plain import plain_type, plain_types
 from teufelsberg.plugins.api import endpoint_url
 from teufelsberg.plugins.registry import available_plugins
 from teufelsberg.proxy_ranges import NOTICE_DAYS, OPERATORS
-from teufelsberg.reach import furthest
+from teufelsberg.reach import furthest, is_request, requests_across
 from teufelsberg.runtime import Runtime
 from teufelsberg.scoped_exceptions import WARN_BEFORE
 from teufelsberg.self_signals import CATEGORY as SELF_CATEGORY
@@ -897,7 +897,9 @@ def event_row(e: dict[str, Any], now: datetime) -> dict[str, Any]:
     )
     return {
         **e,
-        "what": plain_type(e.get("type")),
+        "what": plain_type(
+            e.get("type"), is_request(e.get("actor"), e.get("actor_internal"), attributes)
+        ),
         "clock": clock(at, now),
         "arrived": arrived,
         "time": f"{local_at:%H:%M}",
@@ -970,7 +972,7 @@ def episode_row(ep: dict[str, Any], now: datetime) -> dict[str, Any]:
         "span": span,
         "band": severity_band(int(ep["max_severity"])),
         "seen_by_text": seen_by_text(ep["seen_by"]) if len(ep["seen_by"]) > 1 else None,
-        "shown_types": (plain := plain_types(ep["types"]))[:3],
+        "shown_types": (plain := plain_types(ep["types"], ep.get("request_types") or []))[:3],
         "more_types": max(0, len(plain) - 3),
         "tools_text": tools_text(ep),
         "shown_targets": (places := _places(ep["targets"], ep.get("machines") or []))[:3],
@@ -1054,7 +1056,7 @@ def with_campaigns(rows: list[dict[str, Any]], now: datetime) -> list[dict[str, 
 def _campaign_row(campaign: str, inside: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
     first = min(datetime.fromisoformat(m["first_seen_at"]) for m in inside)
     last = max(datetime.fromisoformat(m["last_seen_at"]) for m in inside)
-    plain = plain_types(t for m in inside for t in m["types"])
+    plain = plain_types((t for m in inside for t in m["types"]), requests_across(inside))
     places = _places(
         list(dict.fromkeys(t for m in inside for t in m["targets"])),
         [p for m in inside for p in m.get("machines") or []],
@@ -1125,7 +1127,7 @@ def with_groups(
                 "addresses": len({m["actor"] for m in inside}),
                 "members": inside,
                 "band": severity_band(int(g["max_severity"])),
-                "shown_types": (plain := plain_types(g["types"]))[:3],
+                "shown_types": (plain := plain_types(g["types"], g.get("request_types") or []))[:3],
                 "more_types": max(0, len(plain) - 3),
                 "shown_targets": _places(
                     g["targets"], [p for m in inside for p in m.get("machines") or []]

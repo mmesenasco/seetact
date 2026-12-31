@@ -162,6 +162,33 @@ def reach(event: Mapping[str, Any]) -> Reach | None:
     return None
 
 
+def is_request(actor: str | None, internal: bool | None, attributes: Any) -> bool:
+    """A request that an outside address sent, on a connection it opened."""
+    asked = isinstance(attributes, Mapping) and attributes.get("actor_request") is True
+    return asked and bool(actor) and internal is not True
+
+
+def only_requests(events: Iterable[Mapping[str, Any]]) -> list[str]:
+    """The types whose events, all of them, are requests from outside: what the rule
+    calls them is what the sender looks like, not what a machine of the site did."""
+    found: dict[str, bool] = {}
+    for e in events:
+        asked = is_request(e.get("actor"), e.get("actor_internal"), e.get("attributes"))
+        kind = str(e.get("type") or "")
+        found[kind] = found.get(kind, True) and asked
+    return [kind for kind, asked in found.items() if kind and asked]
+
+
+def requests_across(members: Iterable[Mapping[str, Any]]) -> list[str]:
+    """The same over several episodes: a type counts when it does in each that has it."""
+    found: dict[str, bool] = {}
+    for m in members:
+        asked = set(m.get("request_types") or [])
+        for kind in m.get("types") or []:
+            found[kind] = found.get(kind, True) and kind in asked
+    return [kind for kind, asked in found.items() if asked]
+
+
 def furthest(values: Iterable[str | None]) -> Reach | None:
     """The highest reach of several events; None when none has one."""
     found = {v for v in values if v}
