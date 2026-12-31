@@ -26,7 +26,7 @@ from teufelsberg.episodes import GAP, MAX_LATE, group
 from teufelsberg.events_api import _public, _source_names
 from teufelsberg.machines import machines_of, mark
 from teufelsberg.neighbours import outcome_across
-from teufelsberg.reach import furthest
+from teufelsberg.reach import furthest, requests_across
 from teufelsberg.runtime import Runtime, get_runtime
 
 router = APIRouter(prefix="/api/v1")
@@ -60,6 +60,7 @@ def summary(row: Campaign, site: str, episodes: Sequence[Mapping[str, Any]]) -> 
         "targets": _distinct(t for e in episodes for t in e["targets"])[:MAX_NAMED],
         "machines": [{"id": i, "name": n} for i, n in machines.items()],
         "types": _distinct(t for e in episodes for t in e["types"])[:MAX_NAMED],
+        "request_types": requests_across(episodes)[:MAX_NAMED],
         "sources": _distinct(s for e in episodes for s in e["sources"])[:MAX_NAMED],
         "max_severity": max((int(e["max_severity"]) for e in episodes), default=0),
         "outcome": outcome_across([e["outcome"] for e in episodes]),

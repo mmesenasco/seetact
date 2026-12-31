@@ -47,8 +47,10 @@ def timeline(
     ]
 
 
-def title_of(types: Sequence[str], actors: Sequence[str], count: int) -> str:
-    kinds = ", ".join(plain_types(types)[:3]) or _("Activity")
+def title_of(
+    types: Sequence[str], actors: Sequence[str], count: int, requests: Sequence[str] = ()
+) -> str:
+    kinds = ", ".join(plain_types(types, requests)[:3]) or _("Activity")
     if count == 1 and actors:
         return _("{kinds} from {actor}").format(kinds=kinds, actor=actors[0])[:200]
     return ngettext("{kinds} from {n} address", "{kinds} from {n} addresses", count).format(
@@ -105,7 +107,7 @@ async def campaign_page(request: Request, principal: ReadP, campaign_id: str) ->
         {
             **ctx,
             "c": c,
-            "title": title_of(c["types"], c["actors"], c["actor_count"]),
+            "title": title_of(c["types"], c["actors"], c["actor_count"], c["request_types"]),
             "band": views.severity_band(int(c["max_severity"])),
             "lasted": views.lasted(first, last),
             "first_at": views.clock(first, now),

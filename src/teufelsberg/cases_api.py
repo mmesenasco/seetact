@@ -35,6 +35,7 @@ from teufelsberg.db.models import (
 from teufelsberg.evidence import chain
 from teufelsberg.executions import ExecutionError, choices_for
 from teufelsberg.executions import view as execution_view
+from teufelsberg.reach import is_request
 from teufelsberg.runtime import Runtime, get_runtime
 from teufelsberg.vault import PII
 from teufelsberg.web import assessment as assessment_words
@@ -206,6 +207,12 @@ async def case_detail(runtime: Runtime, p: Principal, case_id: str) -> dict[str,
             # the first event may be gone with retention; the link stays
             "kept": x.ref in firsts,
             "type": firsts[x.ref].type if x.ref in firsts else None,
+            # what the type says is what the sender looks like, not a machine of the site
+            "request": is_request(
+                firsts[x.ref].actor, firsts[x.ref].actor_internal, firsts[x.ref].attributes
+            )
+            if x.ref in firsts
+            else False,
             "actor": firsts[x.ref].actor if x.ref in firsts else None,
             "target": firsts[x.ref].target if x.ref in firsts else None,
             "severity": firsts[x.ref].severity if x.ref in firsts else None,

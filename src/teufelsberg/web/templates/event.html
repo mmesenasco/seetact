@@ -6,7 +6,7 @@
 {% block content %}
 <section class="panel event-head">
   <a class="crumb" href="/events?site={{ e.site }}">{{ _("Back to events") }}</a>
-  <h1 title="{{ e.category }}: {{ e.type }}">{{ e.type | plain_type }}</h1>
+  <h1 title="{{ e.category }}: {{ e.type }}">{{ e.what }}</h1>
   <p class="muted">{% trans at=e.received_text, severity=e.severity, band=e.band.label %}Received {{ at }}. Severity {{ severity }} of 100 ({{ band }}).{% endtrans %}
     {{ m.reach(e.reach) }} {{ m.outcome(e.outcome) }} <span class="pill">{{ e.category }}</span>{% if e.source_class %} <span class="pill">{{ e.source_class }}</span>{% endif %}{% if e.dismissed %} <span class="pill">{{ _("dismissed") }}</span>{% endif %}{% if e.expected %} <span class="pill">{{ _("expected") }}</span>{% endif %}</p>
   {% if e.expected %}<p class="check">{{ _("It matched an exception for this address on this source: it is kept and shown, but it does not count for the level.") }} <a href="/settings/exceptions">{{ _("Exceptions") }}</a></p>{% endif %}

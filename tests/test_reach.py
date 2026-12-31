@@ -15,7 +15,14 @@ from teufelsberg.app import create_app
 from teufelsberg.config import Settings
 from teufelsberg.engine.correlation.rules import load_rules
 from teufelsberg.episodes import group
-from teufelsberg.reach import RULES, TROJAN_CLASS, furthest, reach
+from teufelsberg.reach import (
+    RULES,
+    TROJAN_CLASS,
+    furthest,
+    only_requests,
+    reach,
+    requests_across,
+)
 from teufelsberg.web.templating import TEMPLATES
 
 from .conftest import csrf_header, login
@@ -182,3 +189,43 @@ def test_a_closed_group_of_neighbours_says_the_furthest(client: TestClient) -> N
     page = client.get("/events").text
     group_row = page[page.index('class="episode neighbours"') :]
     assert "aimed at you" in group_row[: group_row.index("</summary>")]
+
+
+def _typed(**kw: Any) -> dict[str, Any]:
+    return event(type=TROJAN_CLASS, **{"attributes": {"actor_request": True}, **kw})
+
+
+def test_a_type_is_a_request_only_when_all_its_events_are() -> None:
+    assert only_requests([_typed(), _typed()]) == [TROJAN_CLASS]
+    # the site's machine answered, or it sent the request itself: the rule's words stay
+    assert only_requests([_typed(), _typed(attributes={})]) == []
+    assert only_requests([_typed(**INSIDE)]) == []
+
+
+def test_over_several_episodes_each_has_to_agree() -> None:
+    asked = {"types": [TROJAN_CLASS], "request_types": [TROJAN_CLASS]}
+    other = {"types": ["x"], "request_types": []}
+    assert requests_across([asked, other]) == [TROJAN_CLASS]
+    assert requests_across([asked, {"types": [TROJAN_CLASS], "request_types": []}]) == []
+
+
+def test_the_pages_call_it_a_request_and_show_the_rule(client: TestClient) -> None:
+    rule = "ET WEB_SERVER ThinkPHP RCE Exploitation Attempt"
+    seen = ev(
+        type_=TROJAN_CLASS,
+        actor="203.0.113.7",
+        attributes={"actor_request": True, "signature": rule},
+    )
+    _process(client, [seen], datetime.now(UTC))
+    (event_,) = client.get("/api/v1/events").json()["items"]
+    (episode,) = client.get("/api/v1/episodes").json()["items"]
+    assert episode["request_types"] == [TROJAN_CLASS]
+    for path in ("/events", f"/events/{event_['id']}", f"/episodes/{event_['id']}"):
+        page = client.get(path).text
+        assert "Trojan-like request" in page
+        assert "A network trojan was detected" not in page
+    answers = client.get(f"/api/v1/episodes/{event_['id']}/assessment").json()["answers"]
+    assert answers["concerns"]["rules"] == [rule]
+    assert rule in client.get(f"/episodes/{event_['id']}/assessment").text
+    case = client.post("/api/v1/cases", json={"title": "A visit", "episode": event_["id"]}).json()
+    assert case["episodes"][0]["request"] is True
