@@ -98,7 +98,7 @@ def test_overview_shows_level_reason_attention_and_events(client: TestClient) ->
     assert "Why level 4" in page
     assert "Needs attention" in page
     assert re.search(r"crowdsec[^<]* reported yet", page)  # pending is visible, not calm
-    assert "honeypot" in page  # the recent event
+    assert "opencanary.ssh.login_attempt" in page  # the recent episode
     assert "Observe-only" in page
     assert 'aria-label="4"' in page  # the dot-matrix digit
     assert 'class="lvl-4 conf-' in page  # the blip follows the level
@@ -135,8 +135,8 @@ def test_history_explains_the_current_level(client: TestClient) -> None:
 def test_events_list_filters_and_detail(client: TestClient) -> None:
     _raise_to_4(client)
     page = client.get("/events", params={"source": "canary"}).text
-    assert "honeypot" in page
-    start = page.index('href="/events/') + len('href="/events/')
+    assert "opencanary.ssh.login_attempt" in page
+    start = page.index('href="/episodes/') + len('href="/episodes/')
     event_id = page[start : page.index('"', start)]
     detail = client.get(f"/events/{event_id}").text
     assert "What the source reported" in detail
@@ -165,7 +165,7 @@ def test_hostile_event_values_are_escaped_everywhere(client: TestClient) -> None
         assert HOSTILE not in page
         assert "&lt;script&gt;" in page
     page = client.get("/events").text
-    start = page.index('href="/events/') + len('href="/events/')
+    start = page.index('href="/episodes/') + len('href="/episodes/')
     detail = client.get(f"/events/{page[start : page.index(chr(34), start)]}").text
     assert HOSTILE not in detail
     assert "&lt;script&gt;" in detail
@@ -239,7 +239,7 @@ def test_history_shows_five_contributions_then_the_rest_on_demand(client: TestCl
 def test_dismissing_a_decoy_test_from_the_event_page(client: TestClient) -> None:
     _raise_to_4(client)
     page = client.get("/events", params={"source": "canary"}).text
-    start = page.index('href="/events/') + len('href="/events/')
+    start = page.index('href="/episodes/') + len('href="/episodes/')
     event_id = page[start : page.index('"', start)]
     detail = client.get(f"/events/{event_id}").text
     assert "This was a test or a false positive" in detail

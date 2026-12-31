@@ -395,7 +395,7 @@ def test_a_campaign_is_one_row_that_hides_nothing(client: TestClient) -> None:
         assert page.count('class="episode campaign"') == 1
         assert "campaign, 3 episodes" in page
         assert f'href="/campaigns/{found["id"]}"' in page
-        assert page.count("Open the episode") == 4  # three inside, one beside
+        assert page.count('href="/episodes/') == 4  # three inside, one beside
     assert "4 events, 4 episodes, 1 campaign" in client.get("/events").text
     assert 'class="episode campaign"' not in client.get("/events?view=all").text
 

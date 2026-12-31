@@ -317,6 +317,8 @@ pre {
   /* what it means and what to do on the right, the facts on the left (UI review, Dec 2026) */
   .detail-side { grid-column: 2; grid-row: 2; }
   .detail-main { grid-column: 1; grid-row: 2; }
+  .detail:not(.one-column) > .next { grid-column: 1 / -1; grid-row: 2; }
+  .detail:has(> .next) > :is(.detail-side, .detail-main) { grid-row: 3; }
   .digit { width: 72px; height: 102px; }
   .level-copy h1 { font-size: var(--fs-title); }
 }
@@ -395,7 +397,9 @@ button.danger { font: inherit; font-weight: 600; background: var(--error); color
 /* a list row leads with what happened, in the text colour; the colour of links comes back
    when the pointer or the keyboard is on it */
 a.row-title, .row-what { color: var(--text); font-weight: 600; }
-a.row-title:hover, summary:hover > .row-what, summary:focus-visible > .row-what { color: var(--link); }
+a.row-title:hover { color: var(--link); }
+a.pill { text-decoration: none; }
+a.pill:hover { text-decoration: underline; }
 .row-line, .row-meta { display: block; overflow-wrap: anywhere; }
 .row-line { color: var(--text-2); }
 .row-meta { color: var(--muted); font-size: var(--fs-meta); }
@@ -501,7 +505,10 @@ body.conf-unknown .radome-sector { fill: url(#radome-hatch); }
 .notice { padding: .6rem .75rem; border-radius: var(--radius); background: var(--raised); box-shadow: inset 3px 0 0 var(--attention); margin-bottom: .8rem; }
 .saved { box-shadow: inset 3px 0 0 var(--link); }
 
-.rows .episode details > summary { cursor: pointer; list-style: none; }
+.rows .episode details > summary { cursor: pointer; list-style: none; width: fit-content; }
+.rows .episode details > summary::before { content: "\25B8" / ""; color: var(--link); margin-right: .35rem; }
+.rows .episode details[open] > summary::before { content: "\25BE" / ""; }
+.rows .episode details > summary:hover { color: var(--link); }
 .rows .episode details > summary::-webkit-details-marker { display: none; }
 .rows .episode details[open] > summary { margin-bottom: .4rem; }
 .rows .episode details .rows { margin-left: .75rem; border-left: 2px solid var(--line); padding-left: .5rem; }
@@ -1209,6 +1216,16 @@ button.quiet[aria-pressed="true"] { border-color: var(--link); background: var(-
   .visits > li > .when br { display: none; }
   #story .rows .inline-form { flex: 1 1 100%; }
 }
+
+/* what to do next: the same box, first on an event, an episode and a campaign */
+.next { box-shadow: inset 3px 0 0 var(--link); }
+.next-steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .35rem; }
+.next-steps li::marker { color: var(--muted); }
+.next-state { color: var(--text-2); }
+.next-steps .next-state { margin-left: .4rem; }
+.next-action { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin-bottom: 0; }
+.next h3 { margin: 1rem 0 .3rem; font-size: var(--fs-text); }
+.plain-list { list-style: none; margin: 0; padding: 0; }
 
 /* a page's one action, beside its title */
 @media (min-width: 600px) { .page-actions { float: right; margin: 0; } }

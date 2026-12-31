@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
 {% block title %}{{ _("Episode") }}, seetact{% endblock %}
+{% block crumb_up %}{% if ep.campaign %}{{ m.crumb("/campaigns/" ~ ep.campaign.id, _("Campaign")) }}{% endif %}{% endblock %}
 {% block crumb_tail %}{{ _("Episode") }}{% endblock %}
 {% block main_class %}detail one-column{% endblock %}
 {% block head %}{% if refresh_s %}<meta http-equiv="refresh" content="{{ refresh_s }}">{% endif %}{% endblock %}
@@ -13,7 +14,20 @@
     {{ m.reach(ep.reach) }} {{ m.outcome(ep.outcome) }}{{ m.listed(ep.listed_by, ep.c2) }}{% if ep.dismissed %} <span class="pill">{% trans n=ep.dismissed %}{{ n }} dismissed{% endtrans %}</span>{% endif %}{% if ep.expected %} <span class="pill">{% trans n=ep.expected %}{{ n }} expected{% endtrans %}</span>{% endif %}
     {% for c in ep.correlations %} <span class="pill outcome-open">{{ c.title }}</span>{% endfor %}</p>
   {% if ep.machines or ep.served_by %}<p>{% for t in ep.shown_targets %}{% if t.device %}{% trans %}On{% endtrans %} {{ m.place(t) }}. {% endif %}{% endfor %}{% for x in ep.served_by %}{% trans site=x.site, device=x.by|map(attribute="name")|join(", ") %}{{ device }} serves {{ site }} from behind the proxy.{% endtrans %} {% endfor %}</p>{% endif %}
-  {% if ep.guide %}<p><a href="/guides/{{ ep.guide.id }}?site={{ ep.site|urlencode }}">{% trans title=ep.guide.title %}What to do now: {{ title }}{% endtrans %}</a></p>{% endif %}
+</section>
+
+<section class="panel next" id="next" aria-labelledby="next-title">
+  <h2 id="next-title">{{ _("What to do next") }}</h2>
+  {% if ep.dismissed and ep.dismissed == ep.events %}<p>{{ _("Every event of this episode was dismissed: nothing is left to decide.") }}</p>
+  {% else %}
+  <ol class="next-steps">
+    {% if ep.guide %}<li><a href="/guides/{{ ep.guide.id }}?site={{ ep.site|urlencode }}">{{ _("Follow the guide") }}</a> <span class="next-state">{{ ep.guide.title }}</span></li>{% endif %}
+    <li><a href="#assess">{{ _("Is it a real problem?") }}</a> <span class="next-state">{{ _("Read what seetact already knows about it.") }}</span></li>
+    {% if ai %}<li><a href="#triage">{{ _("Ask the AI") }}</a> <span class="next-state">{{ ai_text }}.</span></li>{% endif %}
+    <li>{% if in_case %}<a href="/cases/{{ in_case.id }}">{{ _("Decide in the case") }}</a> <span class="next-state">{{ in_case.title }}</span>
+      {% else %}<a href="#case">{% if can_open_case %}{{ _("Start a case") }}{% else %}{{ _("Case") }}{% endif %}</a> <span class="next-state">{% if can_open_case %}{{ _("When it needs a decision, or work by someone.") }}{% else %}{{ _("This episode is in no case.") }}{% endif %}</span>{% endif %}</li>
+  </ol>
+  {% endif %}
 </section>
 
 <section class="panel assess" id="assess">

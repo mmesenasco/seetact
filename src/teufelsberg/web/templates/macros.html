@@ -62,6 +62,9 @@
 {% if ai %}{% if ai.hypothesis %} <span class="pill ai-pill" title="{{ _('The latest AI triage of this episode: AI-generated, may be wrong. The level never depends on it.') }}">{% trans hypothesis=ai.hypothesis %}AI: {{ hypothesis }}{% endtrans %}</span>{% endif %}{% if ai.investigated %} <span class="pill ai-pill" title="{{ _('An AI investigation reported on this episode: read it on the episode page.') }}">{{ _("Investigated") }}</span>{% endif %}{% endif %}
 {%- endmacro %}
 
+{# A step of the path above the page: Events / Campaign / Episode / Event. #}
+{% macro crumb(href, label) %} <span aria-hidden="true">/</span> <a href="{{ href }}">{{ label }}</a>{% endmacro %}
+
 {% macro types_text(x) -%}
 {{ x.shown_types|join(", ") }}{% if x.more_types %} {% trans n=x.more_types %}and {{ n }} more{% endtrans %}{% endif %}
 {%- endmacro %}
@@ -70,49 +73,58 @@
 {% if first %}{{ _("On") }}{% else %}{{ _("on") }}{% endif %} {% for t in x.shown_targets %}{{ place(t) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if x.more_targets %} {% trans n=x.more_targets %}and {{ n }} more{% endtrans %}{% endif %}
 {%- endmacro %}
 
+{# Lists: the title opens the page of what the row is; the line of counts, when there is
+   something inside, unfolds it. Never the one for the other. #}
+{% macro inside(folds) -%}
+{% if folds %}<details><summary class="row-meta">{{ caller() }}</summary>{% else %}<span class="row-meta">{{ caller() }}</span>{% endif %}
+{%- endmacro %}
+
 {# A campaign (ADR 0077): one row, its episodes inside, none hidden. #}
 {% macro campaign_row(c) -%}
-<li class="episode campaign"><span class="when" title="{{ c.utc }}">{{ c.span }}</span><span class="grow">
-  <details><summary><span class="row-what" title="{{ c.types|join(", ") }}">{{ types_text(c) }}</span>
+<li class="episode campaign"><span class="when" title="{{ c.utc }}">{{ c.span }}</span><div class="grow">
+  <a class="row-title" href="/campaigns/{{ c.campaign_id }}" title="{{ c.types|join(", ") }}">{{ types_text(c) }}</a>
     <span class="pill campaign-pill">{% trans n=c.visits %}campaign, {{ n }} episodes{% endtrans %}</span> {{ reach(c.reach, false) }} {{ outcome(c.outcome) }}
     <span class="row-line">{% if c.actor %}{% trans actor=c.actor %}From {{ actor }}{% endtrans %}{% else %}{% trans n=c.addresses %}From {{ n }} addresses{% endtrans %}{% endif %}{% if c.shown_targets %} {{ on_places(c) }}{% endif %}, {% trans time=c.lasted %}over {{ time }}{% endtrans %}</span>
-    <span class="row-meta">{% trans n=c.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}, {{ c.sources|join(", ") }}{% if c.elsewhere %}. {% trans n=c.elsewhere %}{{ n }} more episode on its page{% pluralize %}{{ n }} more episodes on its page{% endtrans %}{% endif %}</span></summary>
-    <p class="notes-small"><a href="/campaigns/{{ c.campaign_id }}">{{ _("Open the campaign") }}</a></p>
+    {% call inside(true) %}{% trans n=c.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}, {{ c.sources|join(", ") }}{% if c.elsewhere %}. {% trans n=c.elsewhere %}{{ n }} more episode on its page{% pluralize %}{{ n }} more episodes on its page{% endtrans %}{% endif %}{% endcall %}
     <ul class="rows">{% for ep in c.members %}{{ episode_row(ep) }}{% endfor %}</ul>
-  </details></span>{{ severity(c.max_severity, c.band) }}</li>
+  </details></div>{{ severity(c.max_severity, c.band) }}</li>
 {%- endmacro %}
 
 {% macro episode_row(ep) -%}
-{% if ep.seetact %}
-<li class="episode self-row"><span class="when" title="{{ ep.utc }}">{{ ep.span }}</span><span class="grow">
-  <details><summary>{{ seetact_label(ep.seetact) }} {{ ep.sentences[0] }}{% if ep.sentences | length > 1 %} {% trans n=ep.sentences | length - 1 %}and {{ n }} more{% endtrans %}{% endif %}<br>
-    <span class="muted">{% trans site=ep.site %}Not an event of your tools: seetact itself, on site {{ site }}.{% endtrans %}</span></summary>
+{% if ep.seetact and ep.rows | length == 1 %}{{ seetact_row(ep.rows[0]) }}
+{% elif ep.seetact %}
+<li class="episode self-row"><span class="when" title="{{ ep.utc }}">{{ ep.span }}</span><div class="grow">
+  {{ seetact_label(ep.seetact) }} <span class="row-what">{{ ep.sentences[0] }}{% if ep.sentences | length > 1 %} {% trans n=ep.sentences | length - 1 %}and {{ n }} more{% endtrans %}{% endif %}</span>
+    <span class="row-line">{% trans site=ep.site %}Not an event of your tools: seetact itself, on site {{ site }}.{% endtrans %}</span>
+    {% call inside(true) %}{% trans n=ep.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}{% endcall %}
     <ul class="rows">{% for e in ep.rows %}{{ seetact_row(e) }}{% endfor %}</ul>
-  </details></span>{{ severity(ep.max_severity, ep.band) }}</li>
+  </details></div>{{ severity(ep.max_severity, ep.band) }}</li>
 {% else %}
-<li class="episode"><span class="when" title="{{ ep.utc }}">{{ ep.span }}</span><span class="grow">
-  <details><summary><span class="row-what" title="{{ ep.types|join(", ") }}">{{ types_text(ep) }}</span>
+{% set folds = ep.rows | length > 1 %}
+<li class="episode"><span class="when" title="{{ ep.utc }}">{{ ep.span }}</span><div class="grow">
+  <a class="row-title" href="/episodes/{{ ep.first_event_id }}" title="{{ ep.types|join(", ") }}">{{ types_text(ep) }}</a>
     {{ reach(ep.reach, false) }} {{ outcome(ep.outcome) }}{{ listed(ep.listed_by, ep.c2) }}{% if ep.dismissed %} <span class="pill">{% trans n=ep.dismissed %}{{ n }} dismissed{% endtrans %}</span>{% endif %}{% if ep.expected %} <span class="pill">{% trans n=ep.expected %}{{ n }} expected{% endtrans %}</span>{% endif %}
-    {% for c in ep.correlations %} <span class="pill outcome-open" title="{{ _('A correlation rule found a pattern that includes events of this episode.') }}">{{ c.title }}</span>{% endfor %}{{ ai_tag(ep.ai) }}{% if ep.of_campaign %} <span class="pill campaign-pill">{% trans n=ep.of_campaign.episodes %}in a campaign of {{ n }}{% endtrans %}</span>{% endif %}{% if ep.related %} <span class="pill" title="{{ _('Something ties it to another episode, not enough to join them: open it to see what.') }}">{{ _("may be related") }}</span>{% endif %}
+    {% for c in ep.correlations %} <span class="pill outcome-open" title="{{ _('A correlation rule found a pattern that includes events of this episode.') }}">{{ c.title }}</span>{% endfor %}{{ ai_tag(ep.ai) }}{% if ep.of_campaign %} <a class="pill campaign-pill" href="/campaigns/{{ ep.of_campaign.id }}">{% trans n=ep.of_campaign.episodes %}in a campaign of {{ n }}{% endtrans %}</a>{% endif %}{% if ep.related %} <span class="pill" title="{{ _('Something ties it to another episode, not enough to join them: open it to see what.') }}">{{ _("may be related") }}</span>{% endif %}
     <span class="row-line">{% if ep.actor %}{% trans actor=ep.actor %}From {{ actor }}{% endtrans %}{% if ep.shown_targets %} {{ on_places(ep) }}{% endif %}{% elif ep.shown_targets %}{{ on_places(ep, true) }}{% endif %}</span>
-    <span class="row-meta">{% trans n=ep.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}, {{ ep.tools_text }}{% if ep.may_start_earlier %}, {{ _("may have started earlier") }}{% endif %}</span></summary>
-    <p class="notes-small"><a href="/episodes/{{ ep.rows[-1].id }}">{{ _("Open the episode") }}</a></p>
-    {% if ep.guide %}<p class="notes-small"><a href="/guides/{{ ep.guide.id }}?site={{ ep.site|urlencode }}">{% trans title=ep.guide.title %}What to do now: {{ title }}{% endtrans %}</a></p>{% endif %}
-    <ul class="rows">{% for e in ep.rows %}{{ event_row(e) }}{% endfor %}</ul>
+    {% call inside(folds) %}{% trans n=ep.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}, {{ ep.tools_text }}{% if not folds and ep.rows and ep.rows[0].count > 1 %}, {% trans n=ep.rows[0].count, first=ep.rows[0].first_clock %}×{{ n }}, first at {{ first }}{% endtrans %}{% endif %}{% if ep.may_start_earlier %}, {{ _("may have started earlier") }}{% endif %}{% endcall %}
+    {% if folds %}<ul class="rows">{% for e in ep.rows %}{{ event_row(e) }}{% endfor %}</ul>
     {% if ep.items_truncated %}<p class="notes-small"><a href="/events?view=all&amp;actor={{ ep.actor|urlencode }}">{{ _("All the events of this episode") }}</a></p>{% endif %}
-  </details></span>{{ severity(ep.max_severity, ep.band) }}</li>
+  </details>{% endif %}
+    {% if ep.guide %}<span class="row-meta"><a href="/guides/{{ ep.guide.id }}?site={{ ep.site|urlencode }}">{% trans title=ep.guide.title %}What to do now: {{ title }}{% endtrans %}</a></span>{% endif %}
+  </div>{{ severity(ep.max_severity, ep.band) }}</li>
 {% endif %}
 {%- endmacro %}
 
-{# Neighbours of one network seen together (ADR 0070, point 4): one row, its episodes inside. #}
+{# Neighbours of one network seen together (ADR 0070, point 4): one row, its episodes
+   inside. They share a moment and have no page, so the title opens nothing. #}
 {% macro group_row(g) -%}
-<li class="episode neighbours"><span class="when" title="{{ g.utc }}">{{ g.span }}</span><span class="grow">
-  <details><summary><span class="row-what">{{ types_text(g) }}</span>
+<li class="episode neighbours"><span class="when" title="{{ g.utc }}">{{ g.span }}</span><div class="grow">
+  <span class="row-what">{{ types_text(g) }}</span>
     <span class="pill" title="{{ _('Neighbouring addresses of one network, at the same time: shown together; each still counts on its own.') }}">{{ _("neighbours") }}</span> {{ reach(g.reach, false) }} {{ outcome(g.outcome) }}{% if g.not_blocked %} <span class="pill outcome-open">{% trans n=g.not_blocked %}{{ n }} not blocked{% endtrans %}</span>{% endif %}{% set triaged = g.members | selectattr("ai") | list | length %}{% if triaged %} <span class="pill ai-pill" title="{{ _('Episodes of this group with an AI triage: AI-generated, may be wrong.') }}">{% trans n=triaged %}AI: {{ n }} triaged{% endtrans %}</span>{% endif %}
     <span class="row-line">{% if g.by_organisation %}{% trans n=g.addresses, network=g.label %}From {{ n }} addresses of {{ network }}{% endtrans %}{% else %}{% trans n=g.addresses, network=g.label %}From {{ n }} addresses in {{ network }}{% endtrans %}{% endif %}{% if g.shown_targets %} {{ on_places(g) }}{% endif %}</span>
-    <span class="row-meta">{% trans n=g.events %}{{ n }} event{% pluralize %}{{ n }} events{% endtrans %}</span></summary>
+    {% call inside(true) %}{% trans n=g.events, episodes=g.members|length %}{{ n }} event in {{ episodes }} episodes{% pluralize %}{{ n }} events in {{ episodes }} episodes{% endtrans %}{% endcall %}
     <ul class="rows">{% for ep in g.members %}{{ episode_row(ep) }}{% endfor %}</ul>
-  </details></span>{{ severity(g.max_severity, g.band) }}</li>
+  </details></div>{{ severity(g.max_severity, g.band) }}</li>
 {%- endmacro %}
 
 {% macro episode_rows(episodes) -%}

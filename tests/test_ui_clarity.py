@@ -14,7 +14,7 @@ CSS = Path(__file__).parents[1] / "src/teufelsberg/web/static/app.css"
 
 
 def _event_url(c: TestClient) -> str:
-    m = re.search(r'href="(/events/[0-9A-Za-z-]+)"', c.get("/events?view=events").text)
+    m = re.search(r'href="(/events/[0-9A-Za-z-]+)"', c.get("/events?view=all").text)
     assert m
     return m.group(1)
 

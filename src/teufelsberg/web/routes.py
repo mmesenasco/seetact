@@ -21,6 +21,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
 
 from teufelsberg import api, events_api, guides_api, neighbours, scoped_exceptions_api
+from teufelsberg.ai.episode_source import episode_head
 from teufelsberg.api import HumanDecision
 from teufelsberg.assessment import on_lists
 from teufelsberg.auth import access
@@ -32,6 +33,7 @@ from teufelsberg.auth.sites import (
     visible_site_ids,
     visible_sites,
 )
+from teufelsberg.campaign_book import places_of
 from teufelsberg.db.models import AiTriage, EngineInput, Event, SiteState, Source
 from teufelsberg.explain import CONTACT_TYPE, REPUTATION_TYPE, explain
 from teufelsberg.explain_facts import cve_facts
@@ -93,7 +95,7 @@ def _ctx(
     }
 
 
-async def _with_ai(runtime: Runtime, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+async def with_ai(runtime: Runtime, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Episode rows with what AI made of them: the hypothesis of the latest successful
     triage, and whether an investigation reported. Looked up by first event, as the
     episode page does; nothing is sent anywhere."""
@@ -230,7 +232,7 @@ async def overview(request: Request, principal: ReadP, site: str | None = None) 
             strip_label=strip_label,
             recent=[{**c.__dict__, "clock": views.clock(c.at, now)} for c in recent],
             episodes=views.with_campaigns(
-                await _with_ai(
+                await with_ai(
                     runtime,
                     [_with_guide(runtime, views.episode_row(ep, now)) for ep in episodes["items"]],
                 ),
@@ -695,7 +697,7 @@ async def events(
             events=[_event_row(e, now) for e in page["items"]],
             episodes=views.with_groups(
                 views.with_campaigns(
-                    await _with_ai(
+                    await with_ai(
                         runtime,
                         [
                             _with_guide(runtime, views.episode_row(ep, now))
@@ -1042,6 +1044,18 @@ async def event(request: Request, principal: ReadP, event_id: str) -> Response:
         if row.actor_internal or proxy is not None
         else await scanner_of(runtime, row.site_id, row.actor)
     )
+    head = None
+    if row.category != SELF_CATEGORY:  # what is about seetact itself has no episode to judge
+        head = await episode_head(runtime, event_id)
+    episode: dict[str, Any] | None = None
+    if head is not None:
+        async with runtime.sessionmaker() as s:
+            placed, _near = await places_of(s, [head.first_event_id])
+        episode = {
+            "id": head.first_event_id,
+            "events": len(head.events),
+            "campaign": placed.get(head.first_event_id),
+        }
     return render(
         request,
         "event.html",
@@ -1057,6 +1071,7 @@ async def event(request: Request, principal: ReadP, event_id: str) -> Response:
                 "last_seen_text": when(detail["last_seen_at"]),
                 "raw_expected": row.raw_ref is not None,
             },
+            episode=episode,
             attributes=attributes,
             rule_details=rule_details,
             intel=views.intel(detail["attributes"] or {}),

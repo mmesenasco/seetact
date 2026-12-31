@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
 {% block title %}{{ _("Event") }}, seetact{% endblock %}
+{% block crumb_up %}{% if episode %}{% if episode.campaign %}{{ m.crumb("/campaigns/" ~ episode.campaign.id, _("Campaign")) }}{% endif %}{{ m.crumb("/episodes/" ~ episode.id, _("Episode")) }}{% endif %}{% endblock %}
 {% block crumb_tail %}{{ _("Event") }}{% endblock %}
 {% block main_class %}detail{% endblock %}
 {% block content %}
@@ -47,6 +48,14 @@
   {% endif %}
 </section>
 
+{% if episode %}
+<section class="panel next" id="next" aria-labelledby="next-title">
+  <h2 id="next-title">{{ _("What to do next") }}</h2>
+  <p>{% if episode.events > 1 %}{% trans n=episode.events %}This is one of {{ n }} events of an episode. Whether it is a real problem, the AI triage and the case are on the episode's page.{% endtrans %}{% else %}{{ _("Whether it is a real problem, the AI triage and the case are on the page of its episode.") }}{% endif %}</p>
+  <p class="next-action"><a class="button" href="/episodes/{{ episode.id }}">{{ _("Open the episode") }}</a></p>
+</section>
+{% endif %}
+
 <div class="detail-side">
 <section class="panel explain-panel" id="what-it-means">
   <h2>{{ _("What it means") }}</h2>
@@ -74,7 +83,7 @@
   <h2>{{ _("What the source reported") }}</h2>
   <dl class="facts">
     <dt>{{ _("Source") }}</dt><dd>{{ e.source }}{% if e.source_class %}, {% trans cls=e.source_class %}class {{ cls }}{% endtrans %}{% endif %}{% if e.source_reliability %}, {% trans r=e.source_reliability %}reliability {{ r }}{% endtrans %}{% endif %}</dd>
-    {% if e.actor %}<dt>{{ _("Who") }}</dt><dd><span class="data">{{ e.actor }}</span>, {% if e.actor_internal %}{{ _("inside your networks") }}{% else %}{{ _("outside your networks") }}{% endif %}. <a href="{{ actor_url }}">{{ _("Other events from this address") }}</a>, <a href="/episodes/{{ e.id }}">{{ _("its episode") }}</a></dd>{% endif %}
+    {% if e.actor %}<dt>{{ _("Who") }}</dt><dd><span class="data">{{ e.actor }}</span>, {% if e.actor_internal %}{{ _("inside your networks") }}{% else %}{{ _("outside your networks") }}{% endif %}. <a href="{{ actor_url }}">{{ _("Other events from this address") }}</a></dd>{% endif %}
     {% if proxy %}<dt>{{ _("CDN or proxy") }}</dt><dd>{% trans who=proxy.name %}{{ who }} address: the request came through {{ who }}, so the visitor's own address is hidden behind it. Not matched against indicator lists, not counted as an attacker.{% endtrans %}</dd>{% endif %}
     {% if scanner %}<dt>{{ _("Research scanner") }}</dt><dd>{% trans who=scanner.operator %}{{ who }}, reverse DNS confirmed{% endtrans %} (<span class="data">{{ scanner_name }}</span>). <a href="{{ scanner.url }}" rel="noopener noreferrer">{% trans who=scanner.operator %}About {{ who }}'s scans{% endtrans %}</a></dd>{% endif %}
     {% if organisation %}<dt>{{ _("Organisation") }}</dt><dd><span class="data">{{ organisation.label }}</span> <span class="hint">{{ _("The network that announces the address: context, not a verdict.") }} <a href="https://db-ip.com">{{ _("IP geolocation by DB-IP") }}</a></span></dd>{% endif %}

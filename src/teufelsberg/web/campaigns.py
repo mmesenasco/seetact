@@ -18,8 +18,10 @@ from teufelsberg.auth.scopes import Principal, require_scope
 from teufelsberg.i18n import _, ngettext
 from teufelsberg.network_context import organisation_of
 from teufelsberg.plain import plain_types
+from teufelsberg.reach import ORDER
 from teufelsberg.runtime import get_runtime
 from teufelsberg.web import localtime, views
+from teufelsberg.web.routes import with_ai
 from teufelsberg.web.sources import page_ctx
 from teufelsberg.web.templating import render
 
@@ -58,6 +60,21 @@ def title_of(
     )[:200]
 
 
+def start_with(visits: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] | None:
+    """The episode to judge first: the one that got furthest, then the most severe, then
+    the newest. None when a person dismissed them all."""
+    left = [v for v in visits if int(v["dismissed"]) < int(v["events"])]
+    return max(
+        left,
+        key=lambda v: (
+            ORDER.index(v["reach"]) if v["reach"] in ORDER else -1,
+            int(v["max_severity"]),
+            str(v["last_seen_at"]),
+        ),
+        default=None,
+    )
+
+
 @router.get("/campaigns/{campaign_id}")
 async def campaign_page(request: Request, principal: ReadP, campaign_id: str) -> Response:
     runtime = get_runtime(request)
@@ -90,6 +107,10 @@ async def campaign_page(request: Request, principal: ReadP, campaign_id: str) ->
                 "line": c["actor_count"] > 1 or len(places) > 1,
             }
         )
+    visits = await with_ai(runtime, visits)
+    refs = [str(v["first_event_id"]) for v in visits]
+    async with runtime.sessionmaker() as s:
+        in_cases = await cases.active_cases_of(s, site_id, refs)
     who = []
     for actor in c["actors"]:
         org = organisation_of(runtime, site_id, actor)
@@ -116,6 +137,11 @@ async def campaign_page(request: Request, principal: ReadP, campaign_id: str) ->
             "utc_last": localtime.utc_stamp(last.astimezone(UTC)),
             "going_on": now - last < timedelta(hours=1),
             "visits": visits,
+            "start_with": start_with(visits),
+            "ai": runtime.triager.configured() or any(v["ai"] for v in visits),
+            "triaged": sum(1 for v in visits if v["ai"]),
+            "in_cases": in_cases,
+            "free": len(visits) > sum(x["episodes"] for x in in_cases),
             "who": who,
             "more_who": max(0, c["actor_count"] - len(who)),
             "places": places,

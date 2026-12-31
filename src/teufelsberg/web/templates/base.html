@@ -74,7 +74,7 @@
 <header class="header">
   <nav class="crumbs" aria-label="{{ _('You are here') }}">
     {% if section == "settings" %}<a href="/settings">{{ _("Settings") }}</a>{% if ns.sub %} <span aria-hidden="true">/</span> <a href="{{ ns.sub[0] }}">{{ ns.sub[1] }}</a>{% endif %}
-    {% else %}{% for href, key, label in main_items if key == section %}<a href="{{ href }}">{{ label }}</a>{% endfor %}{% endif %}{% if self.crumb_tail() | trim %} <span aria-hidden="true">/</span> <span class="here" aria-current="page">{% block crumb_tail %}{% endblock %}</span>{% endif %}
+    {% else %}{% for href, key, label in main_items if key == section %}<a href="{{ href }}">{{ label }}</a>{% endfor %}{% endif %}{% block crumb_up %}{% endblock %}{% if self.crumb_tail() | trim %} <span aria-hidden="true">/</span> <span class="here" aria-current="page">{% block crumb_tail %}{% endblock %}</span>{% endif %}
   </nav>
   {% if badge %}
   <a class="badge" href="/history?site={{ badge.site }}#now">{{ m.mark() }}
