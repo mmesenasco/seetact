@@ -47,12 +47,17 @@ def test_points_say_more_on_hover() -> None:
     js = (STATIC / "display.js").read_text()
     hover = js[js.index("function hover(") :]
     hover = hover[: hover.index("\n  }\n")]
-    assert 'svg("title"' in hover  # a native tooltip: no markup from the data
-    assert "textContent" in hover
+    assert "innerHTML" not in js  # the data stays text
+    shown = js[js.index("function showTip(") :]
+    assert "textContent" in shown[: shown.index("\n  }\n")]
     for key in ("hover_events", "hover_listed", "hover_types", "hover_last", "hover_look"):
         assert "T." + key in hover
     assert js.count("hover(overlay,") >= 2  # countries and arc origins on the map
     assert js.count("hover(lens,") >= 2  # and in the inset
+    assert js.count("hover(world,") == 1  # and on the polar picture
+    # drawn again every minute: what a person reads stays, on both pictures
+    assert js.count("    refreshTip();") == 2
+    assert 'id="map-tip"' in (STATIC.parent / "templates" / "display.html").read_text()
     css = (STATIC / "display.css").read_text()
     assert "pointer-events" in _rule(css, ".world .hit")
 
