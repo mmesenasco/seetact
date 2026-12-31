@@ -21,6 +21,7 @@ coordinator will too (ADR 0071).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal
@@ -155,6 +156,26 @@ async def active_case_of(s: AsyncSession, site_id: str, first_event_id: str) -> 
             .limit(1)
         )
     ).scalar_one_or_none()
+
+
+async def active_cases_of(
+    s: AsyncSession, site_id: str, first_event_ids: Sequence[str]
+) -> list[dict[str, Any]]:
+    """The cases, not closed or discarded, that hold any of these episodes, and how many
+    of them each holds."""
+    found = await s.execute(
+        select(Case.id, Case.title, func.count())
+        .join(CaseLink, CaseLink.case_id == Case.id)
+        .where(
+            CaseLink.site_id == site_id,
+            CaseLink.kind == EPISODE,
+            CaseLink.ref.in_(list(first_event_ids)),
+            Case.state.in_(ACTIVE),
+        )
+        .group_by(Case.id, Case.title)
+        .order_by(func.count().desc(), Case.id)
+    )
+    return [{"id": i, "title": title, "episodes": n} for i, title, n in found.all()]
 
 
 async def _link(

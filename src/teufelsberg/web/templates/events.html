@@ -31,7 +31,7 @@
 
 <section class="panel">
   {% if by_episode %}
-  {% if episodes %}<div class="with-info read-as"><strong>{{ read_as }}</strong>{{ m.explain(_("this list"), _("An episode is what one address did: its events, each within 15 minutes of the previous one. A campaign is several episodes tied by a reason, such as the same address that comes back. Open a row to see what is inside.")) }}</div>{% endif %}
+  {% if episodes %}<div class="with-info read-as"><strong>{{ read_as }}</strong>{{ m.explain(_("this list"), _("An episode is what one address did: its events, each within 15 minutes of the previous one. A campaign is several episodes tied by a reason, such as the same address that comes back. The title opens its page; the line with the arrow shows what is inside.")) }}</div>{% endif %}
   {% if window and window.truncated %}<p class="notice" role="status">{{ _("This window holds more than can be grouped at once: only the most recent part is shown. Narrow the filters or go to older events.") }}</p>{% endif %}
   {% if episodes %}
   {{ m.episode_rows(episodes) }}
