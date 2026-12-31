@@ -115,7 +115,10 @@ main.live-main { font-size: 1rem; max-width: none; padding: .7rem 1.25rem .8rem;
 .world .mark-open { fill: none; stroke: var(--attention); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .world .arc-origin { fill: var(--text-2); }
 /* hover targets: invisible, larger than the point, above the labels */
-.world .hit { fill: transparent; stroke: none; pointer-events: all; cursor: help; }
+.world .hit { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
+.map-tip { position: fixed; left: 0; top: 0; z-index: 5; display: grid; gap: .15rem; max-width: min(24rem, calc(100vw - 1rem)); padding: .55rem .75rem; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--raised); color: var(--text-2); font-size: .85rem; line-height: 1.35; overflow-wrap: anywhere; pointer-events: none; }
+.map-tip[hidden] { display: none; }
+.map-tip b { color: var(--text); font-size: .95rem; }
 .world .mark-out { fill: var(--map-listed); stroke: var(--attention); stroke-width: 2; }
 .world .site-ring { fill: none; stroke: var(--map-site); stroke-width: 3; }
 .world .site-core { fill: var(--map-site); }

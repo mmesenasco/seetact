@@ -193,9 +193,65 @@
       parent.appendChild(svg("path", { "class": "mark-open", d: "M" + pts.join("L") + "Z" }));
     }
   }
-  /* What a point says on hover: a transparent target a little
-     larger than the point, with a native tooltip. textContent only: the data stays text. */
-  function hover(parent, p, r, k, name) {
+  /* What a point says: a transparent target a little larger than the point, and one panel
+     beside it. A pointer over the point shows it at once; a click or a tap keeps it until
+     the next one elsewhere, or Escape. The map is drawn again every minute, so the panel
+     is not a child of the point: it finds the same place again, or goes with it.
+     textContent only: the data stays text. */
+  var tip = null, tipFor = null, tipKept = false;
+  function placeTip(hit) {
+    var b = hit.getBoundingClientRect(), t = tip.getBoundingClientRect(), gap = 8;
+    var left = Math.max(gap, Math.min(b.left + b.width / 2 - t.width / 2, window.innerWidth - gap - t.width));
+    var top = b.top - gap - t.height;
+    if (top < gap) top = b.bottom + gap;
+    tip.style.left = Math.round(left) + "px";
+    tip.style.top = Math.round(top) + "px";
+  }
+  function showTip(hit) {
+    clear(tip);
+    hit.says.forEach(function (line, i) {
+      var row = document.createElement(i ? "span" : "b");
+      row.textContent = line;
+      tip.appendChild(row);
+    });
+    tip.hidden = false;
+    tipFor = hit.key;
+    placeTip(hit);
+  }
+  function hideTip() {
+    tip.hidden = true;
+    tipFor = null;
+    tipKept = false;
+  }
+  function refreshTip() {
+    if (!tip || tipFor === null) return;
+    var same = null;
+    Array.prototype.forEach.call($("map").querySelectorAll(".hit"), function (h) { if (h.key === tipFor) same = h; });
+    if (same) showTip(same); else hideTip();
+  }
+  function startTips() {
+    tip = $("map-tip");
+    var map = $("map");
+    function hitOf(event) { return event.target.closest ? event.target.closest(".hit") : null; }
+    map.addEventListener("mouseover", function (event) {
+      var hit = hitOf(event);
+      if (hit && !tipKept) showTip(hit);
+    });
+    map.addEventListener("mouseout", function (event) {
+      if (hitOf(event) && !tipKept) hideTip();
+    });
+    document.addEventListener("click", function (event) {
+      var hit = hitOf(event);
+      if (hit && !(tipKept && tipFor === hit.key)) {
+        showTip(hit);
+        tipKept = true;
+      } else if (tipFor !== null && !tip.contains(event.target)) {
+        hideTip();
+      }
+    });
+    document.addEventListener("keydown", function (event) { if (event.key === "Escape") hideTip(); });
+  }
+  function hover(parent, p, r, k, name, inset) {
     var d = p.detail;
     if (!d) return;
     var lines = [name];
@@ -212,9 +268,8 @@
     if (d.types.length) lines.push(fmt(T.hover_types, { types: d.types.join(", ") }));
     if (d.last_at) lines.push(fmt(T.hover_last, { time: hhmm(d.last_at) }));
     var hit = svg("circle", { "class": "hit", cx: p.x, cy: p.y, r: Math.max(r, 8 * k).toFixed(3) });
-    var title = svg("title", {});
-    title.textContent = lines.join("\n");
-    hit.appendChild(title);
+    hit.says = lines;
+    hit.key = (inset ? "inset|" : "") + (p.code || p.country || "") + "|" + (p.city || "") + "|" + name;
     parent.appendChild(hit);
   }
   function countryName(m, code) {
@@ -358,6 +413,7 @@
       overlay.appendChild(svg("circle", { "class": "site-core", cx: site.x, cy: site.y, r: 3.5 * k }));
     }
     if (region) renderInset(m, region, max, k, place);
+    refreshTip();
   }
 
   /* --- the polar picture (UI review, December 2026) -------------------------------------
@@ -452,7 +508,7 @@
       var q = place(c);
       if (!q) return;
       var r = 4 + 8 * Math.sqrt(c.count / max);
-      var p = { x: q.x, y: q.y, listed: c.listed, look: c.look, name: c.name, count: c.count };
+      var p = { x: q.x, y: q.y, listed: c.listed, look: c.look, name: c.name, code: c.code, count: c.count, detail: c.detail };
       attacker(world, p, r, m.lists);
       taken.push(box(q.x, q.y, r));
       drawn.push({ p: p, r: r });
@@ -462,6 +518,8 @@
     });
     world.appendChild(svg("circle", { "class": "site-ring", cx: cx, cy: cy, r: 10 }));
     world.appendChild(svg("circle", { "class": "site-core", cx: cx, cy: cy, r: 4 }));
+    drawn.forEach(function (d) { hover(world, d.p, d.r * 1.25, 1, d.p.name); });
+    refreshTip();
   }
 
   /* --- labels that do not cover each other or the site ---------------------------------- */
@@ -586,11 +644,11 @@
       label(lens, c, r, ki, 11, taken, region);
     });
     shown.forEach(function (c) {
-      hover(lens, c, (3 + 6 * Math.sqrt(c.count / max)) * ki * 1.25, ki, c.name);
+      hover(lens, c, (3 + 6 * Math.sqrt(c.count / max)) * ki * 1.25, ki, c.name, true);
     });
     m.arcs.forEach(function (a) {
       if (a.x === null || !inside(region, a) || shown.some(function (c) { return c.x === a.x && c.y === a.y; })) return;
-      hover(lens, a, 2 * ki, ki, a.name || countryName(m, a.country));
+      hover(lens, a, 2 * ki, ki, a.name || countryName(m, a.country), true);
     });
     g.appendChild(lens);
     g.appendChild(svg("rect", { "class": "inset-border", x: X, y: Y, width: W, height: H }));
@@ -1100,6 +1158,7 @@
     feed();
   });
   tick();
+  startTips();
   window.setInterval(tick, 10000);
   window.setInterval(summary, SUMMARY_MS);
   window.setInterval(feed, FEED_MS);
