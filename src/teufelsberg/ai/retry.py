@@ -16,8 +16,9 @@ from collections.abc import Iterable
 
 from teufelsberg.ai.providers import Message
 
-# an event reference or an alias (e3, ip-2, host-1:443, step-4): pseudonyms, safe to send
-REF = re.compile(r"^(e\d{1,3}|[a-z]{1,12}-\d{1,4}(:\d{1,5})?|[a-z]{1,12})$")
+# a numbered reference (an event e3, a check c5, a report's k1) or an alias (ip-2,
+# host-1:443, step-4): pseudonyms, safe to send
+REF = re.compile(r"^([a-z]\d{1,3}|[a-z]{1,12}-\d{1,4}(:\d{1,5})?|[a-z]{1,12})$")
 MAX_LISTED = 80
 
 

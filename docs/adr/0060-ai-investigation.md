@@ -68,3 +68,13 @@ ADR 0008 maps the tier-2 analyst to the AI role `investigation`, and ADR 0009 de
 - Technical drafting: AI-assisted, reviewed and approved by the decision-makers
 
 Point 1 gains a second start: inside a case, the coordinator of [ADR 0071](0071-cases-and-ai-role-orchestration.md) starts an investigation after a triage with an intrusion hypothesis while the level is 4 or more. The limits of point 2, the hourly limit per site and the connection's budget apply unchanged, and an automatic investigation counts in them like one a person asked for.
+
+## Amendment (2026-12-31): evidence that cites what does not exist
+- Decision-makers: Massimiliano Mesenasco (maintainer, product owner)
+- Technical drafting: AI-assisted, reviewed and approved by the decision-makers
+
+**Context.** One wrong reference, repeated in the retry, discarded a whole investigation, with checks that had run and evidence that was right.
+
+**Decision.** Point 4 changes for references only. The retry names the events and the checks a report may cite. When the retry errs again, the evidence with the wrong reference is left out, the rest of the report is kept, and a note on the page says what was left out. A report with no valid evidence is still discarded, and so is one with a link or outside the schema.
+
+**Consequences.** A person reads a report whose evidence all exists, and knows when something is missing from it. The summary may still rest on what was left out: the note is there to say so.

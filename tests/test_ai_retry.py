@@ -33,3 +33,8 @@ def test_the_line_said_before_the_input() -> None:
     line = allowed_line({"ip-1", "e1"}, "relies_on")
     assert line.startswith("The references in this input, the only values relies_on may hold:")
     assert "{" not in line  # the input that follows is the first JSON of the message
+
+
+def test_every_numbered_reference_is_listed() -> None:
+    refs = ["e2", "e10", "c1", "k1", "l1", "r1", "p1", "v1", "ip-1", "203.0.113.7", "<b>"]
+    assert listed(refs) == "c1, e2, e10, ip-1, k1, l1, p1, r1, v1"
