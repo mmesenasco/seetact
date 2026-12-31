@@ -274,6 +274,53 @@ def test_an_unknown_reference_is_retried_once(client: TestClient) -> None:
     row = investigate(client, triage)
     assert row is not None
     assert row.status == "ok"
+    assert row.answer is not None
+    assert "evidence_refused" not in row.answer
+
+
+C1 = {"ref": "c1", "says": "seen for days"}
+C7 = {"ref": "c7", "says": "a check that never ran"}
+
+
+def test_the_retry_names_the_checks_and_no_alias(client: TestClient) -> None:
+    fake, triage = _triaged(client, asks(HISTORY), concludes(evidence=[C7]), concludes())
+    row = investigate(client, triage)
+    assert row is not None
+    assert row.status == "ok"
+    said = fake.calls[-1]["messages"][-1]["content"]
+    assert "may hold only these: c1, e1" in said
+    assert "ip-1" not in said
+
+
+def test_wrong_evidence_is_left_out_and_the_rest_kept(client: TestClient) -> None:
+    bad = concludes(evidence=[C1, C7, {"ref": "ip-1", "says": "x"}, {"ref": "<b>", "says": "x"}])
+    _fake, triage = _triaged(client, asks(HISTORY), bad, bad)
+    row = investigate(client, triage)
+    assert row is not None
+    assert (row.status, row.reason) == ("ok", None)
+    assert row.answer is not None
+    assert row.answer["evidence"] == [C1]
+    refused = row.answer["evidence_refused"]
+    assert (refused["cited"], refused["other"]) == (["c7", "ip-1"], 1)
+    assert "c1" in refused["known"]
+    assert "ip-1" not in refused["known"]
+    assert "evidence_refused" in inv.report_warnings(row.answer, row.input)
+    page = client.get(f"/episodes/{triage.first_event_id}").text
+    assert "it was left out. It cited c7, ip-1 and 1 other reference" in page
+
+
+def test_a_report_with_no_valid_evidence_is_discarded_and_says_why(client: TestClient) -> None:
+    bad = concludes(evidence=[C7])
+    _fake, triage = _triaged(client, asks(HISTORY), bad, bad)
+    row = investigate(client, triage)
+    assert row is not None
+    assert (row.status, row.reason, row.answer) == ("failed", "unknown_reference", None)
+    assert row.reason_detail is not None
+    assert row.reason_detail["cited"] == ["c7"]
+    assert (
+        "It cited c7; the episode has c1, e1"
+        in client.get(f"/episodes/{triage.first_event_id}").text
+    )
 
 
 def test_the_role_uses_the_triages_models_when_it_has_none(client: TestClient) -> None:

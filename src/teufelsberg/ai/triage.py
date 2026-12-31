@@ -279,7 +279,7 @@ class InvalidAnswer(Exception):
 
 
 # an event reference or an alias (ip-3, host-2:443): pseudonyms, safe to show and log
-REF = re.compile(r"^(e\d{1,3}|[a-z]{1,12}-\d{1,4}(:\d{1,5})?)$")
+REF = re.compile(r"^([a-z]\d{1,3}|[a-z]{1,12}-\d{1,4}(:\d{1,5})?)$")
 MAX_SHOWN = 8
 
 

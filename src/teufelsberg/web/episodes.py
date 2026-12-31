@@ -119,7 +119,10 @@ def wrong_references_label(detail: dict[str, Any]) -> str:
     return said.format(cited=cited, n=other, known=known)
 
 
-def warning_label(code: str) -> str:
+def warning_label(code: str, detail: dict[str, Any] | None = None) -> str:
+    if code == "evidence_refused":
+        text = _("Part of the evidence rested on something that does not exist: it was left out.")
+        return f"{text} {wrong_references_label(detail)}" if detail else text
     return {
         "inconsistent": _(
             "The summary does not match the hypothesis: it describes as targeted what it "
@@ -271,7 +274,7 @@ def _investigation_view(
         "hypothesis": hypothesis_label(str(answer.get("hypothesis", ""))) if answer else None,
         "confidence": confidence_label(str(answer.get("confidence", ""))) if answer else None,
         "action": action_label(str(answer.get("would_propose") or "")) if answer else "",
-        "reason_text": reason_label(row.reason),
+        "reason_text": reason_label(row.reason, row.reason_detail),
         "tokens": f"{row.input_tokens + row.output_tokens:,}",
         "limit": {
             "rounds": _("It reached its limit of rounds of checks."),
@@ -280,7 +283,7 @@ def _investigation_view(
         }.get(str(answer.get("limit_reached") or ""), ""),
         "event_refs": _event_refs(episode, row) if answer else {},
         "warnings": [
-            warning_label(w)
+            warning_label(w, answer.get("evidence_refused"))
             for w in report_warnings(row.answer, row.input, [c.result or {} for c in checks])
         ],
         "location_text": location_check_label(row.location_check or "", row.location_requested)

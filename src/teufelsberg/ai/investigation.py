@@ -210,6 +210,7 @@ def report_warnings(
     ``inconsistent`` and ``unknown_cve``; ``timeline_unanchored`` (a line that cites no
     event and gives no explicit range: a total put on one day, a check result, a line
     with no time); ``cve_alluded`` (CVEs mentioned when the input names none);
+    ``evidence_refused`` (evidence left out because it cited what does not exist);
     ``network_claim`` (other addresses said to share the actor's network when neither the
     input nor the checks' ``results`` showed one)."""
     if not answer:
@@ -232,6 +233,8 @@ def report_warnings(
         *(str(e.get("says") or "") for e in answer.get("evidence") or [] if isinstance(e, Mapping)),
     ]
     out: list[str] = []
+    if answer.get("evidence_refused"):
+        out.append("evidence_refused")
     if answer.get("hypothesis") in HARMLESS and says_targeted(str(answer.get("summary") or "")):
         out.append("inconsistent")
     known = input_cves(payload)
@@ -250,9 +253,15 @@ def report_warnings(
 
 
 class InvalidTurn(Exception):
-    def __init__(self, code: str) -> None:
+    def __init__(self, code: str, detail: dict[str, Any] | None = None) -> None:
         self.code = code
+        self.detail = detail  # the references cited and those that exist, never model text
         super().__init__(code)
+
+
+def citable(refs: Iterable[str]) -> frozenset[str]:
+    """What a piece of evidence may cite: events and checks, never an alias."""
+    return frozenset(r for r in refs if REF.match(r))
 
 
 def check_turn(turn: Turn, refs: frozenset[str], final: bool) -> None:
@@ -275,8 +284,24 @@ def check_turn(turn: Turn, refs: frozenset[str], final: bool) -> None:
     ]
     if any(LINK.search(t) for t in texts):
         raise InvalidTurn("link")
-    if any(not REF.match(e.ref) or e.ref not in refs for e in report.evidence):
-        raise InvalidTurn("unknown_reference")
+    known = citable(refs)
+    if any(e.ref not in known for e in report.evidence):
+        from teufelsberg.ai.triage import wrong_references
+
+        cited = [e.ref for e in report.evidence]
+        raise InvalidTurn("unknown_reference", wrong_references(cited, known))
+
+
+def without_unknown(turn: Turn, refs: Iterable[str]) -> Turn | None:
+    """The report without the evidence that cites what does not exist; None when no
+    evidence is left to rest on."""
+    known = citable(refs)
+    if turn.report is None:
+        return None
+    kept = [e for e in turn.report.evidence if e.ref in known]
+    if not kept:
+        return None
+    return turn.model_copy(update={"report": turn.report.model_copy(update={"evidence": kept})})
 
 
 @dataclass
@@ -364,6 +389,7 @@ class Conducted:
     answer: dict[str, Any] | None
     progress: Progress
     asked: list[CheckRequest] = field(default_factory=list)
+    detail: dict[str, Any] | None = None  # what ``reason`` is about
 
 
 async def conduct(
@@ -390,16 +416,18 @@ async def conduct(
         if stopping is not None and stopping():  # never wait for a long run at a stop
             return Conducted("failed", "interrupted", None, progress, asked)
         final = limit is not None
-        turn, error = await ask_turn(
+        turn, error, detail = await ask_turn(
             store, connection, model, messages, progress, final, now, on_call
         )
         if turn is None:
-            return Conducted("failed", error, None, progress, asked)
+            return Conducted("failed", error, None, progress, asked, detail)
         if turn.report is not None:
             answer = turn.report.model_dump()
             answer["limit_reached"] = limit
             answer["rounds"] = progress.rounds
             answer["checks_run"] = progress.checks
+            if detail is not None:
+                answer["evidence_refused"] = detail
             return Conducted("ok", None, answer, progress, asked)
         messages.append({"role": "assistant", "content": turn.model_dump_json(exclude_none=False)})
         progress.rounds += 1
@@ -434,10 +462,14 @@ async def ask_turn(
     final: bool,
     now: datetime,
     on_call: OnCall | None = None,
-) -> tuple[Turn | None, str | None]:
-    """One answer, an invalid one retried once; every completed call is counted."""
+) -> tuple[Turn | None, str | None, dict[str, Any] | None]:
+    """One answer, an invalid one retried once; every completed call is counted. When
+    the retry cites what does not exist too, its report is kept without that evidence
+    and the detail says what was left out (ADR 0060, amended 2026-12-31)."""
     client = store.client(connection)
-    error = "invalid_answer"
+    error, detail = "invalid_answer", None
+    may_cite = citable(progress.refs)
+    last: Turn | None = None
     sent = messages
     for _attempt in range(ATTEMPTS):
         try:
@@ -446,9 +478,9 @@ async def ask_turn(
             )
         except ProviderError as exc:
             if exc.code != "invalid_answer":
-                return None, str(exc.code)
-            error = "invalid_answer"
-            sent = [*messages, correction("invalid_answer", progress.refs, "evidence ref")]
+                return None, str(exc.code), None
+            error, detail, last = "invalid_answer", None, None
+            sent = [*messages, correction("invalid_answer", may_cite, "evidence ref")]
             continue
         progress.calls += 1
         cost = await store.record(connection, done, now)
@@ -462,12 +494,16 @@ async def ask_turn(
         try:
             check_turn(done.answer, frozenset(progress.refs), final)
         except InvalidTurn as exc:
-            error = exc.code
+            error, detail, last = exc.code, exc.detail, done.answer
             # the retry says what was wrong, never what the model wrote
-            sent = [*messages, correction(exc.code, progress.refs, "evidence ref")]
+            sent = [*messages, correction(exc.code, may_cite, "evidence ref")]
             continue
-        return done.answer, None
-    return None, error
+        return done.answer, None, None
+    if error == "unknown_reference" and last is not None:
+        kept = without_unknown(last, may_cite)
+        if kept is not None:
+            return kept, None, detail
+    return None, error, detail
 
 
 @dataclass(frozen=True)
@@ -739,6 +775,7 @@ class Investigator:
                 if entry.resolved.declared
                 else check_location(entry.resolved.location, row.location_reported)
             )
+        row.reason_detail = done.detail
         return await self._finish(row, done.status, done.reason, done.progress)
 
     async def _record_check(
@@ -791,6 +828,8 @@ class Investigator:
                     "based_on": row.based_on_id,
                     "status": status,
                     "reason": reason,
+                    "reason_detail": row.reason_detail,
+                    "evidence_refused": bool((row.answer or {}).get("evidence_refused")),
                     "connection": row.connection,
                     "model": row.model,
                     "location_requested": row.location_requested,
